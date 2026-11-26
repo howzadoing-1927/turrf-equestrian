@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#eef1e7"><meta name="description" content="Explore Terrf equestrian essentials and design your own saddle pad with a choice of colors, trims, and quilting.">
+<title>Terrf Equestrian | Riding essentials & custom saddle pads</title>
+<link rel="stylesheet" href="styles.css"><script src="app.js" defer></script>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+<defs>
+<symbol id="horse" viewBox="0 0 50 50"><path d="M8 38c3-8 7-12 14-17l-4-2c3-1 5-3 7-7l-2-6 6 4 5-6 1 9 7 12-1 5-5 1-7-5-4 3c-1 6-5 10-11 13m14-27c-5 8-13 10-18 16m21-11 3 2" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="17" r="1" fill="currentColor"/></symbol>
+<symbol id="pencil" viewBox="0 0 24 24"><path d="m4 16-.9 4.8L8 20 20 8a2 2 0 0 0-4-4L4 16Zm10-10 4 4M4 16l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="pad" viewBox="0 0 48 38"><path d="m5 9 4-5c7 6 20 5 30 6l3 17c.6 3-2 5-5 5L6 30c-3 0-4-2-3-5zM8 9l-3 17c0 1 1 2 3 2l29 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13 10 17 19m-9-18 15 17M8 13l13 15m1-17L9 26m21-15L15 28m22-15L23 28m15-9-8 10" stroke="currentColor" fill="none" stroke-width=".8"/></symbol>
+</defs></svg>
+<header><div class="bar wrap">
+<a class="brand" href="#home" aria-label="Terrf Equestrian home"><svg aria-hidden="true"><use href="#horse"/></svg><span>Terrf<small>EQUESTRIAN</small></span></a>
+<nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#studio">Pad Studio</a><a href="#about">About Terrf</a></nav>
+<div class="header-actions"><button id="saved-open" class="iconBtn" aria-label="Saved designs" title="Saved designs"><svg><use href="#bookmark"/></svg></button><a class="header-studio" href="#studio">Build your pad <svg><use href="#pencil"/></svg></a><button class="mobile-menu iconBtn" aria-label="Open navigation" aria-expanded="false"><span>☰</span></button></div>
+</div></header>
+<main id="home-view">
+<section class="hero"><div class="wrap hero-grid">
+<div class="hero-copy"><div class="eyebrow"><i></i>EQUESTRIAN ESSENTIALS</div>
+<h1>For the horse.<br><em>For the rider.</em></h1>
+<p>Saddle pads, rugs, boots, and the finishing touches for your riding set. Explore the collection or create a saddle pad that’s entirely your own.</p>
+<div class="hero-actions"><a class="button primary" href="#studio"><svg><use href="#pencil"/></svg>Build your saddle pad</a><a class="textlink" href="#collection">Explore collection</a></div>
+</div>
+<div class="hero-visual"><img src="assets/horse-sage.webp" alt="Chestnut horse wearing a sage quilted saddle pad beneath a leather saddle" width="1536" height="1024">
+<svg class="studio-seal" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="48" fill="#e7ead8" stroke="#65724e"/><circle cx="50" cy="50" r="43" fill="none" stroke="#889475" stroke-width=".8"/><defs><path id="toparc" d="M 16,54 A 34,34 0 0,1 84,54"/><path id="bottomarc" d="M 11,49 A 39,39 0 0,0 89,49"/></defs><g fill="#394b35" font-family="Arial,sans-serif" font-size="8" letter-spacing="2"><text><textPath href="#toparc" startOffset="50%" text-anchor="middle">TERRF</textPath></text><text><textPath href="#bottomarc" startOffset="50%" text-anchor="middle">PAD STUDIO</textPath></text></g><use href="#pad" x="31" y="33" width="38" height="33" color="#43513d"/><g fill="#677455"><circle cx="16" cy="51" r="1.5"/><circle cx="84" cy="51" r="1.5"/></g></svg>
+</div></div></section>
+<section id="collection" class="collection wrap"><div class="eyebrow"><i></i>THE TACK ROOM</div><h2>Explore the collection</h2>
+<div class="cards" id="categories"></div></section>
+<section id="about" class="about"><div class="wrap about-grid"><div><div class="eyebrow"><i></i>ABOUT TERRF</div><h2>A set of your own.</h2></div><div><p>Terrf brings the essentials for horse and rider together in one place. Start with a saddle pad, then explore rugs, boots, and accessories to complete your set.</p><a class="textlink" href="#studio">Visit the pad studio</a></div></div></section>
+</main>
+<main id="studio-view" hidden><section class="wrap studio"><a class="textlink back" href="#collection">Back to collection</a><div class="eyebrow"><i></i>TERRF PAD STUDIO</div><h1>Build your <em>saddle pad.</em></h1><p class="intro">Choose your colors and quilting to create your own design.</p>
+<div class="builder"><div class="drawing"><div id="live-pad"></div><div class="drawing-caption">Design preview</div></div><form id="options"><div id="fields"></div><button class="button primary" type="submit"><svg><use href="#bookmark"/></svg>Save design</button><p class="feedback" role="status"></p></form></div>
+</section></main>
+<footer><div class="wrap"><a class="brand foot-brand" href="#home"><svg><use href="#horse"/></svg><span>Terrf<small>EQUESTRIAN</small></span></a><span>Equestrian essentials</span></div></footer>
+<dialog id="detail"><button class="close" aria-label="Close dialog">×</button><div id="dialog-content"></div></dialog>
+</body></html>
