@@ -43,6 +43,7 @@ $('#categories').addEventListener('click', event => {
 dialog.setAttribute('aria-labelledby','dialog-title');
 
 function renderPad() {
+  $('#design-summary').textContent = [design.base, design.trim + ' trim', design.quilt].join(' · ');
   const fill = colorOptions[design.base], trim = trimOptions[design.trim];
   const outline = 'M59 79 Q66 58 82 54 Q91 52 102 60 C142 88 237 78 354 74 Q371 73 376 90 L397 225 Q400 244 383 247 Q260 260 164 257 Q110 256 57 240 Q36 234 39 211 Z';
   const diamond = design.quilt === 'Diamond';
@@ -60,11 +61,39 @@ function renderPad() {
   </svg>`;
 }
 function makeField(key,title,values,colors) {
-  const choices = values.map(name=> `<label class="choice" title="${name}"><input type="radio" name="${key}" value="${name}" aria-label="${name}" ${design[key]===name?'checked':''}>${colors?`<span class="swatch" style="--tone:${colors[name]}"></span>`:`<span class="pill">${name}</span>`}</label>`).join('');
-  return `<fieldset><legend>${title}${colors?` <span>· <span id="label-${key}">${design[key]}</span></span>`:''}</legend><div class="choices">${choices}</div></fieldset>`;
+  const choices = values.map(name=> `<label class="choice" title="${name}"><input type="radio" name="${key}" value="${name}" aria-label="${name}" ${design[key]===name?'checked':''}>${colors?`<span class="swatch" style="--tone:${colors[name]}"></span><span class="shade-name">${name}</span>`:`<span class="pill">${name}</span>`}</label>`).join('');
+  return `<div id="panel-${key}" role="tabpanel" aria-labelledby="tab-${key}"><fieldset><legend>${title}${colors?` <span>· <span id="label-${key}">${design[key]}</span></span>`:''}</legend><div class="choices">${choices}</div></fieldset></div>`;
+}
+const editTabs = Array.from(document.querySelectorAll('.edit-tabs [role="tab"]'));
+let selectedField = 'base';
+function selectField(key) {
+  selectedField = key;
+  for (const tab of editTabs) {
+    const active = tab.dataset.field === key;
+    tab.setAttribute('aria-selected', String(active));
+    tab.tabIndex = active ? 0 : -1;
+    document.getElementById(tab.getAttribute('aria-controls')).hidden = !active;
+  }
+}
+for (const [index, tab] of editTabs.entries()) {
+  tab.addEventListener('click', () => selectField(tab.dataset.field));
+  tab.addEventListener('keydown', event => {
+    const nextIndex = {
+      ArrowLeft: (index + editTabs.length - 1) % editTabs.length,
+      ArrowRight: (index + 1) % editTabs.length,
+      Home: 0,
+      End: editTabs.length - 1
+    }[event.key];
+    if (nextIndex === undefined) return;
+    event.preventDefault();
+    const next = editTabs[nextIndex];
+    selectField(next.dataset.field);
+    next.focus();
+  });
 }
 function renderStudio() {
   $('#fields').innerHTML = makeField('base','Pad color',Object.keys(colorOptions),colorOptions) + makeField('trim','Edge trim',Object.keys(trimOptions),trimOptions) + makeField('quilt','Quilting',quilting);
+  selectField(selectedField);
   $('.feedback').textContent = '';
   renderPad();
 }
@@ -100,21 +129,13 @@ function showSaved() {
     catch { dialogContent.querySelector('p').textContent = 'Your browser could not remove this design.'; }
   });
 }
-$('#saved-open').onclick = showSaved;
+document.querySelectorAll('[data-saved]').forEach(button => button.onclick = showSaved);
 dialogContent.addEventListener('click',event=>{if(event.target.closest('a'))dialog.close();});
-const menu = $('.mobile-menu');
-function closeMenu() { $('.bar nav').classList.remove('open');menu.setAttribute('aria-expanded','false');menu.setAttribute('aria-label','Open navigation'); }
-menu.onclick=()=>{
-  const expanded=$('.bar nav').classList.toggle('open');
-  menu.setAttribute('aria-expanded',String(expanded));menu.setAttribute('aria-label',expanded?'Close navigation':'Open navigation');
-};
-$('.bar nav').addEventListener('click',closeMenu);
 function route() {
   const hash = location.hash.slice(1);
   const studio = hash === 'studio';
   $('#home-view').hidden = studio; $('#studio-view').hidden = !studio;
-  closeMenu();
-  document.querySelectorAll('.bar nav a').forEach(a=>{if(a.hash===location.hash)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.querySelectorAll('.bar nav a, .phone-nav a, .phone-about').forEach(a=>{if(a.hash===(location.hash || '#home'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   if(studio) renderStudio();
   if(hash==='collection'||hash==='about') document.getElementById(hash).scrollIntoView(); else window.scrollTo(0,0);
 }
