@@ -4,7 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#eef1e7"><meta name="description" content="Terrf is a phone-first equestrian storefront. Explore riding essentials and design your own saddle pad with custom colors, trim, and quilting.">
 <title>Terrf Equestrian | Riding essentials & custom saddle pads</title>
-<link rel="stylesheet" href="styles.css"><script src="app.js" defer></script>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"><script type="module" src="app.js"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -35,12 +35,18 @@
 <div class="cards" id="categories"></div></section>
 <section id="about" class="about"><div class="wrap about-grid"><div><div class="eyebrow"><i></i>ABOUT TERRF</div><h2>A set of your own.</h2></div><div><p>Terrf brings the essentials for horse and rider together in one place. Start with a saddle pad, then explore rugs, boots, and accessories to complete your set.</p><a class="textlink" href="#studio">Visit the pad studio</a></div></div></section>
 </main>
-<main id="studio-view" hidden><section class="wrap studio"><div class="eyebrow"><i></i>TERRF PAD STUDIO</div><h1>Build your <em>saddle pad.</em></h1><p class="intro">Choose your colors and quilting to create your own design.</p>
-<div class="builder"><div class="drawing"><div id="live-pad"></div><div class="drawing-caption">Design preview</div><p id="design-summary"></p></div><form id="options"><div class="edit-tabs" role="tablist" aria-label="Customize your pad">
-<button type="button" role="tab" id="tab-base" aria-controls="panel-base" aria-selected="true" data-field="base">Pad color</button>
-<button type="button" role="tab" id="tab-trim" aria-controls="panel-trim" aria-selected="false" tabindex="-1" data-field="trim">Edge trim</button>
-<button type="button" role="tab" id="tab-quilt" aria-controls="panel-quilt" aria-selected="false" tabindex="-1" data-field="quilt">Quilting</button>
-</div><div id="fields"></div><button class="button primary" type="submit"><svg><use href="#bookmark"/></svg>Save design</button><p class="feedback" role="status"></p></form></div>
+<main id="studio-view" hidden>
+<section class="wrap workroom">
+  <div class="studio-mast"><div><div class="eyebrow"><i></i>TERRF PAD STUDIO</div><h1>Build your <em>saddle pad.</em></h1></div><button class="cart-button" id="open-cart"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Zm4 1V6a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Cart <span id="cart-count">0</span></button></div>
+  <div class="workbench">
+    <div class="preview-panel"><div class="preview-heading"><span>2D PREVIEW</span><button type="button" id="enlarge" aria-label="Enlarge pad preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div><div id="live-pad"></div><div class="preview-caption"><span id="preview-cut"></span><span id="preview-colour"></span></div></div>
+    <section class="step-panel" aria-labelledby="step-title">
+      <div class="step-meta"><span id="step-count"></span><button type="button" class="subtle" id="save-design">Save design</button></div>
+      <div id="progress" aria-hidden="true"></div><h2 id="step-title" tabindex="-1"></h2>
+      <div id="step-content"></div><p class="studio-status" id="studio-status" role="status"></p>
+      <div class="step-actions"><button type="button" class="button secondary" id="previous-step">Back</button><button type="button" class="button primary" id="next-step">Continue</button></div>
+    </section>
+  </div>
 </section></main>
 <footer><div class="wrap"><a class="brand foot-brand" href="#home"><svg><use href="#horse"/></svg><span>Terrf<small>EQUESTRIAN</small></span></a><span>Equestrian essentials</span></div></footer>
 <nav class="phone-nav" aria-label="Phone navigation">

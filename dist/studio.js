@@ -1,0 +1,217 @@
+import {shapes, colours, trims, threads, fonts, materials, quilts, bindings, motifs, steps, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
+import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
+import {cropLogo} from './logo.js';
+
+const $ = selector => document.querySelector(selector);
+const storageKeys = {saved:'terrf.pad-designs.v1',cart:'terrf.pad-cart.v1'};
+const last = steps.length-1;
+const zones = {Spine:[250,83],Body:[300,170],'Girth strap':[152,225]};
+const nudges = {Left:[-2,0],Right:[2,0],Up:[0,-2],Down:[0,2]};
+const glyphs = {Left:'←',Right:'→',Up:'↑',Down:'↓'};
+function records(key) {
+  const raw = JSON.parse(localStorage.getItem(storageKeys[key]) || '[]');
+  if(!Array.isArray(raw)) throw new Error('Invalid collection');
+  return raw.map(normalise).filter(Boolean);
+}
+function write(key,rows) { localStorage.setItem(storageKeys[key],JSON.stringify(rows)); }
+function same(a,b) { return JSON.stringify(a)===JSON.stringify(b); }
+function checked(yes) { return yes?'checked':''; }
+function selectList(name,label,values,current) {
+  return `<label class="select-field">${label}<select name="${name}">${values.map(v=>`<option ${v===current?'selected':''}>${escapeHTML(v)}</option>`).join('')}</select></label>`;
+}
+function choiceGroup(name,label,values,current,graphic) {
+  return `<fieldset class="field"><legend>${label}</legend><div class="option-grid">${values.map(v=>`<label class="option"><input type="radio" name="${name}" value="${v}" ${checked(v===current)}><span>${graphic?graphic(v):''}${v}</span></label>`).join('')}</div></fieldset>`;
+}
+function swatches(name,label,palette,current) {
+  return `<fieldset class="field"><legend>${label} <small>· ${current}</small></legend><div class="colour-grid">${Object.entries(palette).map(([v,c])=>`<label class="tone"><input type="radio" name="${name}" value="${v}" ${checked(v===current)}><span class="disc" style="--tone:${c}"></span><span>${v}</span></label>`).join('')}</div></fieldset>`;
+}
+function quiltSample(name) {
+  const path = {Diamond:'M-10 0 9 19 28 0 47 19 66 0M-10 19 9 0 28 19 47 0 66 19',Channel:'M0 4H56M0 11H56M0 18H56',Wave:'M0 6q7-8 14 0t14 0 14 0 14 0M0 15q7-8 14 0t14 0 14 0 14 0'}[name];
+  return `<svg viewBox="0 0 56 21" aria-hidden="true"><rect width="56" height="21" rx="4" fill="#a7b69c"/><path d="${path}" fill="none" stroke="#63795e" stroke-width="1.4"/></svg>`;
+}
+
+export function initStudio(dialog,openDialog) {
+  let design=freshDesign(), step=0, selected=-1, editingReview=false, showMotifs=false;
+  let drag=null;
+  const content=$('#step-content'), live=$('#live-pad'), status=$('#studio-status');
+  function message(text) { status.textContent=text; }
+  function preview() {
+    live.innerHTML=padSVG(design,step===3?selected:-1);
+    live.classList.toggle('placing',step===3&&selected>=0);
+    $('#preview-cut').textContent=design.shape+' · '+design.cut;
+    $('#preview-colour').textContent=design.base;
+    $('#preview-colour').style.setProperty('--tone',colours[design.base]);
+  }
+  function enlarge() {
+    const detail = step>=3 && design.items.length>0;
+    openDialog(`<h2 id="dialog-title">Your pad</h2><div class="large-preview">${padSVG(design)}</div>${detail?`<h3>Embroidery detail</h3><div class="art-detail">${padSVG(design,-1,true)}</div>`:''}<p>${design.shape} · ${design.cut} · ${design.base}</p>`);
+  }
+  $('#enlarge').onclick=enlarge;
+  function summary() {
+    return [
+      ['Shape & cut',design.shape+' · '+design.cut],
+      ['Material',design.material],['Base colour',design.base],
+      ['Embroidery',design.items.length?design.items.map(item=>item.kind==='name'?itemLabel(item)+' ('+item.font+', '+item.thread+' thread)':itemLabel(item)).join(' · ')+' · one fixed side':'None'],
+      ['Quilting',design.quilt],['Trim',design.binding+' · '+design.trim]
+    ];
+  }
+  function embroidery() {
+    const item=design.items[selected];
+    const buttons=`<div class="add-items"><button data-action="motifs" aria-expanded="${showMotifs}">Add motif</button><label class="upload">Upload logo<input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button data-action="name">Add name</button></div>`;
+    const library=showMotifs?`<div class="motif-list">${motifs.map(m=>`<button data-motif="${m}"><svg viewBox="0 0 60 40" aria-hidden="true">${motifSVG(m)}</svg>${m}</button>`).join('')}</div>`:'';
+    const items=design.items.map((a,i)=>`<button data-select-item="${i}" aria-pressed="${i===selected}">${escapeHTML(itemLabel(a))}</button>`).join('');
+    const nameFields=item?.kind==='name'?`<label class="text-field">Name or text<input id="name-text" type="text" maxlength="32" value="${escapeHTML(item.text)}" placeholder="Enter a name"></label><div class="two-fields">${selectList('font','Font',Object.keys(fonts),item.font)}${selectList('thread','Thread colour',Object.keys(threads),item.thread)}</div>`:'';
+    const editor=!item?'':`<div class="item-editor"><div class="item-heading"><strong>Edit <span id="editing-label">${escapeHTML(itemLabel(item))}</span></strong><button class="subtle" data-action="remove-item">Remove</button></div>${nameFields}<label class="size-field">Size<input type="range" min="12" max="135" name="size" value="${item.size}" aria-label="Embroidery size"></label>
+    <fieldset class="field"><legend>Placement</legend><div class="zones">${Object.keys(zones).map(z=>`<button data-zone="${z}">${z}</button>`).join('')}</div></fieldset>
+    <div class="nudge"><span>Nudge</span>${Object.keys(nudges).map(n=>`<button data-nudge="${n}" aria-label="Nudge ${n.toLowerCase()}">${glyphs[n]}</button>`).join('')}</div></div>`;
+    return `<p class="hint">Personalise one side, or continue with a plain pad.</p>${buttons}${library}${items?`<div class="item-list" aria-label="Embroidery items">${items}</div>`:''}${item?'<p class="hint">Tap the pad to place the selected item, or drag it into position.</p>':''}${editor}`;
+  }
+  function body() {
+    switch(step) {
+      case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,s=>miniCut(s,'Classic'))+
+        choiceGroup('cut','Choose a cut',Object.keys(shapes[design.shape]),design.cut,c=>miniCut(design.shape,c));
+      case 1: return selectList('material','Outer fabric',materials,design.material)+
+        `<div class="fabric-detail material-${materials.indexOf(design.material)}" style="--tone:${colours[design.base]}"><span>${design.material}</span></div>`;
+      case 2: return swatches('base','Pad colour',colours,design.base);
+      case 3: return embroidery();
+      case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);
+      case 5: return choiceGroup('binding','Binding style',bindings,design.binding)+swatches('trim','Trim colour',trims,design.trim);
+      case 6: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div><button class="subtle" data-action="large">View enlarged preview</button>`;
+    }
+  }
+  function render() {
+    $('.workbench').classList.toggle('embroidering',step===3);
+    $('#step-count').textContent='STEP '+(step+1)+' OF '+steps.length;
+    $('#progress').innerHTML=steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('');
+    $('#step-title').textContent=steps[step];
+    content.innerHTML=body(); preview();
+    $('#previous-step').hidden=step===0&&!editingReview;
+    $('#next-step').textContent=step===last?'Add to cart':editingReview?'Return to review':'Continue';
+  }
+  function go(next) {
+    step=next; showMotifs=false; message('');render();
+    window.scrollTo(0,0);
+    $('#step-title').focus({preventScroll:true});
+  }
+  function updateCartCount() {
+    try {$('#cart-count').textContent=String(records('cart').length);}catch{$('#cart-count').textContent='—';}
+  }
+  function valid() {
+    const empty=design.items.findIndex(i=>i.kind==='name'&&!i.text.trim());
+    if(empty<0)return true;
+    selected=empty;go(3);message('Enter a name or remove the empty embroidery item.');$('#name-text').focus();return false;
+  }
+  function addRecord(key) {
+    if(!valid())return;
+    try {
+      const list=records(key), snapshot=normalise(design);
+      if(!snapshot)throw new Error('Invalid design');
+      if(key==='saved'&&list.some(d=>same(d,snapshot))){message('This design is already saved.');return;}
+      write(key,[snapshot,...list]);
+      if(key==='cart'){updateCartCount();openRecords(key);}else message('Design saved on this device.');
+    } catch {message('Could not store this design on this device. Check browser storage or use a smaller logo.');}
+  }
+  $('#save-design').onclick=()=>addRecord('saved');
+  function openRecords(key) {
+    let list;
+    try {list=records(key);}catch{openDialog('<h2 id="dialog-title">Device storage</h2><p>Your designs could not be read from this browser.</p>');return;}
+    const cart=key==='cart';
+    openDialog(`<h2 id="dialog-title">${cart?'Your cart':'Saved designs'}</h2><p>${list.length?(cart?'Configured pads on this device.':'Select a design to reopen it.'):(cart?'Your cart is empty.':'Your saved designs will appear here.')}</p>
+    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small></button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}`);
+    dialog.querySelectorAll('[data-record]').forEach(btn=>btn.onclick=()=>{
+      design=structuredClone(list[Number(btn.dataset.record)]);selected=design.items.length?0:-1;editingReview=false;
+      dialog.close(); location.hash='studio';go(last);
+    });
+    dialog.querySelectorAll('[data-remove]').forEach(btn=>btn.onclick=()=>{
+      try {
+        const latest=records(key), index=latest.findIndex(d=>same(d,list[Number(btn.dataset.remove)]));
+        if(index>=0)latest.splice(index,1);write(key,latest);updateCartCount();openRecords(key);
+      }catch{dialog.querySelector('p').textContent='This browser could not remove the design.';}
+    });
+  }
+  $('#open-cart').onclick=()=>openRecords('cart');
+  document.querySelectorAll('[data-saved]').forEach(b=>b.onclick=()=>openRecords('saved'));
+  $('#previous-step').onclick=()=>{if(editingReview){if(!valid())return;editingReview=false;go(last);}else go(Math.max(0,step-1));};
+  $('#next-step').onclick=()=>{
+    if(!valid())return;
+    if(step===last){addRecord('cart');return;}
+    if(editingReview){editingReview=false;go(last);}else go(step+1);
+  };
+  function addItem(props) {
+    const i=design.items.length;
+    const item={...props,x:281+(i%3)*8,y:167+(i%4)*14,size:props.kind==='name'?48:57};
+    fitItem(design,item,item.x,item.y);
+    design.items.push(item);selected=i;showMotifs=false;render();
+    if(props.kind==='name')$('#name-text').focus();
+  }
+  content.addEventListener('click',event=>{
+    const button=event.target.closest('button');
+    if(!button)return;
+    const data=button.dataset;
+    const item=design.items[selected];
+    if(data.edit!==undefined){editingReview=true;go(Number(data.edit));return;}
+    if(data.motif){addItem({kind:'motif',motif:data.motif});return;}
+    if(data.selectItem!==undefined){selected=Number(data.selectItem);render();return;}
+    if(item && (data.nudge||data.zone)) {
+      const [x,y]=data.zone?zones[data.zone]:[item.x+nudges[data.nudge][0],item.y+nudges[data.nudge][1]];
+      fitItem(design,item,x,y);preview();return;
+    }
+    switch(data.action){
+      case 'motifs':showMotifs=!showMotifs;render();break;
+      case 'name':addItem({kind:'name',text:'',font:'Serif',thread:'Ivory'});break;
+      case 'remove-item':design.items.splice(selected,1);selected=Math.min(selected,design.items.length-1);render();break;
+      case 'large':enlarge();break;
+    }
+  });
+  content.addEventListener('change',async event=>{
+    const input=event.target, key=input.name;
+    if(input.id==='logo-file'){
+      const file=input.files[0];if(!file)return;
+      try {await cropLogo(file,dialog,openDialog,addItem);}catch{message('This image could not be opened. Try a PNG, JPEG, or WebP image.');}
+      input.value='';return;
+    }
+    if(['shape','cut','material','base','quilt','binding','trim'].includes(key)){
+      design[key]=input.value;
+      let adjusted=false;
+      if(key==='cut'||key==='shape'){
+        for(const item of design.items){const {x,y}=item;fitItem(design,item,x,y);adjusted ||= x!==item.x||y!==item.y;}
+      }
+      render();
+      const target=[...content.querySelectorAll('[name]')].find(el=>el.name===key&&el.value===input.value);
+      target?.focus({preventScroll:true});
+      message(adjusted?'Embroidery placement adjusted to fit the new outline.':'');
+    } else if(key==='font'||key==='thread'){
+      const item=design.items[selected];item[key]=input.value;fitItem(design,item,item.x,item.y);preview();
+    }
+  });
+  content.addEventListener('input',event=>{
+    const item=design.items[selected];if(!item)return;
+    const input=event.target;
+    if(input.id==='name-text'){
+      item.text=input.value;$('#editing-label').textContent=itemLabel(item);
+      content.querySelector('[data-select-item="'+selected+'"]').textContent=itemLabel(item);
+    }else if(input.name==='size'){item.size=Number(input.value);}else return;
+    fitItem(design,item,item.x,item.y);preview();
+  });
+  function point(event){
+    const svg=live.firstElementChild;
+    return new DOMPoint(event.clientX,event.clientY).matrixTransform(svg.getScreenCTM().inverse());
+  }
+  live.addEventListener('pointerdown',event=>{
+    if(step!==3||!design.items.length||!event.isPrimary||event.button!==0)return;
+    const target=event.target.closest('[data-item]'), p=point(event);
+    if(target){selected=Number(target.dataset.item);content.innerHTML=body();}
+    if(selected<0)return;
+    const item=design.items[selected];
+    drag={id:event.pointerId,dx:target?item.x-p.x:0,dy:target?item.y-p.y:0};
+    live.setPointerCapture(event.pointerId);
+    fitItem(design,item,p.x+drag.dx,p.y+drag.dy);preview();
+  });
+  live.addEventListener('pointermove',event=>{
+    if(drag?.id!==event.pointerId)return;
+    const p=point(event);fitItem(design,design.items[selected],p.x+drag.dx,p.y+drag.dy);preview();
+  });
+  live.addEventListener('lostpointercapture',()=>{drag=null;});
+  updateCartCount();
+  return {show(){render();updateCartCount();}};
+}
