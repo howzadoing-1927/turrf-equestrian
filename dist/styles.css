@@ -140,6 +140,43 @@ dialog p + .button { margin-top: 16px; }
 .saved-row .remove { font-size: .88rem; text-decoration: underline; }
 .saved-list { margin-top: 15px; }
 
+.secondary { color: var(--ink); background: #fafbf5; border: 1px solid #b9c7b1; }
+.card-img { position: relative; }
+.badge { display: inline-flex; align-items: center; min-height: 24px; padding: 2px 9px; border-radius: 30px; background: #f4efe0; border: 1px solid #d9cfae; color: #5c4e25; font-size: .72rem; font-weight: 700; letter-spacing: .04em; white-space: nowrap; }
+.card-img .badge { position: absolute; left: 8px; top: 8px; }
+.category { padding-block: 10px 30px; }
+.back-link { margin-bottom: 6px; }
+.category-img { display: block; width: 100%; height: auto; aspect-ratio: 1.9; object-fit: cover; border-radius: 12px; margin-bottom: 16px; }
+.category h1:focus { outline: 0; }
+.category h1 { font-size: clamp(2.3rem, 10vw, 3.6rem); line-height: 1.05; letter-spacing: -.045em; margin: 8px 0 10px; }
+.category-head p { max-width: 52ch; }
+.category-head .button { margin-top: 16px; width: 100%; }
+.sample-note { margin-top: 18px; padding: 10px 12px; border-radius: 8px; background: #f4efe0; border: 1px dashed #cdbf93; font-size: .88rem; color: #4d4428; }
+.sample-note strong { color: #3b331c; }
+.product-list { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 10px; }
+.product { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 8px 12px; padding: 14px; border: 1px solid var(--line); border-radius: 10px; background: #fffef9; }
+.product > div { grid-column: 1 / -1; }
+.product h2 { font-size: 1.35rem; letter-spacing: -.02em; margin-bottom: 3px; }
+.product p { font-size: .9rem; line-height: 1.45; }
+.product .badge { justify-self: start; }
+.product [data-enquire] { justify-self: end; }
+.product .button { min-height: 44px; padding: 8px 16px; }
+.product [data-design] { grid-column: 1 / -1; }
+.wide { width: 100%; margin-top: 16px; }
+.category-alt { margin-top: 18px; font-size: .92rem; }
+.request-summary { margin: 14px 0; padding: 10px 12px; border-radius: 8px; background: #eef2e7; font-size: .88rem; }
+.request-summary ol { margin: 6px 0 0; padding-left: 20px; display: grid; gap: 6px; color: var(--muted); line-height: 1.4; }
+.request-form { display: grid; gap: 10px; }
+.request-form .text-field { display: grid; gap: 5px; font-size: .94rem; font-weight: 600; }
+.request-form small { font-weight: 400; color: var(--muted); }
+.request-form input, .request-form textarea, .request-text { width: 100%; min-height: 44px; padding: 9px 11px; border: 1px solid #bfcab8; border-radius: 6px; background: #fffef9; color: var(--ink); font-size: 1rem; font-weight: 400; }
+.request-text { font-size: .85rem; }
+.request-note { font-size: .86rem; }
+.request-actions { display: grid; gap: 8px; }
+.request-status { font-size: .9rem; color: var(--ink); }
+.request-status:empty { display: none; }
+.request-continue { width: 100%; margin-top: 16px; }
+
 @media (min-width: 48rem) {
   :root { --gutter: clamp(28px, 4vw, 60px); --nav-height: 0px; --nav-clearance: env(safe-area-inset-bottom); }
   .phone-nav, .phone-about { display: none; }
@@ -167,6 +204,13 @@ dialog p + .button { margin-top: 16px; }
   .studio-seal { display: block; position: absolute; right: -10px; bottom: -12px; width: 74px; transform: rotate(12deg); }
   .collection, .about { padding-block: 44px; }
   .cards { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 18px; }
+  .category-head { display: grid; grid-template-columns: 1.1fr 1fr; gap: 40px; align-items: center; }
+  .category-img { margin-bottom: 0; }
+  .category-head .button { width: auto; }
+  .product-list { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .product { align-content: space-between; }
+  .wide { width: auto; }
+  .request-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
   .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
   .studio { padding-block: 32px 45px; }
   .builder { display: grid; grid-template-columns: 1.1fr 1fr; }

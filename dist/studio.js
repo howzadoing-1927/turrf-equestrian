@@ -1,6 +1,7 @@
 import {shapes, colours, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
 import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
 import {cropLogo} from './logo.js';
+import {openEnquiry} from './enquiry.js';
 
 const $ = selector => document.querySelector(selector);
 const storageKeys = {saved:'terrf.pad-designs.v1',cart:'terrf.pad-cart.v1'};
@@ -41,6 +42,10 @@ export function initStudio(dialog,openDialog) {
     $('#preview-cut').textContent=design.shape+' · '+design.cut;
     $('#preview-colour').textContent=design.base;
     $('#preview-colour').style.setProperty('--tone',colours[design.base]);
+  }
+  function padLine(d) {
+    const art=d.items.map(i=>i.kind==='name'?`name “${i.text}” (${i.font}, ${i.thread} thread)`:i.kind==='motif'?i.motif+' motif':'custom logo (we’ll ask you to email the artwork)');
+    return `${d.base} ${d.shape} saddle pad, ${d.cut} cut · ${d.material} · ${d.quilt} quilting · ${d.binding}, ${d.trim} trim · Embroidery: ${art.length?art.join('; '):'none'}`;
   }
   function enlarge() {
     const detail = step>=3 && design.items.length>0;
@@ -101,7 +106,7 @@ export function initStudio(dialog,openDialog) {
     $('#step-title').textContent=steps[step];
     content.innerHTML=body(); preview();
     $('#previous-step').hidden=step===0&&!editingReview;
-    $('#next-step').textContent=step===last?'Add to cart':editingReview?'Return to review':'Continue';
+    $('#next-step').textContent=step===last?'Add to order request':editingReview?'Return to review':'Continue';
   }
   function go(next) {
     step=next; showMotifs=false; message('');render();
@@ -131,8 +136,12 @@ export function initStudio(dialog,openDialog) {
     let list;
     try {list=records(key);}catch{openDialog('<h2 id="dialog-title">Device storage</h2><p>Your designs could not be read from this browser.</p>');return;}
     const cart=key==='cart';
-    openDialog(`<h2 id="dialog-title">${cart?'Your cart':'Saved designs'}</h2><p>${list.length?(cart?'Configured pads on this device.':'Select a design to reopen it.'):(cart?'Your cart is empty.':'Your saved designs will appear here.')}</p>
-    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small></button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}`);
+    openDialog(`<h2 id="dialog-title">${cart?'Your order request':'Saved designs'}</h2><p>${list.length?(cart?'Pads you’ve added on this device. Send us a request and we’ll reply to confirm sizing, price and delivery. Nothing is charged online.':'Select a design to reopen it.'):(cart?'No pads in your order request yet.':'Your saved designs will appear here.')}</p>
+    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small></button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}${cart&&list.length?'<button class="button primary request-continue" id="request-order">Continue to request</button>':''}`);
+    dialog.querySelector('#request-order')?.addEventListener('click',()=>openEnquiry(dialog,openDialog,{
+      title:'Send your order request', intro:'Check your pads, add your details, and send the request. We’ll confirm sizing, price and delivery before anything is made.',
+      items:list.map(padLine), subject:'Terrf saddle pad order request', messageLabel:'Notes', messageHint:'Horse and saddle size, colours to match, when you need it…'
+    }));
     dialog.querySelectorAll('[data-record]').forEach(btn=>btn.onclick=()=>{
       design=structuredClone(list[Number(btn.dataset.record)]);selected=design.items.length?0:-1;editingReview=false;
       dialog.close(); location.hash='studio';go(last);
@@ -229,5 +238,5 @@ export function initStudio(dialog,openDialog) {
   live.addEventListener('lostpointercapture',()=>{drag=null;});
   updateCartCount();
   document.fonts?.ready.then(preview);
-  return {show(){render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';}};
+  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(){render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';}};
 }
