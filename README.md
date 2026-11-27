@@ -12,7 +12,7 @@ Serve the `dist` directory with a static web server, for example `python3 -m htt
 
 ## Live site
 
-The public site is at https://howzadoing-1927.github.io/terrf-equestrian/.
+The public site is at https://howzadoing-1927.github.io/turrf-equestrian/.
 
 GitHub Pages serves the `dist` folder. After changing the site, commit and push `main`:
 
