@@ -16,7 +16,7 @@ export function openEnquiry(dialog, openDialog, {title, intro, items, subject, m
     <label class="text-field"><span>${escapeHTML(messageLabel)} <small>(optional)</small></span><textarea name="message" rows="3" placeholder="${escapeHTML(messageHint)}"></textarea></label>
     <p class="request-note">${inbox?'Nothing is charged online. We reply by email to confirm sizing, price and delivery.':'Nothing is charged online. Our order inbox is being set up, so copy or share this request to send it to Turrf.'}</p>
     <div class="request-actions">
-      ${inbox?'<button class="button primary" data-send="email" type="submit">Email this request</button>':''}
+      ${inbox?'<button class="button primary" data-send="email" type="submit">Open in email app</button>':''}
       ${canShare?`<button class="button ${inbox?'secondary':'primary'}" data-send="share" type="submit">Share request</button>`:''}
       <button class="button ${inbox||canShare?'secondary':'primary'}" data-send="copy" type="submit">Copy request</button>
       ${inbox?'':'<button class="button secondary" data-send="email" type="submit">Open in email app</button>'}
@@ -38,7 +38,7 @@ export function openEnquiry(dialog, openDialog, {title, intro, items, subject, m
     try {
       if (how === 'email') {
         location.href = 'mailto:'+encodeURIComponent(inbox).replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
-        status.textContent = inbox ? 'Your email app should open with the request filled in. Press send there.' : 'Your email app should open with the request filled in. Add Turrf’s address and press send.';
+        status.textContent = inbox ? `Your email app should open with the request addressed to ${inbox}. Press send there.` : 'Your email app should open with the request filled in. Add Turrf’s address and press send.';
       } else if (how === 'share') {
         await navigator.share({title:subject, text});
         status.textContent = 'Request shared.';

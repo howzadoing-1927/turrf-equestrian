@@ -1,5 +1,7 @@
 import { initStudio } from './studio.js';
 import { openEnquiry } from './enquiry.js';
+import { orderEmail, instagramHandle, instagramUrl, phone, phoneIsPlaceholder } from './site-config.js';
+import { escapeHTML } from './catalog.js';
 const $ = selector => document.querySelector(selector);
 const categories = [
   {slug:'saddle-pads', name:'Saddle pads', image:'saddle-pads', alt:'Sage diamond-quilted English saddle pad', status:'live',
@@ -31,6 +33,13 @@ const categories = [
       {name:'Fly veil', note:'Crocheted ear bonnet in your trim colour.'}
     ]}
 ];
+// Footer contact rows, all from site-config.js. A placeholder phone number stays plain text (no tel:/wa.me link).
+const digits = phone.replace(/[^\d]/g,'');
+$('#foot-contact').innerHTML = [
+  orderEmail && `<li><span>Orders</span><a href="mailto:${escapeHTML(orderEmail)}">${escapeHTML(orderEmail)}</a></li>`,
+  instagramHandle && `<li><span>Instagram</span><a href="${escapeHTML(instagramUrl)}" target="_blank" rel="noopener">@${escapeHTML(instagramHandle)}</a></li>`,
+  phone && `<li><span>WhatsApp / phone</span>${phoneIsPlaceholder?`<span class="foot-plain">${escapeHTML(phone)}</span>`:`<a href="https://wa.me/${digits}" target="_blank" rel="noopener">${escapeHTML(phone)}</a>`}</li>`
+].filter(Boolean).join('');
 const bySlug = Object.fromEntries(categories.map(c=>[c.slug,c]));
 const dialog = $('#detail');
 const dialogContent = $('#dialog-content');

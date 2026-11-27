@@ -39,7 +39,7 @@ button svg, a svg { width: 18px; height: 18px; }
   padding-right: max(var(--gutter), env(safe-area-inset-right));
 }
 header { padding-top: env(safe-area-inset-top); background: #fafbf6; border-bottom: 1px solid var(--line); }
-.bar, footer > .wrap { display: flex; align-items: center; justify-content: space-between; }
+.bar { display: flex; align-items: center; justify-content: space-between; }
 .bar { min-height: 64px; }
 .brand { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; }
 .brand svg { width: 39px; height: 42px; }
@@ -93,8 +93,20 @@ header { padding-top: env(safe-area-inset-top); background: #fafbf6; border-bott
 .card-mark { display: grid; place-items: center; width: 23px; height: 23px; border: 1px solid #c8d0c0; border-radius: 50%; }
 .about { border-block: 1px solid var(--line); background: #eff2e9; }
 .about p { max-width: 55ch; }
-footer > .wrap { padding-block: 16px; }
-footer > .wrap > span { color: var(--muted); font-size: .83rem; }
+footer { border-top: 1px solid var(--line); background: #f6f7f0; }
+.foot { display: grid; gap: 10px; padding-block: 16px 14px; font-size: .86rem; }
+.foot-top { display: grid; gap: 8px; }
+.foot-brand { min-height: 40px; }
+.foot-brand svg { width: 30px; height: 32px; }
+.foot-brand span { font-size: 27px; letter-spacing: -1.4px; }
+.foot-note { font-size: .86rem; line-height: 1.45; }
+.foot-note strong { color: var(--ink); font-weight: 700; }
+.foot-contact { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
+.foot-contact li { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 44px; border-bottom: 1px solid var(--line); }
+.foot-contact li > span:first-child { color: var(--muted); font-size: .8rem; }
+.foot-contact a { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; text-decoration: underline; text-underline-offset: 4px; text-decoration-color: #7c8c75; overflow-wrap: anywhere; text-align: right; }
+.foot-plain { font-weight: 600; }
+.foot-copy { font-size: .78rem; }
 
 .studio { padding-block: 18px 24px; }
 .studio h1 { font-size: clamp(2rem, 8.3vw, 4.7rem); line-height: 1.07; letter-spacing: -.052em; margin-block: 6px; }
@@ -211,6 +223,8 @@ dialog p + .button { margin-top: 16px; }
   .product { align-content: space-between; }
   .wide { width: auto; }
   .request-actions { grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); }
+  .foot { grid-template-columns: 1.2fr 1fr; column-gap: 48px; align-items: start; padding-block: 28px 22px; }
+  .foot-copy { grid-column: 1 / -1; }
   .about-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
   .studio { padding-block: 32px 45px; }
   .builder { display: grid; grid-template-columns: 1.1fr 1fr; }
