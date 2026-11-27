@@ -48,7 +48,19 @@ export function fitItem(design,item,x,y) {
   }
   item.x=Math.round(x*100)/100; item.y=Math.round(y*100)/100;
 }
-function art(item,i,selected) {
+// Selection marker for the item being edited. Sized in screen pixels (upp = SVG units per CSS pixel)
+// so it stays readable on a small phone preview without changing the item's saved size or position.
+function marker(item,w,h,upp) {
+  const bw=Math.max(w+6,30*upp), bh=Math.max(h+6,22*upp);
+  const label=(item.kind==='name'?(item.text.trim()||'Name'):itemLabel(item)).slice(0,18);
+  measure.font='700 12px Mulish, Arial, sans-serif';
+  const ph=20*upp, pw=(measure.measureText(label).width+18)*upp;
+  const above=item.y-bh/2-ph-4*upp > 20;
+  const py=above?-bh/2-ph-4*upp:bh/2+4*upp;
+  return `<g class="marker" pointer-events="none"><rect x="${-bw/2}" y="${-bh/2}" width="${bw}" height="${bh}" rx="${3*upp}" fill="#ffffff22" stroke="#17271bb3" stroke-width="4" vector-effect="non-scaling-stroke"/><rect x="${-bw/2}" y="${-bh/2}" width="${bw}" height="${bh}" rx="${3*upp}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>
+  <rect x="${-pw/2}" y="${py}" width="${pw}" height="${ph}" rx="${ph/2}" fill="#263c2d" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="0" y="${py+ph/2}" text-anchor="middle" dominant-baseline="central" font-family="Mulish, Arial, sans-serif" font-weight="700" font-size="${12*upp}" fill="#fff">${escapeHTML(label)}</text></g>`;
+}
+function art(item,i,selected,upp) {
   const {w,h}=itemBox(item);
   let graphic;
   if(item.kind==='name') {
@@ -57,17 +69,17 @@ function art(item,i,selected) {
     graphic=item.kind==='logo' ? `<image href="${item.src}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"/>` :
       `<svg x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" viewBox="0 0 60 40">${motifSVG(item.motif)}</svg>`;
   }
-  return `<g data-item="${i}" transform="translate(${item.x} ${item.y})"><title>${escapeHTML(itemLabel(item))}</title>${graphic}<rect x="${-w/2-3}" y="${-h/2-3}" width="${w+6}" height="${h+6}" rx="2" fill="transparent" stroke="${selected?'#fff':'none'}" stroke-dasharray="3 2" vector-effect="non-scaling-stroke"/></g>`;
+  return `<g data-item="${i}" transform="translate(${item.x} ${item.y})"><title>${escapeHTML(itemLabel(item))}</title>${graphic}<rect x="${-w/2-3}" y="${-h/2-3}" width="${w+6}" height="${h+6}" fill="transparent"/>${selected?marker(item,w,h,upp):''}</g>`;
 }
 let serial=0;
-export function padSVG(d,selected=-1,zoom=false) {
+export function padSVG(d,selected=-1,zoom=false,upp=1) {
   const id='pad'+(++serial);
   const outline=shapes[d.shape][d.cut];
   const quilt=d.quilt==='Wave'?'M-20 10Q-10 -1 0 10T20 10T40 10T60 10':d.quilt==='Channel'?'M-2 2H46':'M-2 0 22 18 46 0M-2 36 22 18 46 36';
   const tileHeight=d.quilt==='Diamond'?36:17, tileWidth=d.quilt==='Wave'?40:44;
   const shine=d.material==='Shiny Satin'?.38:d.material==='Velvet'?.20:.11;
   const trim=trims[d.trim], end=d.shape==='Jump'?219:d.shape==='Dressage'?232:227;
-  const layers=d.items.map((item,i)=>art(item,i,selected===i)).join('');
+  const layers=d.items.map((item,i)=>art(item,i,selected===i,upp)).join('');
   let view='4 19 438 259';
   if(zoom && d.items.length) {
     const rects=d.items.map(item=>({...item,...itemBox(item)}));

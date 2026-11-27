@@ -37,7 +37,9 @@ export function initStudio(dialog,openDialog) {
   const content=$('#step-content'), live=$('#live-pad'), status=$('#studio-status');
   function message(text) { status.textContent=text; }
   function preview() {
-    live.innerHTML=padSVG(design,step===3?selected:-1);
+    const box=live.firstElementChild?.getBoundingClientRect();
+    const upp=box&&box.width>0&&box.height>0?Math.max(438/box.width,259/box.height):1;
+    live.innerHTML=padSVG(design,step===3?selected:-1,false,upp);
     live.classList.toggle('placing',step===3&&selected>=0);
     $('#preview-cut').textContent=design.shape+' · '+design.cut;
     $('#preview-colour').textContent=design.base;
@@ -89,7 +91,7 @@ export function initStudio(dialog,openDialog) {
     const sticky=step===3&&getComputedStyle(panel).position==='sticky';
     document.documentElement.style.scrollPaddingTop=sticky?(panel.offsetHeight+12)+'px':'';
   }
-  new ResizeObserver(reservePreviewSpace).observe(panel);
+  new ResizeObserver(()=>{reservePreviewSpace();if(step===3&&selected>=0)preview();}).observe(panel);
   window.addEventListener('resize',reservePreviewSpace);
   toggle.onclick=()=>{
     const collapsed=panel.classList.toggle('collapsed');
