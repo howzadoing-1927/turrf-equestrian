@@ -34,7 +34,7 @@ function route() {
   const studio = hash === 'studio';
   $('#home-view').hidden = studio; $('#studio-view').hidden = !studio;
   document.querySelectorAll('.bar nav a, .phone-nav a, .phone-about').forEach(a=>{if(a.hash===(location.hash || '#home'))a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
-  if(studio) studioController.show();
+  if(studio) studioController.show(); else studioController.hide();
   if(hash==='collection'||hash==='about') document.getElementById(hash).scrollIntoView(); else window.scrollTo(0,0);
 }
 window.addEventListener('hashchange',route);

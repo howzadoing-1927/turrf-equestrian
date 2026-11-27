@@ -79,8 +79,24 @@ export function initStudio(dialog,openDialog) {
       case 6: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div><button class="subtle" data-action="large">View enlarged preview</button>`;
     }
   }
+  const panel=$('.preview-panel'), toggle=$('#toggle-preview');
+  function reservePreviewSpace() {
+    // While the compact preview is sticky, keep focused/scrolled-to controls below it.
+    const sticky=step===3&&getComputedStyle(panel).position==='sticky';
+    document.documentElement.style.scrollPaddingTop=sticky?(panel.offsetHeight+12)+'px':'';
+  }
+  new ResizeObserver(reservePreviewSpace).observe(panel);
+  window.addEventListener('resize',reservePreviewSpace);
+  toggle.onclick=()=>{
+    const collapsed=panel.classList.toggle('collapsed');
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    toggle.textContent=collapsed?'Show preview':'Hide preview';
+    reservePreviewSpace();
+  };
   function render() {
     $('.workbench').classList.toggle('embroidering',step===3);
+    $('.workroom').classList.toggle('compact',step>0);
+    reservePreviewSpace();
     $('#step-count').textContent='STEP '+(step+1)+' OF '+steps.length;
     $('#progress').innerHTML=steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('');
     $('#step-title').textContent=steps[step];
@@ -213,5 +229,6 @@ export function initStudio(dialog,openDialog) {
   });
   live.addEventListener('lostpointercapture',()=>{drag=null;});
   updateCartCount();
-  return {show(){render();updateCartCount();}};
+  document.fonts?.ready.then(preview);
+  return {show(){render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';}};
 }
