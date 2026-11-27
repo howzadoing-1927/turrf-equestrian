@@ -1,4 +1,4 @@
-import {shapes, colours, trims, threads, fonts, materials, quilts, bindings, motifs, steps, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
+import {shapes, colours, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
 import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
 import {cropLogo} from './logo.js';
 
@@ -70,8 +70,7 @@ export function initStudio(dialog,openDialog) {
     switch(step) {
       case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,s=>miniCut(s,'Classic'))+
         choiceGroup('cut','Choose a cut',Object.keys(shapes[design.shape]),design.cut,c=>miniCut(design.shape,c));
-      case 1: return selectList('material','Outer fabric',materials,design.material)+
-        `<div class="fabric-detail material-${materials.indexOf(design.material)}" style="--tone:${colours[design.base]}"><span>${design.material}</span></div>`;
+      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map((m,i)=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card"><span class="fabric-swatch material-${i}" style="--tone:${colours[design.base]}" aria-hidden="true"></span><strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">Swatches show your ${escapeHTML(design.base.toLowerCase())} base colour. Finishes are illustrative until fabric samples are photographed.</p>`;
       case 2: return swatches('base','Pad colour',colours,design.base);
       case 3: return embroidery();
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);

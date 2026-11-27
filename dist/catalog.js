@@ -17,6 +17,15 @@ export const trims = {Forest:'#405c48', Cream:'#e6dec5', Chestnut:'#795a46', Nav
 export const threads = {Ivory:'#fff8dd', Gold:'#d8b969', Navy:'#283c55', Black:'#282725', Rose:'#cf8188', White:'#ffffff'};
 export const fonts = {Serif:"Baskervville, Georgia, serif", Sans:"Mulish, Arial, sans-serif", Italic:"Baskervville, Georgia, serif"};
 export const materials = ['Shiny Satin','Velvet','Polyester Drill','Cotton & Knits','Air Mesh','Glitter','Specialty'];
+export const materialNotes = {
+  'Shiny Satin':'Smooth, glossy finish that catches the light.',
+  'Velvet':'Soft, deep pile with a rich, muted sheen.',
+  'Polyester Drill':'Hard-wearing twill for everyday schooling.',
+  'Cotton & Knits':'Breathable, natural feel and easy to wash.',
+  'Air Mesh':'Open, airy weave to help keep the back cool.',
+  'Glitter':'Sparkling finish for shows and special days.',
+  'Specialty':'Limited or bespoke fabrics. We confirm options with you.'
+};
 export const quilts = ['Diamond','Channel','Wave'];
 export const bindings = ['Classic binding','Piped binding'];
 export const motifs = ['Indian flag','Horseshoe','Star'];
