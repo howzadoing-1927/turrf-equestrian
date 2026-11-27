@@ -3,21 +3,21 @@ import { openEnquiry } from './enquiry.js';
 const $ = selector => document.querySelector(selector);
 const categories = [
   {slug:'saddle-pads', name:'Saddle pads', image:'saddle-pads', alt:'Sage diamond-quilted English saddle pad', status:'live',
-    intro:'Design your own pad in the Terrf Pad Studio: choose the shape and cut, fabric, colour, embroidery, quilting and trim, then send us an order request.',
+    intro:'Design your own pad in the Turrf Pad Studio: choose the shape and cut, fabric, colour, embroidery, quilting and trim, then send us an order request.',
     items:[
       {name:'Dressage pad', note:'Long, straight-cut panel for dressage saddles.', shape:'Dressage'},
       {name:'All Purpose pad', note:'A versatile cut for general riding and hacking.', shape:'All Purpose'},
       {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump'}
     ]},
   {slug:'rugs', name:'Rugs', image:'rugs', alt:'Folded taupe horse rug with chest buckles', status:'soon',
-    intro:'Rugs to match your Terrf pad are in development. Tell us what you’re looking for and we’ll get in touch when the range is ready.',
+    intro:'Rugs to match your Turrf pad are in development. Tell us what you’re looking for and we’ll get in touch when the range is ready.',
     items:[
       {name:'Turnout rug', note:'Waterproof outer with a breathable lining for time in the field.'},
       {name:'Stable rug', note:'Quilted warmth for nights in the stable.'},
       {name:'Fleece cooler', note:'Wicks moisture after work and travels well.'}
     ]},
   {slug:'boots', name:'Boots', image:'boots', alt:'Pair of olive horse brushing boots with fleece lining', status:'soon',
-    intro:'Leg protection in Terrf colours is on the way. Enquire now and we’ll let you know about sizes and colours.',
+    intro:'Leg protection in Turrf colours is on the way. Enquire now and we’ll let you know about sizes and colours.',
     items:[
       {name:'Brushing boots', note:'Everyday protection for schooling and hacking.'},
       {name:'Tendon & fetlock boots', note:'Open-front tendon boots with matching fetlock boots for jumping.'},
@@ -57,7 +57,7 @@ function renderCategory(c) {
       ${soon?`<span class="badge">Coming soon</span><button type="button" class="button secondary" data-enquire="${i}">Enquire</button>`
             :`<button type="button" class="button secondary" data-design="${item.shape}">Design this pad</button>`}</li>`).join('')}</ul>
     ${soon?`<button type="button" class="button primary wide" data-enquire="all">Ask about ${c.name.toLowerCase()}</button>`:''}
-    <p class="category-alt">${soon?'Already riding with a Terrf pad? <a class="textlink" href="#studio">Design one to match</a>.':'Want rugs, boots or accessories to match? <a class="textlink" href="#rugs">See what’s coming</a>.'}</p>
+    <p class="category-alt">${soon?'Already riding with a Turrf pad? <a class="textlink" href="#studio">Design one to match</a>.':'Want rugs, boots or accessories to match? <a class="textlink" href="#rugs">See what’s coming</a>.'}</p>
   </section>`;
 }
 $('#category-view').addEventListener('click', event => {
@@ -71,7 +71,7 @@ $('#category-view').addEventListener('click', event => {
     title: all ? `Ask about ${c.name.toLowerCase()}` : `Enquire: ${item.name}`,
     intro: 'This item isn’t available to order yet. Send us your details and we’ll let you know about sizes, colours and timing.',
     items: [all ? `${c.name} (coming soon): general enquiry` : `${c.name}: ${item.name} (coming soon)`],
-    subject: `Terrf enquiry: ${all ? c.name : item.name}`,
+    subject: `Turrf enquiry: ${all ? c.name : item.name}`,
     messageLabel: 'What are you looking for?', messageHint: 'Size, colour, or a pad you’d like it to match…'
   });
 });

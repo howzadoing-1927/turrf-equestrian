@@ -4,7 +4,16 @@ import {cropLogo} from './logo.js';
 import {openEnquiry} from './enquiry.js';
 
 const $ = selector => document.querySelector(selector);
-const storageKeys = {saved:'terrf.pad-designs.v1',cart:'terrf.pad-cart.v1'};
+const storageKeys = {saved:'turrf.pad-designs.v1',cart:'turrf.pad-cart.v1'};
+// Brand rename: copy designs and order requests stored under the previous (pre-rename) keys once
+// (old keys are left in place as a backup) so nothing saved on this device is lost.
+const legacyKeys = {saved:'terrf.pad-designs.v1',cart:'terrf.pad-cart.v1'};
+try {
+  for (const key of Object.keys(storageKeys)) {
+    const old = localStorage.getItem(legacyKeys[key]);
+    if (old !== null && localStorage.getItem(storageKeys[key]) === null) localStorage.setItem(storageKeys[key], old);
+  }
+} catch {}
 const last = steps.length-1;
 const zones = {Spine:[250,83],Body:[300,170],'Girth strap':[152,225]};
 const nudges = {Left:[-2,0],Right:[2,0],Up:[0,-2],Down:[0,2]};
@@ -142,7 +151,7 @@ export function initStudio(dialog,openDialog) {
     <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small></button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}${cart&&list.length?'<button class="button primary request-continue" id="request-order">Continue to request</button>':''}`);
     dialog.querySelector('#request-order')?.addEventListener('click',()=>openEnquiry(dialog,openDialog,{
       title:'Send your order request', intro:'Check your pads, add your details, and send the request. We’ll confirm sizing, price and delivery before anything is made.',
-      items:list.map(padLine), subject:'Terrf saddle pad order request', messageLabel:'Notes', messageHint:'Horse and saddle size, colours to match, when you need it…'
+      items:list.map(padLine), subject:'Turrf saddle pad order request', messageLabel:'Notes', messageHint:'Horse and saddle size, colours to match, when you need it…'
     }));
     dialog.querySelectorAll('[data-record]').forEach(btn=>btn.onclick=()=>{
       design=structuredClone(list[Number(btn.dataset.record)]);selected=design.items.length?0:-1;editingReview=false;

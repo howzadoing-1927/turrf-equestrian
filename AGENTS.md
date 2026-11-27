@@ -1,6 +1,6 @@
-# Terrf project guidance
+# Turrf project guidance
 
-Terrf is a phone-first website. Design and implement each feature for a rider using a phone browser first. The saddle pad builder is the primary user journey.
+Turrf is a phone-first website. Design and implement each feature for a rider using a phone browser first. The saddle pad builder is the primary user journey.
 
 - Start layouts with a narrow, single-column viewport. Add larger-screen layouts with minimum-width media queries.
 - Keep the preview and its editing controls close together. Make core actions reachable by touch, with visible labels or accessible names.

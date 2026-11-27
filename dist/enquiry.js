@@ -2,7 +2,7 @@ import {escapeHTML} from './catalog.js';
 import {orderEmail} from './site-config.js';
 
 // Order requests and product enquiries. Nothing is charged online: the rider sends a written
-// request (email, share sheet, or copied text) and Terrf replies to confirm sizing, price and delivery.
+// request (email, share sheet, or copied text) and Turrf replies to confirm sizing, price and delivery.
 export function openEnquiry(dialog, openDialog, {title, intro, items, subject, messageLabel='Message', messageHint=''}) {
   const inbox = orderEmail.trim();
   const canShare = typeof navigator.share === 'function';
@@ -14,7 +14,7 @@ export function openEnquiry(dialog, openDialog, {title, intro, items, subject, m
     <label class="text-field"><span>Phone <small>(optional)</small></span><input name="phone" type="tel" autocomplete="tel" inputmode="tel"></label>
     <label class="text-field"><span>Town and country <small>(optional)</small></span><input name="location" autocomplete="address-level2"></label>
     <label class="text-field"><span>${escapeHTML(messageLabel)} <small>(optional)</small></span><textarea name="message" rows="3" placeholder="${escapeHTML(messageHint)}"></textarea></label>
-    <p class="request-note">${inbox?'Nothing is charged online. We reply by email to confirm sizing, price and delivery.':'Nothing is charged online. Our order inbox is being set up, so copy or share this request to send it to Terrf.'}</p>
+    <p class="request-note">${inbox?'Nothing is charged online. We reply by email to confirm sizing, price and delivery.':'Nothing is charged online. Our order inbox is being set up, so copy or share this request to send it to Turrf.'}</p>
     <div class="request-actions">
       ${inbox?'<button class="button primary" data-send="email" type="submit">Email this request</button>':''}
       ${canShare?`<button class="button ${inbox?'secondary':'primary'}" data-send="share" type="submit">Share request</button>`:''}
@@ -38,13 +38,13 @@ export function openEnquiry(dialog, openDialog, {title, intro, items, subject, m
     try {
       if (how === 'email') {
         location.href = 'mailto:'+encodeURIComponent(inbox).replace('%40','@')+'?subject='+encodeURIComponent(subject)+'&body='+encodeURIComponent(text);
-        status.textContent = inbox ? 'Your email app should open with the request filled in. Press send there.' : 'Your email app should open with the request filled in. Add Terrf’s address and press send.';
+        status.textContent = inbox ? 'Your email app should open with the request filled in. Press send there.' : 'Your email app should open with the request filled in. Add Turrf’s address and press send.';
       } else if (how === 'share') {
         await navigator.share({title:subject, text});
         status.textContent = 'Request shared.';
       } else {
         await navigator.clipboard.writeText(text);
-        status.textContent = 'Request copied. Paste it into an email or message to Terrf.';
+        status.textContent = 'Request copied. Paste it into an email or message to Turrf.';
       }
     } catch (error) {
       if (error?.name === 'AbortError') return;
