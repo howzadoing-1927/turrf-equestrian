@@ -9,3 +9,17 @@ Shape, cut, fabric, colour, quilting, and binding describe the whole pad symmetr
 ## Local preview
 
 Serve the `dist` directory with a static web server, for example `python3 -m http.server 8000 --directory dist`. Open `/#studio` for the builder. See `AGENTS.md` for the project's UI and testing conventions.
+
+## Live site
+
+The public site is at https://howzadoing-1927.github.io/terrf-equestrian/.
+
+GitHub Pages serves the `dist` folder. After changing the site, commit and push `main`:
+
+```sh
+git add -A
+git commit -m "Update Site source"
+git push origin main
+```
+
+The GitHub Actions workflow then republishes automatically. Open `/#studio` for the Pad Studio.
