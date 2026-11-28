@@ -3,16 +3,20 @@ import { openEnquiry } from './enquiry.js';
 import { orderEmail, instagramHandle, instagramUrl, phone, phoneIsPlaceholder } from './site-config.js';
 import { escapeHTML } from './catalog.js';
 const $ = selector => document.querySelector(selector);
-const padStandIn = {name:'product-saddle-pads', alt:'Navy geometric-quilted saddle pad with contrast binding, photographed on a dark green background.', w:1000, h:1000, widths:[353,706,1000]};
+const padPhoto = {
+  alt:'Navy geometric-quilted saddle pad with contrast binding, photographed on a dark green background.',
+  phone:{name:'product-saddle-pads-4x3', w:1000, h:750, widths:[353,706,1000], pos:'55% 58%'},
+  desktop:{name:'product-saddle-pads', w:1000, h:1000, widths:[353,706,1000], pos:'55% 55%'}
+};
 const categories = [
   {slug:'saddle-pads', name:'Saddle pads', status:'live',
     tile:{name:'cat-saddle-pads', alt:'Navy geometric-quilted saddle pad with contrast binding and pale script embroidery, laid beside a navy crochet fly veil on a dark green background.', w:1200, h:845, pos:'55% 55%', widths:[360,556]},
     header:{name:'header-saddle-pads', alt:'Close view of a navy geometric-quilted saddle pad with contrast binding and pale script embroidery, next to a navy crochet fly veil.', w:1200, h:632, pos:'55% 60%', widths:[353,800,1178]},
     intro:'Design your own pad in the Turrf Pad Studio: choose the shape and cut, fabric, colour, embroidery, quilting and trim, then send us an order request.',
     items:[
-      {name:'Dressage pad', note:'Long, straight-cut panel for dressage saddles.', shape:'Dressage', photo:padStandIn},
-      {name:'All Purpose pad', note:'A versatile cut for general riding and hacking.', shape:'All Purpose', photo:padStandIn},
-      {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padStandIn}
+      {name:'Dressage pad', note:'Long, straight-cut panel for dressage saddles.', shape:'Dressage', photo:padPhoto},
+      {name:'All Purpose pad', note:'A versatile cut for general riding and hacking.', shape:'All Purpose', photo:padPhoto},
+      {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto}
     ]},
   {slug:'rugs', name:'Rugs', status:'soon',
     tile:{name:'rugs', alt:'Folded taupe horse rug with chest buckles', w:768, h:512},
@@ -33,25 +37,44 @@ const categories = [
       {name:'Overreach boots', note:'Bell boots to protect the heels.'}
     ]},
   {slug:'accessories', name:'Accessories', status:'soon',
-    tile:{name:'cat-accessories', alt:'Navy crochet fly veil with satin ear lining and a scalloped edge, photographed next to a navy quilted saddle pad.', w:720, h:507, pos:'35% 50%', widths:[360,556,720]},
-    header:{name:'header-accessories', alt:'Navy crochet fly veil beside a navy geometric-quilted saddle pad, on a dark green background.', w:1000, h:526, pos:'30% 50%', widths:[353,800,1000]},
+    tile:{name:'cat-accessories', alt:'Bay horse wearing a dark leather headcollar, with the buckle and noseband in close view.', w:850, h:600, pos:'32% 48%', widths:[360,556,850]},
+    header:{name:'header-accessories', alt:'Navy crochet fly veil beside a navy geometric-quilted saddle pad, on a dark green background.', w:800, h:421, pos:'28% 50%', widths:[353,800]},
     intro:'Finishing pieces to tie your set together are coming soon. Ask us about matching colours.',
     items:[
-      {name:'Leather headcollar', note:'Padded leather with brass fittings.', photo:{name:'product-headcollar', alt:'Bay horse’s head in a dark leather halter with a metal buckle and a small black tag.', w:700, h:700, widths:[353,700]}},
+      {name:'Leather headcollar', note:'Padded headcollar with a secure buckle fit.', photo:{
+        alt:'Bay horse’s head in a dark leather halter with a metal buckle and a small black tag.',
+        phone:{name:'product-headcollar-4x3', w:800, h:600, widths:[353,706,800], pos:'35% 42%'},
+        desktop:{name:'product-headcollar', w:700, h:700, widths:[353,700], pos:'40% 45%'}
+      }},
       {name:'Lead rope', note:'Soft cotton rope dyed to match your pad.'},
-      {name:'Fly veil', note:'Crocheted ear bonnet in your trim colour.', photo:{name:'product-fly-veil', alt:'Close-up of a navy crochet fly veil with satin ear lining and a scalloped edge.', w:720, h:720, pos:'35% 45%', widths:[353,706,720]}}
+      {name:'Fly veil', note:'Crocheted ear bonnet in your trim colour.', photo:{
+        alt:'Close-up of a navy crochet fly veil with satin ear lining and a scalloped edge.',
+        phone:{name:'product-fly-veil-4x3', w:640, h:480, widths:[353,640], pos:'32% 45%'},
+        desktop:{name:'product-fly-veil', w:620, h:620, widths:[353,620], pos:'35% 45%'}
+      }}
     ]}
 ];
+function srcset(part) { return part.widths.map(w=>`assets/${part.name}-${w}.webp ${w}w`).join(', '); }
 function photoImg(photo, {className='', sizes='', lazy=true}={}) {
-  const pos = photo.pos ? ` style="object-position:${photo.pos}"` : '';
   const load = lazy ? 'loading="lazy"' : 'fetchpriority="high"';
   if (!photo.widths) {
+    const pos = photo.pos ? ` style="object-position:${photo.pos}"` : '';
     return `<img class="${className}" src="assets/${photo.name}.webp" width="${photo.w}" height="${photo.h}" alt="${escapeHTML(photo.alt)}" ${load} decoding="async"${pos}>`;
   }
-  const srcset = photo.widths.map(w=>`assets/${photo.name}-${w}.webp ${w}w`).join(', ');
-  const fallback = photo.widths[0];
-  return `<img class="${className}" src="assets/${photo.name}-${fallback}.webp" srcset="${srcset}" sizes="${sizes}" width="${photo.w}" height="${photo.h}" alt="${escapeHTML(photo.alt)}" ${load} decoding="async"${pos}>`;
+  const pos = photo.pos ? ` style="object-position:${photo.pos}"` : '';
+  return `<img class="${className}" src="assets/${photo.name}-${photo.widths[0]}.webp" srcset="${srcset(photo)}" sizes="${sizes}" width="${photo.w}" height="${photo.h}" alt="${escapeHTML(photo.alt)}" ${load} decoding="async"${pos}>`;
 }
+function productPhoto(photo) {
+  const phone = photo.phone, desk = photo.desktop;
+  const phoneSizes = '(min-width: 48rem) 380px, 353px';
+  const deskSizes = '(min-width: 48rem) 380px, 353px';
+  const pos = desk.pos ? ` style="object-position:${desk.pos}"` : '';
+  return `<picture class="product-photo">
+    <source media="(min-width: 48rem)" srcset="${srcset(desk)}" sizes="${deskSizes}" width="${desk.w}" height="${desk.h}">
+    <img src="assets/${phone.name}-${phone.widths[0]}.webp" srcset="${srcset(phone)}" sizes="${phoneSizes}" width="${phone.w}" height="${phone.h}" alt="${escapeHTML(photo.alt)}" style="${phone.pos?`object-position:${phone.pos}`:''}" loading="lazy" decoding="async">
+  </picture>`;
+}
+const soonMark = `<div class="product-photo product-photo--soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>Photo coming soon</span></div>`;
 // Footer contact rows, all from site-config.js. A placeholder phone number stays plain text (no tel:/wa.me link).
 const digits = phone.replace(/[^\d]/g,'');
 $('#foot-contact').innerHTML = [
@@ -81,7 +104,7 @@ function renderCategory(c) {
       <div><div class="eyebrow"><i></i>${soon?'COMING SOON':'MADE TO ORDER'}</div><h1 tabindex="-1">${c.name}</h1><p>${c.intro}</p>
       ${soon?'':'<a class="button primary" href="#studio">Build your saddle pad</a>'}</div></div>
     ${soon?'<p class="sample-note"><strong>Preview line-up.</strong> These are placeholder listings while the range is finalised. Names, sizes, colours and prices may change.</p>':''}
-    <ul class="product-list">${c.items.map((item,i)=>`<li class="product">${item.photo?photoImg(item.photo,{className:'product-photo',sizes:'(min-width: 48rem) 380px, 353px'}):'<div class="product-photo product-photo--empty" aria-hidden="true"></div>'}<div><h2>${item.name}</h2><p>${item.note}</p></div>
+    <ul class="product-list">${c.items.map((item,i)=>`<li class="product">${item.photo?productPhoto(item.photo):soonMark}<div><h2>${item.name}</h2><p>${item.note}</p></div>
       ${soon?`<span class="badge">Coming soon</span><button type="button" class="button secondary" data-enquire="${i}">Enquire</button>`
             :`<button type="button" class="button secondary" data-design="${item.shape}">Design this pad</button>`}</li>`).join('')}</ul>
     ${soon?`<button type="button" class="button primary wide" data-enquire="all">Ask about ${c.name.toLowerCase()}</button>`:''}
