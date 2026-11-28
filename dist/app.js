@@ -103,7 +103,7 @@ const gallery = [
   {name:'gallery-13-navy-headcollar', w:1040, h:1300, widths:[360,720,1040], caption:'Navy headcollar and bonnet', alt:'Navy fleece-lined headcollar and a matching navy crochet ear bonnet on a chevron-quilted pad'},
   {name:'gallery-14-pad-in-use', w:1200, h:1500, widths:[360,720,1080,1200], caption:'Navy pad in use', alt:'Bay horse standing at an outdoor yard in a navy quilted saddle pad under a leather saddle'}
 ];
-const featuredGallery = [0,1,2,3,4,7,8,13];
+const featuredGallery = [2,1,4,7]; // fleece cooler, plum satin, silver boots, name embroidery — no burgundy velvet
 function srcset(part) { return part.widths.map(w=>`assets/${part.name}-${w}.webp ${w}w`).join(', '); }
 function photoImg(photo, {className='', sizes='', lazy=true}={}) {
   const load = lazy ? 'loading="lazy"' : 'fetchpriority="high"';
@@ -235,7 +235,7 @@ function packGallery(el, items, set) {
   el.innerHTML = buckets.map(col => `<div class="gallery-col">${col.join('')}</div>`).join('');
 }
 function paintGalleries() {
-  packGallery($('#gallery-featured'), featuredItems, 'featured');
+  $('#gallery-featured').innerHTML = featuredItems.map((item,i)=>galleryItem(item,'featured',i)).join('');
   packGallery($('#gallery-all'), gallery, 'all');
 }
 paintGalleries();
