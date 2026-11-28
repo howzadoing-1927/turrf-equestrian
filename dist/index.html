@@ -17,11 +17,12 @@
 <symbol id="horse" viewBox="0 0 50 50"><path d="M8 38c3-8 7-12 14-17l-4-2c3-1 5-3 7-7l-2-6 6 4 5-6 1 9 7 12-1 5-5 1-7-5-4 3c-1 6-5 10-11 13m14-27c-5 8-13 10-18 16m21-11 3 2" fill="none" stroke="currentColor" stroke-width="2.25" stroke-linecap="round" stroke-linejoin="round"/><circle cx="34" cy="17" r="1" fill="currentColor"/></symbol>
 <symbol id="pencil" viewBox="0 0 24 24"><path d="m4 16-.9 4.8L8 20 20 8a2 2 0 0 0-4-4L4 16Zm10-10 4 4M4 16l4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 <symbol id="bookmark" viewBox="0 0 24 24"><path d="M6 4h12v17l-6-4-6 4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
+<symbol id="gallery-icon" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="1.6" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="8.5" cy="10" r="1.4" fill="currentColor"/><path d="m21 16-5.2-4.4-3.8 3.2-2.4-2L3 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></symbol>
 <symbol id="pad" viewBox="0 0 48 38"><path d="m5 9 4-5c7 6 20 5 30 6l3 17c.6 3-2 5-5 5L6 30c-3 0-4-2-3-5zM8 9l-3 17c0 1 1 2 3 2l29 2" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="m13 10 17 19m-9-18 15 17M8 13l13 15m1-17L9 26m21-15L15 28m22-15L23 28m15-9-8 10" stroke="currentColor" fill="none" stroke-width=".8"/></symbol>
 </defs></svg>
 <header><div class="bar wrap">
 <a class="brand" href="#home" aria-label="Turrf Equestrian home"><svg aria-hidden="true"><use href="#horse"/></svg><span>Turrf<small>EQUESTRIAN</small></span></a>
-<nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#studio">Pad Studio</a><a href="#about">About Turrf</a></nav>
+<nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#gallery">Gallery</a><a href="#studio">Pad Studio</a><a href="#about">About Turrf</a></nav>
 <div class="header-actions"><button id="saved-open" data-saved class="iconBtn" aria-label="Saved designs" title="Saved designs"><svg><use href="#bookmark"/></svg></button><a class="header-studio" href="#studio">Build your pad <svg><use href="#pencil"/></svg></a></div>
 <a class="phone-about textlink" href="#about">About Turrf</a></div></header>
 <main id="home-view">
@@ -39,6 +40,12 @@
 </div></div></section>
 <section id="collection" class="collection wrap"><div class="eyebrow"><i></i>THE TACK ROOM</div><h2>Explore the collection</h2>
 <div class="cards" id="categories"></div></section>
+<section id="gallery-home" class="gallery-home wrap">
+<div class="gallery-head"><div><div class="eyebrow"><i></i>FROM THE WORKROOM</div><h2>Gallery</h2></div>
+<a class="textlink" href="#gallery">See all</a></div>
+<p class="gallery-lead">A look at what Turrf has made — pads, rugs, boots and the finishing pieces that complete a set.</p>
+<div class="gallery-grid" id="gallery-featured"></div>
+</section>
 <section id="about" class="about"><div class="wrap about-grid"><div><div class="eyebrow"><i></i>ABOUT TURRF</div><h2>A set of your own.</h2></div><div><p>Turrf brings the essentials for horse and rider together in one place. Start with a saddle pad designed your way and send us an order request. Matching rugs, boots and accessories are coming soon, and you can enquire about them now.</p><a class="textlink" href="#studio">Visit the pad studio</a></div></div></section>
 </main>
 <main id="studio-view" hidden>
@@ -55,6 +62,15 @@
   </div>
 </section></main>
 <main id="category-view" hidden></main>
+<main id="gallery-view" hidden>
+<section class="wrap gallery-page">
+<a class="textlink back-link" href="#home">← Back to home</a>
+<div class="eyebrow"><i></i>FROM THE WORKROOM</div>
+<h1 tabindex="-1">Gallery</h1>
+<p class="gallery-lead">A look at what Turrf has made. Tap a photo to see it larger.</p>
+<div class="gallery-grid" id="gallery-all"></div>
+</section>
+</main>
 <footer><div class="wrap foot">
 <div class="foot-top"><a class="brand foot-brand" href="#home" aria-label="Turrf Equestrian home"><svg aria-hidden="true"><use href="#horse"/></svg><span>Turrf<small>EQUESTRIAN</small></span></a>
 <p class="foot-note"><strong>How orders work:</strong> Made to order. We confirm every request and price before any payment.</p></div>
@@ -64,7 +80,15 @@
 <nav class="phone-nav" aria-label="Phone navigation">
 <a href="#home"><svg aria-hidden="true"><use href="#home-icon"/></svg>Home</a>
 <a href="#collection"><svg aria-hidden="true"><use href="#collection-icon"/></svg>Collection</a>
+<a href="#gallery"><svg aria-hidden="true"><use href="#gallery-icon"/></svg>Gallery</a>
 <a href="#studio"><svg aria-hidden="true"><use href="#pencil"/></svg>Pad Studio</a>
 <button type="button" data-saved aria-label="Saved designs" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#bookmark"/></svg>Saved</button></nav>
 <dialog id="detail"><button class="close" aria-label="Close dialog">×</button><div id="dialog-content"></div></dialog>
+<dialog id="lightbox" aria-labelledby="lightbox-caption">
+<button type="button" class="lightbox-close close" aria-label="Close photo">×</button>
+<button type="button" class="lightbox-prev" aria-label="Previous photo">‹</button>
+<div class="lightbox-stage"><img id="lightbox-image" alt=""></div>
+<button type="button" class="lightbox-next" aria-label="Next photo">›</button>
+<p id="lightbox-caption"></p>
+</dialog>
 </body></html>

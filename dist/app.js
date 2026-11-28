@@ -4,14 +4,29 @@ import { orderEmail, instagramHandle, instagramUrl, phone, phoneIsPlaceholder } 
 import { escapeHTML } from './catalog.js';
 const $ = selector => document.querySelector(selector);
 const padPhoto = {
-  alt:'Navy geometric-quilted saddle pad with contrast binding, photographed on a dark green background.',
-  phone:{name:'product-saddle-pads-4x3', w:1000, h:750, widths:[353,706,1000], pos:'55% 58%'},
-  desktop:{name:'product-saddle-pads', w:1000, h:1000, widths:[353,706,1000], pos:'55% 55%'}
+  alt:'Plum satin saddle pad with wave quilting, white piping and brown binding, laid flat on grass.',
+  phone:{name:'product-saddle-pads-4x3', w:2048, h:1536, widths:[353,706,1000], pos:'50% 48%'},
+  desktop:{name:'product-saddle-pads', w:2048, h:2048, widths:[353,706,1000], pos:'50% 50%'}
+};
+const silverBoots = {
+  alt:'Silver tendon and fetlock boots with fleece lining, on a taupe saddle pad with a black ear bonnet.',
+  phone:{name:'product-tendon-fetlock-4x3', w:1536, h:1152, widths:[353,706,1152], pos:'40% 65%'},
+  desktop:{name:'product-tendon-fetlock', w:1536, h:1536, widths:[353,706,1140,1536], pos:'42% 58%'}
+};
+const goldBoots = {
+  alt:'Gold tendon and fetlock boots with fleece lining, on a caramel velvet saddle pad with a black and gold ear bonnet.',
+  phone:{name:'product-tendon-fetlock-gold-4x3', w:1536, h:1152, widths:[353,706,1152], pos:'45% 40%'},
+  desktop:{name:'product-tendon-fetlock-gold', w:1536, h:1536, widths:[353,706,1140,1536], pos:'45% 42%'}
+};
+const redBoots = {
+  alt:'Red patent tendon and fetlock boots with fleece lining, on a red velvet saddle pad with a black and red ear bonnet.',
+  phone:{name:'product-tendon-fetlock-red-4x3', w:1536, h:1152, widths:[353,706,1152], pos:'50% 60%'},
+  desktop:{name:'product-tendon-fetlock-red', w:1536, h:1536, widths:[353,706,1140,1536], pos:'50% 55%'}
 };
 const categories = [
   {slug:'saddle-pads', name:'Saddle pads', status:'live',
-    tile:{name:'cat-saddle-pads', alt:'Navy geometric-quilted saddle pad with contrast binding and pale script embroidery, laid beside a navy crochet fly veil on a dark green background.', w:1200, h:845, pos:'55% 55%', widths:[360,556]},
-    header:{name:'header-saddle-pads', alt:'Close view of a navy geometric-quilted saddle pad with contrast binding and pale script embroidery, next to a navy crochet fly veil.', w:1200, h:632, pos:'55% 60%', widths:[353,800,1178]},
+    tile:{name:'cat-saddle-pads', alt:'Burgundy velvet saddle pad with honeycomb quilting, white binding and a matching burgundy crochet ear bonnet, laid on grass.', w:2048, h:1442, pos:'50% 48%', widths:[360,556,834]},
+    header:{name:'header-saddle-pads', alt:'Burgundy velvet saddle pad with honeycomb quilting and a matching burgundy crochet ear bonnet.', w:2048, h:1078, pos:'50% 40%', widths:[353,706,1178]},
     intro:'Design your own pad in the Turrf Pad Studio: choose the shape and cut, fabric, colour, embroidery, quilting and trim, then send us an order request.',
     items:[
       {name:'Dressage pad', note:'Long, straight-cut panel for dressage saddles.', shape:'Dressage', photo:padPhoto},
@@ -19,21 +34,34 @@ const categories = [
       {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto}
     ]},
   {slug:'rugs', name:'Rugs', status:'soon',
-    tile:{name:'rugs', alt:'Folded taupe horse rug with chest buckles', w:768, h:512},
-    header:{name:'rugs', alt:'Folded taupe horse rug with chest buckles', w:768, h:512},
+    tile:{name:'cat-rugs', alt:'Black horse standing in a sand yard, wearing a burgundy fleece cooler with a sheepskin collar and a fleece-trimmed headcollar.', w:1200, h:845, pos:'48% 45%', widths:[360,556,834,1200]},
+    header:{name:'header-rugs', alt:'Burgundy fleece cooler with a sheepskin collar, worn by a black horse in a sand yard.', w:1200, h:632, pos:'55% 45%', widths:[353,706,1178]},
     intro:'Rugs to match your Turrf pad are in development. Tell us what you’re looking for and we’ll get in touch when the range is ready.',
     items:[
-      {name:'Turnout rug', note:'Waterproof outer with a breathable lining for time in the field.'},
+      {name:'Turnout rug', note:'Waterproof outer with a breathable lining for time in the field.', photo:{
+        alt:'Burgundy diamond-quilted rug on a display stand with a matching saddle pad, ear bonnet, fleece-lined headcollar and lead rope, showing an example of name embroidery.',
+        fit:'contain',
+        phone:{name:'product-turnout-rug', w:1021, h:482, widths:[353,706,1021]},
+        desktop:{name:'product-turnout-rug', w:1021, h:482, widths:[353,706,1021]}
+      }},
       {name:'Stable rug', note:'Quilted warmth for nights in the stable.'},
-      {name:'Fleece cooler', note:'Wicks moisture after work and travels well.'}
+      {name:'Fleece cooler', note:'Wicks moisture after work and travels well.', photo:{
+        alt:'Black horse wearing a burgundy fleece cooler with a sheepskin collar, chest straps and white binding, in a sand yard.',
+        phone:{name:'product-fleece-cooler-4x3', w:1200, h:900, widths:[353,706,1200], pos:'48% 45%'},
+        desktop:{name:'product-fleece-cooler', w:1200, h:1200, widths:[353,706,1200], pos:'50% 48%'}
+      }}
     ]},
   {slug:'boots', name:'Boots', status:'soon',
-    tile:{name:'boots', alt:'Pair of olive horse brushing boots with fleece lining', w:768, h:512},
-    header:{name:'boots', alt:'Pair of olive horse brushing boots with fleece lining', w:768, h:512},
+    tile:{name:'cat-boots', alt:'Silver tendon and fetlock boots with fleece lining, on a taupe quilted saddle pad with a black crochet ear bonnet, laid on grass.', w:1536, h:1082, pos:'40% 68%', widths:[360,556,834]},
+    header:{name:'header-boots', alt:'Pair of silver tendon boots with fleece lining, photographed on a taupe saddle pad.', w:1536, h:808, pos:'38% 50%', widths:[353,706,1178,1536]},
     intro:'Leg protection in Turrf colours is on the way. Enquire now and we’ll let you know about sizes and colours.',
     items:[
       {name:'Brushing boots', note:'Everyday protection for schooling and hacking.'},
-      {name:'Tendon & fetlock boots', note:'Open-front tendon boots with matching fetlock boots for jumping.'},
+      {name:'Tendon & fetlock boots', note:'Open-front tendon boots with matching fetlock boots for jumping.', photo:silverBoots, variants:[
+        {id:'silver', label:'Silver', photo:silverBoots},
+        {id:'gold', label:'Gold', photo:goldBoots},
+        {id:'red', label:'Red', photo:redBoots}
+      ]},
       {name:'Overreach boots', note:'Bell boots to protect the heels.'}
     ]},
   {slug:'accessories', name:'Accessories', status:'soon',
@@ -46,7 +74,12 @@ const categories = [
         phone:{name:'product-headcollar-4x3', w:800, h:600, widths:[353,706,800], pos:'35% 42%'},
         desktop:{name:'product-headcollar', w:700, h:700, widths:[353,700], pos:'40% 45%'}
       }},
-      {name:'Lead rope', note:'Soft cotton rope dyed to match your pad.'},
+      {name:'Lead rope', note:'Soft cotton rope dyed to match your pad.', photo:{
+        alt:'Burgundy lead rope with a metal trigger, attached to a fleece-lined headcollar, beside a burgundy quilted rug.',
+        square:true,
+        phone:{name:'product-lead-rope', w:482, h:482, widths:[353,482], pos:'48% 55%'},
+        desktop:{name:'product-lead-rope', w:482, h:482, widths:[353,482], pos:'48% 55%'}
+      }},
       {name:'Fly veil', note:'Crocheted ear bonnet in your trim colour.', photo:{
         alt:'Close-up of a navy crochet fly veil with satin ear lining and a scalloped edge.',
         phone:{name:'product-fly-veil-4x3', w:640, h:480, widths:[353,640], pos:'32% 45%'},
@@ -54,6 +87,23 @@ const categories = [
       }}
     ]}
 ];
+const gallery = [
+  {name:'gallery-01-burgundy-velvet', w:1536, h:1920, widths:[360,720,1080,1536], caption:'Burgundy velvet set', alt:'Burgundy velvet saddle pad with honeycomb quilting and a matching crochet ear bonnet, laid on grass'},
+  {name:'gallery-02-plum-satin', w:2048, h:2048, widths:[360,720,1080,1536], caption:'Plum satin pad', alt:'Plum satin saddle pad with wave quilting and white piping, laid flat on grass'},
+  {name:'gallery-03-fleece-cooler', w:1200, h:1500, widths:[360,720,1080,1200], caption:'Burgundy fleece cooler', alt:'Black horse wearing a burgundy fleece cooler with a sheepskin collar, in a sand yard'},
+  {name:'gallery-04-dusty-pink-set', w:1536, h:1536, widths:[360,720,1080,1536], pos:'72% 62%', caption:'Dusty-pink velvet set', alt:'Dusty-pink velvet saddle pad with a matching ear bonnet and bandage, showing an example of name embroidery'},
+  {name:'gallery-05-silver-boots', w:1536, h:1920, widths:[360,720,1080,1536], caption:'Silver tendon boots', alt:'Silver tendon and fetlock boots on a taupe saddle pad with a black ear bonnet'},
+  {name:'gallery-06-gold-boots', w:1536, h:1920, widths:[360,720,1080,1536], caption:'Gold tendon boots', alt:'Gold tendon and fetlock boots on a caramel velvet saddle pad with a black and gold ear bonnet'},
+  {name:'gallery-07-red-boots', w:1536, h:1920, widths:[360,720,1080,1536], caption:'Red tendon boots', alt:'Red patent tendon and fetlock boots on a red velvet saddle pad with a black and red ear bonnet'},
+  {name:'gallery-08-name-embroidery', w:1440, h:1800, widths:[360,720,1080,1440], caption:'Name embroidery', alt:'Close-up of a hot-pink quilted saddle pad with diamanté trim, showing an example of name embroidery'},
+  {name:'gallery-09-navy-veil', w:580, h:580, widths:[360,580], caption:'Navy crochet fly veil', alt:'Close-up of a navy crochet fly veil with satin ear lining and a scalloped edge'},
+  {name:'gallery-10-navy-pad-bonnet', w:820, h:820, widths:[360,720,820], caption:'Navy pad and bonnet', alt:'Navy diamond-quilted saddle pad with white binding and a matching navy crochet ear bonnet'},
+  {name:'gallery-11-teal-rug', w:1280, h:1600, widths:[360,720,1080,1280], caption:'Teal turnout rug', alt:'Teal patterned turnout rug with webbing straps and a fleece wither pad, laid on grass'},
+  {name:'gallery-12-check-rug', w:1370, h:1370, widths:[360,720,1080,1370], caption:'Pink and teal check rug', alt:'Folded pink and teal check rug with buckle chest straps and a fleece wither'},
+  {name:'gallery-13-navy-headcollar', w:1040, h:1300, widths:[360,720,1040], caption:'Navy headcollar and bonnet', alt:'Navy fleece-lined headcollar and a matching navy crochet ear bonnet on a chevron-quilted pad'},
+  {name:'gallery-14-pad-in-use', w:1200, h:1500, widths:[360,720,1080,1200], caption:'Navy pad in use', alt:'Bay horse standing at an outdoor yard in a navy quilted saddle pad under a leather saddle'}
+];
+const featuredGallery = [0,1,2,3,4,7,8,13];
 function srcset(part) { return part.widths.map(w=>`assets/${part.name}-${w}.webp ${w}w`).join(', '); }
 function photoImg(photo, {className='', sizes='', lazy=true}={}) {
   const load = lazy ? 'loading="lazy"' : 'fetchpriority="high"';
@@ -68,13 +118,40 @@ function productPhoto(photo) {
   const phone = photo.phone, desk = photo.desktop;
   const phoneSizes = '(min-width: 48rem) 380px, 353px';
   const deskSizes = '(min-width: 48rem) 380px, 353px';
-  const pos = desk.pos ? ` style="object-position:${desk.pos}"` : '';
-  return `<picture class="product-photo">
+  const mods = [photo.fit==='contain'?'product-photo--contain':'', photo.square?'product-photo--square':'']
+    .filter(Boolean).join(' ');
+  return `<picture class="product-photo${mods?' '+mods:''}">
     <source media="(min-width: 48rem)" srcset="${srcset(desk)}" sizes="${deskSizes}" width="${desk.w}" height="${desk.h}">
     <img src="assets/${phone.name}-${phone.widths[0]}.webp" srcset="${srcset(phone)}" sizes="${phoneSizes}" width="${phone.w}" height="${phone.h}" alt="${escapeHTML(photo.alt)}" style="${phone.pos?`object-position:${phone.pos}`:''}" loading="lazy" decoding="async">
   </picture>`;
 }
+function colourAlts(variants, selected) {
+  return `<div class="colour-alts" role="radiogroup" aria-label="Colour options">${variants.map(v=>{
+    const thumb = v.photo.desktop;
+    const pressed = v.id===selected ? 'true' : 'false';
+    return `<button type="button" role="radio" aria-checked="${pressed}" aria-pressed="${pressed}" aria-label="${escapeHTML(v.label)}" data-variant="${escapeHTML(v.id)}">
+      <img src="assets/${thumb.name}-${thumb.widths[0]}.webp" width="44" height="44" alt="" style="${thumb.pos?`object-position:${thumb.pos}`:''}">
+    </button>`;
+  }).join('')}</div>`;
+}
 const soonMark = `<div class="product-photo product-photo--soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>Photo coming soon</span></div>`;
+const personaliseBand = `<section class="personalise" id="your-name" aria-labelledby="your-name-heading">
+  <div class="personalise-copy">
+    <div class="eyebrow"><i></i>PERSONALISE</div>
+    <h2 id="your-name-heading">Your name, embroidered</h2>
+    <p>Every Turrf pad can be finished with your name, your horse’s name, or a short word in script. The photos here are examples of name embroidery on customer pads — tell us what you’d like yours to say when you send an order request.</p>
+    <p class="personalise-cta"><a class="textlink" href="#studio">Add a name when you design your pad</a>, or mention it in your enquiry.</p>
+  </div>
+  <div class="personalise-photos">
+    <figure>
+      <img src="assets/personalise-primary-4x5-360.webp" srcset="assets/personalise-primary-4x5-360.webp 360w, assets/personalise-primary-4x5-720.webp 720w, assets/personalise-primary-4x5-1440.webp 1440w" sizes="(min-width: 48rem) 280px, 353px" width="1440" height="1800" alt="Close-up of a hot-pink quilted saddle pad with diamanté cord trim, showing an example of name embroidery, under a black saddle." loading="lazy" decoding="async">
+    </figure>
+    <figure>
+      <img src="assets/personalise-named-set-4x3-360.webp" srcset="assets/personalise-named-set-4x3-360.webp 360w, assets/personalise-named-set-4x3-720.webp 720w, assets/personalise-named-set-4x3-1080.webp 1080w, assets/personalise-named-set-4x3-1536.webp 1536w" sizes="(min-width: 48rem) 220px, 353px" width="2048" height="1536" alt="Dusty-pink velvet saddle pad with honeycomb quilting, a matching crochet ear bonnet and fleece bandages, showing an example of name embroidery." loading="lazy" decoding="async">
+    </figure>
+    <p class="personalise-note">Example of name embroidery</p>
+  </div>
+</section>`;
 // Footer contact rows, all from site-config.js. A placeholder phone number stays plain text (no tel:/wa.me link).
 const digits = phone.replace(/[^\d]/g,'');
 $('#foot-contact').innerHTML = [
@@ -98,13 +175,15 @@ dialog.addEventListener('click', event => {
 $('#categories').innerHTML = categories.map(c => `<a class="card" href="#${c.slug}"><div class="card-img">${photoImg(c.tile,{sizes:'(min-width: 48rem) 278px, 170px'})}${c.status==='soon'?'<span class="badge">Coming soon</span>':''}</div><div class="card-label"><h3>${c.name}</h3><span class="card-mark" aria-hidden="true">→</span></div></a>`).join('');
 function renderCategory(c) {
   const soon = c.status==='soon';
+  const band = c.slug==='saddle-pads' ? personaliseBand : '';
   $('#category-view').innerHTML = `<section class="wrap category">
     <a class="textlink back-link" href="#collection">← Back to the collection</a>
     <div class="category-head">${photoImg(c.header,{className:'category-img',sizes:'(min-width: 48rem) 589px, 353px'})}
       <div><div class="eyebrow"><i></i>${soon?'COMING SOON':'MADE TO ORDER'}</div><h1 tabindex="-1">${c.name}</h1><p>${c.intro}</p>
       ${soon?'':'<a class="button primary" href="#studio">Build your saddle pad</a>'}</div></div>
+    ${band}
     ${soon?'<p class="sample-note"><strong>Preview line-up.</strong> These are placeholder listings while the range is finalised. Names, sizes, colours and prices may change.</p>':''}
-    <ul class="product-list">${c.items.map((item,i)=>`<li class="product">${item.photo?productPhoto(item.photo):soonMark}<div><h2>${item.name}</h2><p>${item.note}</p></div>
+    <ul class="product-list">${c.items.map((item,i)=>`<li class="product">${item.photo?productPhoto(item.photo):soonMark}${item.variants?colourAlts(item.variants, item.variants[0].id):''}<div><h2>${item.name}</h2><p>${item.note}</p></div>
       ${soon?`<span class="badge">Coming soon</span><button type="button" class="button secondary" data-enquire="${i}">Enquire</button>`
             :`<button type="button" class="button secondary" data-design="${item.shape}">Design this pad</button>`}</li>`).join('')}</ul>
     ${soon?`<button type="button" class="button primary wide" data-enquire="all">Ask about ${c.name.toLowerCase()}</button>`:''}
@@ -113,6 +192,18 @@ function renderCategory(c) {
 }
 $('#category-view').addEventListener('click', event => {
   const c = bySlug[location.hash.slice(1)];
+  const variant = event.target.closest('[data-variant]');
+  if (variant && c) {
+    const item = c.items.find(it => it.variants);
+    const next = item?.variants.find(v => v.id===variant.dataset.variant);
+    if (!next) return;
+    const picture = variant.closest('.product').querySelector('.product-photo');
+    const wrap = document.createElement('div');
+    wrap.innerHTML = productPhoto(next.photo);
+    picture.replaceWith(wrap.firstElementChild);
+    variant.closest('.colour-alts').outerHTML = colourAlts(item.variants, next.id);
+    return;
+  }
   const enquire = event.target.closest('[data-enquire]'), design = event.target.closest('[data-design]');
   if (design) { studioController.preset(design.dataset.design); location.hash = 'studio'; return; }
   if (!c || !enquire) return;
@@ -128,18 +219,102 @@ $('#category-view').addEventListener('click', event => {
 });
 dialog.setAttribute('aria-labelledby','dialog-title');
 
+function galleryItem(item, set, index) {
+  const sizes = set==='featured' ? '(min-width: 48rem) 22vw, 45vw' : '(min-width: 48rem) 22vw, 45vw';
+  const pos = item.pos ? ` style="object-position:${item.pos}"` : '';
+  return `<button type="button" class="gallery-item" data-set="${set}" data-index="${index}">
+    <img src="assets/${item.name}-${item.widths[0]}.webp" srcset="${srcset(item)}" sizes="${sizes}" width="${item.w}" height="${item.h}" alt="${escapeHTML(item.alt)}"${pos} loading="lazy" decoding="async">
+    <span class="gallery-caption">${escapeHTML(item.caption)}</span>
+  </button>`;
+}
+const featuredItems = featuredGallery.map(i => gallery[i]);
+function packGallery(el, items, set) {
+  const cols = matchMedia('(min-width: 48rem)').matches ? 4 : 2;
+  const buckets = Array.from({length: cols}, () => []);
+  items.forEach((item, i) => buckets[i % cols].push(galleryItem(item, set, i)));
+  el.innerHTML = buckets.map(col => `<div class="gallery-col">${col.join('')}</div>`).join('');
+}
+function paintGalleries() {
+  packGallery($('#gallery-featured'), featuredItems, 'featured');
+  packGallery($('#gallery-all'), gallery, 'all');
+}
+paintGalleries();
+matchMedia('(min-width: 48rem)').addEventListener('change', paintGalleries);
+
+const lightbox = $('#lightbox');
+const lightImg = $('#lightbox-image');
+const lightCaption = $('#lightbox-caption');
+let lightSet = featuredItems, lightIndex = 0, lightTrigger = null;
+function paintLightbox() {
+  const item = lightSet[lightIndex];
+  const last = item.widths[item.widths.length-1];
+  lightImg.src = `assets/${item.name}-${last}.webp`;
+  lightImg.srcset = srcset(item);
+  lightImg.sizes = '(min-width: 48rem) min(920px, 80vw), 100vw';
+  lightImg.width = item.w;
+  lightImg.height = item.h;
+  lightImg.alt = item.alt;
+  lightCaption.textContent = item.caption;
+}
+function openLightbox(set, index, trigger) {
+  lightSet = set==='all' ? gallery : featuredItems;
+  lightIndex = index;
+  lightTrigger = trigger;
+  paintLightbox();
+  if (!lightbox.open) lightbox.showModal();
+  lightbox.querySelector('.lightbox-close').focus();
+}
+function closeLightbox() {
+  if (lightbox.open) lightbox.close();
+}
+function stepLightbox(dir) {
+  lightIndex = (lightIndex + dir + lightSet.length) % lightSet.length;
+  paintLightbox();
+}
+lightbox.querySelector('.lightbox-close').addEventListener('click', closeLightbox);
+lightbox.querySelector('.lightbox-prev').addEventListener('click', () => stepLightbox(-1));
+lightbox.querySelector('.lightbox-next').addEventListener('click', () => stepLightbox(1));
+lightbox.addEventListener('click', event => {
+  if (event.target === lightbox || event.target.classList.contains('lightbox-stage')) closeLightbox();
+});
+lightbox.addEventListener('close', () => { if (lightTrigger) lightTrigger.focus(); });
+lightbox.addEventListener('keydown', event => {
+  if (event.key === 'ArrowLeft') { event.preventDefault(); stepLightbox(-1); }
+  if (event.key === 'ArrowRight') { event.preventDefault(); stepLightbox(1); }
+});
+let swipeX = null;
+lightbox.addEventListener('touchstart', event => { swipeX = event.changedTouches[0].clientX; }, {passive:true});
+lightbox.addEventListener('touchend', event => {
+  if (swipeX==null) return;
+  const dx = event.changedTouches[0].clientX - swipeX;
+  swipeX = null;
+  if (Math.abs(dx) > 50) stepLightbox(dx < 0 ? 1 : -1);
+}, {passive:true});
+document.addEventListener('click', event => {
+  const tile = event.target.closest('.gallery-item');
+  if (!tile) return;
+  openLightbox(tile.dataset.set, Number(tile.dataset.index), tile);
+});
+
 const studioController = initStudio(dialog, openDialog);
 dialogContent.addEventListener('click',event=>{if(event.target.closest('a'))dialog.close();});
 function route() {
   const hash = location.hash.slice(1);
-  const studio = hash === 'studio', category = bySlug[hash];
-  $('#home-view').hidden = studio || !!category; $('#studio-view').hidden = !studio; $('#category-view').hidden = !category;
+  const studio = hash === 'studio', category = bySlug[hash], galleryPage = hash === 'gallery';
+  $('#home-view').hidden = studio || !!category || galleryPage;
+  $('#studio-view').hidden = !studio;
+  $('#category-view').hidden = !category;
+  $('#gallery-view').hidden = !galleryPage;
   if (category) renderCategory(category);
-  const current = category ? '#collection' : (location.hash || '#home');
+  const current = galleryPage ? '#gallery' : (category ? '#collection' : (location.hash || '#home'));
   document.querySelectorAll('.bar nav a, .phone-nav a, .phone-about').forEach(a=>{if(a.hash===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   if(studio) studioController.show(); else studioController.hide();
-  if(hash==='collection'||hash==='about') document.getElementById(hash).scrollIntoView(); else window.scrollTo(0,0);
+  if(hash==='collection'||hash==='about'||hash==='gallery-home') {
+    const el = document.getElementById(hash);
+    if (el) el.scrollIntoView();
+  } else window.scrollTo(0,0);
   if(category) $('#category-view h1').focus({preventScroll:true});
+  if(galleryPage) $('#gallery-view h1').focus({preventScroll:true});
 }
 window.addEventListener('hashchange',route);
 route();
