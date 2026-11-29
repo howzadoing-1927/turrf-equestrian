@@ -1,4 +1,4 @@
-import {shapes, colours, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
+import {shapes, colours, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
 import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
 import {cropLogo} from './logo.js';
 import {openEnquiry} from './enquiry.js';
@@ -15,6 +15,36 @@ try {
   }
 } catch {}
 const last = steps.length-1;
+const setStep = steps.indexOf('Complete your set');
+// Add-on cards for the 'Complete your set' step, in display order (matches setPieces).
+const setCards = {
+  bonnet:{title:'Matching ear bonnet', line:'Crocheted ear bonnet with satin-lined ears, matched to your pad.', short:'ear bonnet'},
+  bellBoots:{title:'Bell boots in your pad colours', line:'Overreach boots that sit around the pastern and hoof to guard the heels.', short:'bell boots'},
+  boots:{title:'Boots in your pad colours', line:'Brushing or tendon and fetlock boots to protect the lower leg.', short:'boots',
+    thumb:{src:'assets/product-tendon-fetlock-353.webp', w:353, h:353, pos:'42% 58%'}},
+  rug:{title:'Custom rug matched to your saddle pad', line:'We’ll design the rug to match your pad and confirm it with you before any payment.', short:'custom rug',
+    thumb:{src:'assets/product-fleece-cooler-353.webp', w:353, h:353, pos:'50% 48%'}}
+};
+// Colour chips are read from the pad design, so the add-ons always follow the pad.
+function setChips(d, piece) {
+  const chip=(label,name,tone)=>({label,name,tone});
+  if(piece==='bonnet') return [chip('Bonnet body',d.base,colours[d.base]), chip('Trim & ear edges',d.trim,trims[d.trim])];
+  const list=[chip('Body',d.base,colours[d.base]), chip('Binding',d.trim,trims[d.trim])];
+  if(piece!=='rug') return list;
+  if(d.binding==='Piped binding') list.push(chip('Piping',d.trim,trims[d.trim]));
+  const name=d.items.find(i=>i.kind==='name');
+  if(name) list.push(chip('Monogram',name.thread,threads[name.thread]));
+  return list;
+}
+function chosenSet(d) { return setPieces.filter(k=>d.set?.[k]); }
+function setLine(d) {
+  const chosen=chosenSet(d);
+  if(!chosen.length) return '';
+  return ' · Matching set (designed to match this pad, confirmed before payment): '+chosen.map(k=>{
+    const chips=setChips(d,k).map(c=>c.label.toLowerCase()+' '+c.name).join(', ');
+    return setCards[k].short.replace(/^./,ch=>ch.toUpperCase())+' ('+chips+')';
+  }).join('; ');
+}
 const zones = {Spine:[250,83],Body:[300,170],'Girth strap':[152,225]};
 const nudges = {Left:[-2,0],Right:[2,0],Up:[0,-2],Down:[0,2]};
 const glyphs = {Left:'←',Right:'→',Up:'↑',Down:'↓'};
@@ -56,7 +86,7 @@ export function initStudio(dialog,openDialog) {
   }
   function padLine(d) {
     const art=d.items.map(i=>i.kind==='name'?`name “${i.text}” (${i.font}, ${i.thread} thread)`:i.kind==='motif'?i.motif+' motif':'custom logo (we’ll ask you to email the artwork)');
-    return `${d.base} ${d.shape} saddle pad, ${d.cut} cut · ${d.material} · ${d.quilt} quilting · ${d.binding}, ${d.trim} trim · Embroidery: ${art.length?art.join('; '):'none'}`;
+    return `${d.base} ${d.shape} saddle pad, ${d.cut} cut · ${d.material} · ${d.quilt} quilting · ${d.binding}, ${d.trim} trim · Embroidery: ${art.length?art.join('; '):'none'}${setLine(d)}`;
   }
   function enlarge() {
     const detail = step>=3 && design.items.length>0;
@@ -68,7 +98,8 @@ export function initStudio(dialog,openDialog) {
       ['Shape & cut',design.shape+' · '+design.cut],
       ['Material',design.material],['Base colour',design.base],
       ['Embroidery',design.items.length?design.items.map(item=>item.kind==='name'?itemLabel(item)+' ('+item.font+', '+item.thread+' thread)':itemLabel(item)).join(' · ')+' · one fixed side':'None'],
-      ['Quilting',design.quilt],['Trim',design.binding+' · '+design.trim]
+      ['Quilting',design.quilt],['Trim',design.binding+' · '+design.trim],
+      ['Matching set',chosenSet(design).length?chosenSet(design).map(k=>setCards[k].short).join(' · ').replace(/^./,c=>c.toUpperCase()):'Pad only']
     ];
   }
   function embroidery() {
@@ -83,6 +114,15 @@ export function initStudio(dialog,openDialog) {
     const example=`<a class="embroidery-example" href="#saddle-pads"><img src="assets/personalise-primary-4x5-360.webp" srcset="assets/personalise-primary-4x5-360.webp 360w, assets/personalise-primary-4x5-720.webp 720w" sizes="80px" width="1440" height="1800" alt="Close-up of a hot-pink quilted saddle pad with diamanté cord trim, showing an example of name embroidery, under a black saddle." loading="lazy" decoding="async"><p>Every pad can be finished with your name, your horse’s name, or a short word in script. <span class="example-link">See examples</span></p></a>`;
     return `${example}<p class="hint">Personalise one side, or continue with a plain pad.</p>${buttons}${library}${items?`<div class="item-list" aria-label="Embroidery items">${items}</div>`:''}${item?'<p class="hint">Tap the pad to place the selected item, or drag it into position.</p>':''}${editor}`;
   }
+  function completeSet() {
+    const cards=setPieces.map(k=>{
+      const card=setCards[k], on=!!design.set[k];
+      const thumb=card.thumb?`<img src="${card.thumb.src}" width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async" style="object-position:${card.thumb.pos}">`:`<span class="set-thumb-soon" data-placeholder="studio:${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg>${escapeHTML(placeholders['studio:'+k]||'Photo soon')}</span>`;
+      const chips=setChips(design,k).map(c=>`<li><span class="chip-dot" style="--tone:${c.tone}"></span><span><small>${escapeHTML(c.label)}</small>${escapeHTML(c.name)}</span></li>`).join('');
+      return `<label class="set-card"><input type="checkbox" name="set" value="${k}" ${checked(on)}><span class="set-card-inner"><span class="set-thumb">${thumb}</span><span class="set-text"><strong>${escapeHTML(card.title)}</strong><small>${escapeHTML(card.line)}</small></span><span class="set-toggle" aria-hidden="true"></span><ul class="set-chips" aria-label="${escapeHTML(card.short)} colours">${chips}</ul></span></label>`;
+    }).join('');
+    return `<p class="hint set-intro">Optional. Add pieces made in your pad colours, or skip this step for just the pad. We design each piece to match and confirm it with you before any payment.</p><fieldset class="field set-list"><legend class="visually-hidden">Matching pieces</legend>${cards}</fieldset>`;
+  }
   function body() {
     switch(step) {
       case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,s=>miniCut(s,'Classic'))+
@@ -92,7 +132,8 @@ export function initStudio(dialog,openDialog) {
       case 3: return embroidery();
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);
       case 5: return choiceGroup('binding','Binding style',bindings,design.binding)+swatches('trim','Trim colour',trims,design.trim);
-      case 6: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div><button class="subtle" data-action="large">View enlarged preview</button>`;
+      case 6: return completeSet();
+      case 7: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div><button class="subtle" data-action="large">View enlarged preview</button>`;
     }
   }
   const panel=$('.preview-panel'), toggle=$('#toggle-preview');
@@ -149,9 +190,9 @@ export function initStudio(dialog,openDialog) {
     try {list=records(key);}catch{openDialog('<h2 id="dialog-title">Device storage</h2><p>Your designs could not be read from this browser.</p>');return;}
     const cart=key==='cart';
     openDialog(`<h2 id="dialog-title">${cart?'Your order request':'Saved designs'}</h2><p>${list.length?(cart?'Pads you’ve added on this device. Send us a request and we’ll reply to confirm sizing, price and delivery. Nothing is charged online.':'Select a design to reopen it.'):(cart?'No pads in your order request yet.':'Your saved designs will appear here.')}</p>
-    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small></button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}${cart&&list.length?'<button class="button primary request-continue" id="request-order">Continue to request</button>':''}`);
+    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small>${chosenSet(d).length?`<small>+ ${chosenSet(d).map(k=>setCards[k].short).join(', ')}</small>`:''}</button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}${cart&&list.length?'<button class="button primary request-continue" id="request-order">Continue to request</button>':''}`);
     dialog.querySelector('#request-order')?.addEventListener('click',()=>openEnquiry(dialog,openDialog,{
-      title:'Send your order request', intro:'Check your pads, add your details, and send the request. We’ll confirm sizing, price and delivery before anything is made.',
+      title:'Send your order request', intro:'Check your pads and any matching pieces, add your details, and send the request. We’ll confirm designs, sizing, price and delivery before anything is made.',
       items:list.map(padLine), subject:'Turrf saddle pad order request', messageLabel:'Notes', messageHint:'Horse and saddle size, colours to match, when you need it…'
     }));
     dialog.querySelectorAll('[data-record]').forEach(btn=>btn.onclick=()=>{
@@ -206,6 +247,11 @@ export function initStudio(dialog,openDialog) {
       try {await cropLogo(file,dialog,openDialog,addItem);}catch{message('This image could not be opened. Try a PNG, JPEG, or WebP image.');}
       input.value='';return;
     }
+    if(key==='set'){
+      design.set[input.value]=input.checked;
+      message(input.checked?setCards[input.value].title+' added to your set.':setCards[input.value].title+' removed.');
+      return;
+    }
     if(['shape','cut','material','base','quilt','binding','trim'].includes(key)){
       design[key]=input.value;
       let adjusted=false;
@@ -250,5 +296,5 @@ export function initStudio(dialog,openDialog) {
   live.addEventListener('lostpointercapture',()=>{drag=null;});
   updateCartCount();
   document.fonts?.ready.then(preview);
-  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(){render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';}};
+  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(target){if(target==='set'){step=setStep;editingReview=false;message('');}render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';}};
 }

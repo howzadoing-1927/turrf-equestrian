@@ -29,10 +29,31 @@ export const materialNotes = {
 export const quilts = ['Diamond','Channel','Wave'];
 export const bindings = ['Classic binding','Piped binding'];
 export const motifs = ['Indian flag','Horseshoe','Star'];
-export const steps = ['Shape & cut','Material','Base colour','Embroidery','Quilting','Trim','Review your pad'];
+export const steps = ['Shape & cut','Material','Base colour','Embroidery','Quilting','Trim','Complete your set','Review your pad'];
+// Optional matching pieces, in the order they appear in the 'Complete your set' step.
+export const setPieces = ['bonnet','bellBoots','boots','rug'];
+export function freshSet() { return {bonnet:false, bellBoots:false, boots:false, rug:false}; }
 export function freshDesign() {
-  return {version:2, shape:'Dressage', cut:'Classic', material:'Shiny Satin', base:'Sage', quilt:'Diamond', binding:'Classic binding', trim:'Forest', items:[]};
+  return {version:2, shape:'Dressage', cut:'Classic', material:'Shiny Satin', base:'Sage', quilt:'Diamond', binding:'Classic binding', trim:'Forest', items:[], set:freshSet()};
 }
+// Placeholder wording for every photo slot still waiting on a picture. Edit the text here only;
+// the curator will send exact wording per spot. Keys are referenced from app.js and studio.js.
+export const placeholders = {
+  'tile:ear-bonnets':'Photo to come: ear bonnet on the horse',
+  'header:ear-bonnets':'Photo to come: ear bonnet on the horse, front view showing ears, crochet and binding',
+  'card:ear-bonnet':'Photo to come: ear bonnet on the horse, front view showing ears, crochet and binding',
+  'tile:bell-boots':'Photo to come: bell boots on the horse',
+  'header:bell-boots':'Photo to come: bell boots on the horse, side view around the pastern and hoof',
+  'card:bell-boots':'Photo to come: bell boots on the horse, side view around the pastern and hoof',
+  'card:brushing-boots':'Photo to come: brushing boots on the lower leg',
+  'card:custom-rug':'Photo to come: a rug and saddle pad made as a matching set',
+  'card:stable-rug':'Photo to come: stable rug on the horse',
+  'card:fly-sheet':'Photo to come: fly sheet on the horse',
+  'set:ear-bonnet':'Photo soon',
+  'set:bell-boots':'Photo soon',
+  'studio:bonnet':'Photo soon',
+  'studio:bellBoots':'Photo soon'
+};
 export function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
 }
@@ -44,6 +65,8 @@ export function normalise(value) {
   if (!value || !Object.hasOwn(colours,value.base) || !Object.hasOwn(trims,value.trim) || !quilts.includes(value.quilt)) return null;
   const design = freshDesign();
   for (const key of ['base','trim','quilt']) design[key] = value[key];
+  // Designs saved before the 'Complete your set' step have no set: they load with every add-on off.
+  if (value.set && typeof value.set === 'object') for (const key of setPieces) design.set[key] = value.set[key] === true;
   if (value.version !== 2) return design;
   if (!Object.hasOwn(shapes,value.shape) || !Object.hasOwn(shapes[value.shape],value.cut) ||
       !materials.includes(value.material) || !bindings.includes(value.binding) || !Array.isArray(value.items)) return null;
