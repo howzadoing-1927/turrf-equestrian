@@ -37,18 +37,31 @@ const categories = [
       {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto}
     ]},
   {slug:'ear-bonnets', name:'Ear bonnets', status:'soon', explainer:'Crocheted ear bonnets in your pad colours.',
-    tile:{ph:'tile:ear-bonnets'},
-    header:{ph:'header:ear-bonnets'},
+    tile:{name:'ear-bonnet-tile', alt:'Burgundy crochet ear bonnet with satin ears and white binding, on a matching velvet saddle pad.', w:1393, h:981, pos:'50% 50%', widths:[360,556,834]},
+    header:{name:'ear-bonnet-header', alt:'Close view of a burgundy crochet ear bonnet with satin ears, on a matching velvet pad.', w:1597, h:841, pos:'50% 50%', widths:[353,706,1178]},
     intro:'Crocheted ear bonnets with satin-lined ears, made to match your Turrf pad. Enquire now and we’ll be in touch about colours and sizes.',
     cross:'Add one to your set in the <a class="textlink" href="#studio-set">Pad Studio</a>.',
     items:[
-      {name:'Ear bonnet', note:'Crocheted bonnet with satin-lined ears, in your pad’s main colour with its binding colour on the trim.', ph:'card:ear-bonnet'}
+      {name:'Ear bonnet', note:'Crocheted bonnet with satin-lined ears, in your pad’s main colour with its binding colour on the trim.', photo:{
+        alt:'Burgundy crochet ear bonnet with satin-lined ears and a scalloped edge, on a velvet saddle pad.',
+        portrait:true,
+        phone:{name:'ear-bonnet-4x5', w:983, h:1229, widths:[353,706,983], pos:'50% 50%'},
+        desktop:{name:'ear-bonnet-1x1', w:1075, h:1075, widths:[353,706,1075], pos:'50% 50%'}
+      }}
     ]},
   {slug:'rugs', name:'Rugs', status:'soon', explainer:'Turnout, stable and cooler rugs made to match your pad.',
     tile:{name:'cat-rugs', alt:'Black horse standing in a sand yard, wearing a burgundy fleece cooler with a sheepskin collar and a fleece-trimmed headcollar.', w:1200, h:845, pos:'48% 45%', widths:[360,556,834,1200]},
     header:{name:'header-rugs', alt:'Burgundy fleece cooler with a sheepskin collar, worn by a black horse in a sand yard.', w:1200, h:632, pos:'55% 45%', widths:[353,706,1178]},
     intro:'Rugs made to match your Turrf pad are in development. Tell us what you’re looking for and we’ll get in touch when the range is ready.',
-    lead:{name:'Custom rug matched to your saddle pad', note:'Choose your pad in the Pad Studio, then add a rug. We’ll design it in your pad colours and confirm it with you before any payment.', ph:'card:custom-rug'},
+    lead:{name:'Custom rug matched to your saddle pad', note:'Choose your pad in the Pad Studio, then add a rug. We’ll design it in your pad colours and confirm it with you before any payment.',
+      caption:'A real Turrf pad and a rug in the same colour. Nothing here is generated: your rug is designed to match by hand.',
+      photo:{
+        alt:'A burgundy velvet saddle pad with a matching ear bonnet, shown with a black horse wearing a burgundy fleece cooler in the same colour. Labels read “Your saddle pad” and “A rug in the same colour”.',
+        portrait:true,
+        phone:{name:'custom-rug-4x5', w:1600, h:2000, widths:[353,706,1060]},
+        desktop:{name:'custom-rug-1x1', w:1800, h:1800, widths:[353,706,1140]}
+      }},
+    pair:{name:'rugs-pair-pad', w:1413, h:1413, widths:[180,360,720], alt:'Burgundy velvet saddle pad with a matching crochet ear bonnet.'},
     items:[
       {name:'Turnout rug', note:'Waterproof outer with a breathable lining for time in the field.', photo:{
         alt:'Burgundy diamond-quilted rug on a display stand with a matching saddle pad, ear bonnet, fleece-lined headcollar and lead rope, showing an example of name embroidery.',
@@ -69,6 +82,7 @@ const categories = [
     header:{name:'header-boots', alt:'Pair of silver tendon boots with fleece lining, photographed on a taupe saddle pad.', w:1536, h:808, pos:'38% 50%', widths:[353,706,1178,1536]},
     intro:'Brushing, tendon and fetlock boots protect the lower leg. Turrf boots in your pad colours are on the way. Enquire now and we’ll let you know about sizes and colours.',
     cross:'Looking for overreach protection? See <a class="textlink" href="#bell-boots">Bell boots</a>.',
+    pair:{name:'boots-pair-pad', w:1536, h:1536, widths:[180,360,720], alt:'Taupe velvet saddle pad with silver tendon and fetlock boots and a black ear bonnet.'},
     items:[
       {name:'Brushing boots', note:'Everyday protection for schooling and hacking.', ph:'card:brushing-boots'},
       {name:'Tendon & fetlock boots', note:'Open-front tendon boots with matching fetlock boots for jumping.', photo:silverBoots, variants:[
@@ -134,7 +148,7 @@ function productPhoto(photo) {
   const phone = photo.phone, desk = photo.desktop;
   const phoneSizes = '(min-width: 48rem) 380px, 353px';
   const deskSizes = '(min-width: 48rem) 380px, 353px';
-  const mods = [photo.fit==='contain'?'product-photo--contain':'', photo.square?'product-photo--square':'']
+  const mods = [photo.fit==='contain'?'product-photo--contain':'', photo.square?'product-photo--square':'', photo.portrait?'product-photo--portrait':'']
     .filter(Boolean).join(' ');
   return `<picture class="product-photo${mods?' '+mods:''}">
     <source media="(min-width: 48rem)" srcset="${srcset(desk)}" sizes="${deskSizes}" width="${desk.w}" height="${desk.h}">
@@ -153,7 +167,7 @@ function colourAlts(variants, selected) {
 // Placeholder panel sized to the final photo's shape (kind: tile, header, card, set). Wording lives in catalog.js.
 function placeholder(key, kind) {
   const text = placeholders[key] || 'Photo to come';
-  return `<div class="ph ph--${kind}" data-placeholder="${escapeHTML(key)}"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>${escapeHTML(text)}</span></div>`;
+  return `<div class="ph ph--${kind}" data-placeholder="${escapeHTML(key)}"${kind==='set'?' aria-hidden="true"':''}><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>${escapeHTML(text)}</span></div>`;
 }
 const soonMark = `<div class="product-photo product-photo--soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>Photo coming soon</span></div>`;
 const personaliseBand = `<section class="personalise" id="your-name" aria-labelledby="your-name-heading">
@@ -201,12 +215,12 @@ $('#categories').innerHTML = categories.filter(c=>c.slug!=='accessories').map((c
 // Home 'Build your set' row: pad, ear bonnet, bell boots, boots, rug. Each piece opens its category.
 const setTiles = [
   {slug:'saddle-pads', label:'Saddle pad', img:{src:'assets/product-saddle-pads-353.webp', pos:'50% 50%'}},
-  {slug:'ear-bonnets', label:'Ear bonnet', ph:'set:ear-bonnet'},
+  {slug:'ear-bonnets', label:'Ear bonnet', img:{src:'assets/ear-bonnet-1x1-353.webp', srcset:'assets/ear-bonnet-1x1-180.webp 180w, assets/ear-bonnet-1x1-353.webp 353w', pos:'50% 50%'}},
   {slug:'bell-boots', label:'Bell boots', ph:'set:bell-boots'},
   {slug:'boots', label:'Boots', img:{src:'assets/product-tendon-fetlock-353.webp', pos:'42% 58%'}},
   {slug:'rugs', label:'Rug', img:{src:'assets/product-fleece-cooler-353.webp', pos:'50% 48%'}}
 ];
-$('#set-pieces').innerHTML = setTiles.map(t => `<li><a class="set-piece" href="#${t.slug}"><span class="set-piece-img">${t.ph ? placeholder(t.ph,'set') : `<img src="${t.img.src}" width="353" height="353" alt="" loading="lazy" decoding="async" style="object-position:${t.img.pos}">`}</span><span class="set-piece-label">${t.label}</span></a></li>`).join('');
+$('#set-pieces').innerHTML = setTiles.map(t => `<li><a class="set-piece" href="#${t.slug}"><span class="set-piece-img">${t.ph ? placeholder(t.ph,'set') : `<img src="${t.img.src}"${t.img.srcset?` srcset="${t.img.srcset}" sizes="(min-width: 48rem) 150px, 70px"`:''} width="353" height="353" alt="" loading="lazy" decoding="async" style="object-position:${t.img.pos}">`}</span><span class="set-piece-label">${t.label}</span></a></li>`).join('');
 function renderCategory(c) {
   const soon = c.status==='soon';
   const band = c.slug==='saddle-pads' ? personaliseBand : '';
@@ -217,11 +231,11 @@ function renderCategory(c) {
       ${soon?'':'<a class="button primary" href="#studio">Build your saddle pad</a>'}</div></div>
     ${band}
     ${soon?'<p class="sample-note"><strong>Preview line-up.</strong> These are placeholder listings while the range is finalised. Names, sizes, colours and prices may change.</p>':''}
-    <ul class="product-list">${c.lead?`<li class="product product--lead">${placeholder(c.lead.ph,'card')}<div><span class="lead-tag">Made to match</span><h2>${c.lead.name}</h2><p>${c.lead.note}</p></div><a class="button primary" href="#studio-set">Add a rug in the Pad Studio</a></li>`:''}${c.items.map((item,i)=>`<li class="product">${item.photo?productPhoto(item.photo):item.ph?placeholder(item.ph,'card'):soonMark}${item.variants?colourAlts(item.variants, item.variants[0].id):''}<div><h2>${item.name}</h2><p>${item.note}</p></div>
+    <ul class="product-list">${c.lead?`<li class="product product--lead">${c.lead.photo?productPhoto(c.lead.photo):placeholder(c.lead.ph,'card')}<div><span class="lead-tag">Made to match</span><h2>${c.lead.name}</h2><p>${c.lead.note}</p>${c.lead.caption?`<p class="lead-caption">${c.lead.caption}</p>`:''}</div><a class="button primary" href="#studio-set">Add a rug in the Pad Studio</a></li>`:''}${c.items.map((item,i)=>`<li class="product">${item.photo?productPhoto(item.photo):item.ph?placeholder(item.ph,'card'):soonMark}${item.variants?colourAlts(item.variants, item.variants[0].id):''}<div><h2>${item.name}</h2><p>${item.note}</p></div>
       ${soon?`<span class="badge">Coming soon</span><button type="button" class="button secondary" data-enquire="${i}">Enquire</button><a class="match-link" href="#studio-set">Match it to your pad</a>`
             :`<button type="button" class="button secondary" data-design="${item.shape}">Design this pad</button>`}</li>`).join('')}</ul>
     ${soon?`<button type="button" class="button primary wide" data-enquire="all">Ask about ${c.name.toLowerCase()}</button>`:''}
-    ${soon && c.slug!=='accessories' ? `<section class="pair" aria-labelledby="pair-heading"><h2 id="pair-heading">Pair it with a pad</h2><p>Every Turrf piece is made to match a saddle pad. Design your pad, then add matching pieces in the last step.</p><a class="button secondary" href="#studio">Design your pad</a></section>` : ''}
+    ${soon && c.slug!=='accessories' ? `<section class="pair${c.pair?' pair--photo':''}" aria-labelledby="pair-heading">${c.pair?`<img class="pair-img" src="assets/${c.pair.name}-${c.pair.widths[1]}.webp" srcset="${srcset(c.pair)}" sizes="(min-width: 48rem) 140px, 96px" width="${c.pair.w}" height="${c.pair.h}" alt="${escapeHTML(c.pair.alt)}" loading="lazy" decoding="async">`:''}<h2 id="pair-heading">Pair it with a pad</h2><p>Every Turrf piece is made to match a saddle pad. Design your pad, then add matching pieces in the last step.</p><a class="button secondary" href="#studio">Design your pad</a></section>` : ''}
     <p class="category-alt">${c.slug==='accessories'?'Already riding with a Turrf pad? <a class="textlink" href="#studio-set">Match these to it</a>.':soon?'':'Complete the set: <a class="textlink" href="#ear-bonnets">ear bonnets</a>, <a class="textlink" href="#bell-boots">bell boots</a>, <a class="textlink" href="#boots">boots</a> and <a class="textlink" href="#rugs">rugs</a>, made to match.'}</p>
   </section>`;
 }

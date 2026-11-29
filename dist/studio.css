@@ -183,3 +183,6 @@ input[type="range"] { width:100%; min-width:0; height:30px; accent-color:var(--g
 .set-chips:has(li:nth-child(4)) li { flex:1 1 0; flex-direction:column; align-items:center; text-align:center; padding:5px 3px; gap:3px; font-size:.72rem; }
 .set-chips:has(li:nth-child(4)) li > span:last-child { width:100%; }
 .set-chips:has(li:nth-child(4)) small { font-size:.58rem; }
+.set-thumb-soon { padding:4px; font-size:.5rem; line-height:1.2; font-weight:600; }
+.set-thumb-soon svg { display:none; }
+@media (min-width:48rem) { .set-thumb-soon { font-size:.6rem; } }

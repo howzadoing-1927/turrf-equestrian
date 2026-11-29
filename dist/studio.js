@@ -18,7 +18,8 @@ const last = steps.length-1;
 const setStep = steps.indexOf('Complete your set');
 // Add-on cards for the 'Complete your set' step, in display order (matches setPieces).
 const setCards = {
-  bonnet:{title:'Matching ear bonnet', line:'Crocheted ear bonnet with satin-lined ears, matched to your pad.', short:'ear bonnet'},
+  bonnet:{title:'Matching ear bonnet', line:'Crocheted ear bonnet with satin-lined ears, matched to your pad.', short:'ear bonnet',
+    thumb:{src:'assets/ear-bonnet-1x1-353.webp', srcset:'assets/ear-bonnet-1x1-180.webp 180w, assets/ear-bonnet-1x1-353.webp 353w', w:1075, h:1075, pos:'50% 50%'}},
   bellBoots:{title:'Bell boots in your pad colours', line:'Overreach boots that sit around the pastern and hoof to guard the heels.', short:'bell boots'},
   boots:{title:'Boots in your pad colours', line:'Brushing or tendon and fetlock boots to protect the lower leg.', short:'boots',
     thumb:{src:'assets/product-tendon-fetlock-353.webp', w:353, h:353, pos:'42% 58%'}},
@@ -117,7 +118,7 @@ export function initStudio(dialog,openDialog) {
   function completeSet() {
     const cards=setPieces.map(k=>{
       const card=setCards[k], on=!!design.set[k];
-      const thumb=card.thumb?`<img src="${card.thumb.src}" width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async" style="object-position:${card.thumb.pos}">`:`<span class="set-thumb-soon" data-placeholder="studio:${k}"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg>${escapeHTML(placeholders['studio:'+k]||'Photo soon')}</span>`;
+      const thumb=card.thumb?`<img src="${card.thumb.src}"${card.thumb.srcset?` srcset="${card.thumb.srcset}" sizes="80px"`:''} width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async" style="object-position:${card.thumb.pos}">`:`<span class="set-thumb-soon" data-placeholder="studio:${k}" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg>${escapeHTML(placeholders['studio:'+k]||'Photo to come')}</span>`;
       const chips=setChips(design,k).map(c=>`<li><span class="chip-dot" style="--tone:${c.tone}"></span><span><small>${escapeHTML(c.label)}</small>${escapeHTML(c.name)}</span></li>`).join('');
       return `<label class="set-card"><input type="checkbox" name="set" value="${k}" ${checked(on)}><span class="set-card-inner"><span class="set-thumb">${thumb}</span><span class="set-text"><strong>${escapeHTML(card.title)}</strong><small>${escapeHTML(card.line)}</small></span><span class="set-toggle" aria-hidden="true"></span><ul class="set-chips" aria-label="${escapeHTML(card.short)} colours">${chips}</ul></span></label>`;
     }).join('');

@@ -39,20 +39,14 @@ export function freshDesign() {
 // Placeholder wording for every photo slot still waiting on a picture. Edit the text here only;
 // the curator will send exact wording per spot. Keys are referenced from app.js and studio.js.
 export const placeholders = {
-  'tile:ear-bonnets':'Photo to come: ear bonnet on the horse',
-  'header:ear-bonnets':'Photo to come: ear bonnet on the horse, front view showing ears, crochet and binding',
-  'card:ear-bonnet':'Photo to come: ear bonnet on the horse, front view showing ears, crochet and binding',
-  'tile:bell-boots':'Photo to come: bell boots on the horse',
-  'header:bell-boots':'Photo to come: bell boots on the horse, side view around the pastern and hoof',
-  'card:bell-boots':'Photo to come: bell boots on the horse, side view around the pastern and hoof',
-  'card:brushing-boots':'Photo to come: brushing boots on the lower leg',
-  'card:custom-rug':'Photo to come: a rug and saddle pad made as a matching set',
-  'card:stable-rug':'Photo to come: stable rug on the horse',
-  'card:fly-sheet':'Photo to come: fly sheet on the horse',
-  'set:ear-bonnet':'Photo soon',
-  'set:bell-boots':'Photo soon',
-  'studio:bonnet':'Photo soon',
-  'studio:bellBoots':'Photo soon'
+  'tile:bell-boots': 'Photo to come: bell boots on the horse',
+  'header:bell-boots': 'Photo to come: bell boots on the horse, side view around the pastern and hoof',
+  'card:bell-boots': 'Photo to come: bell boots on the horse, side view around the pastern and hoof',
+  'card:brushing-boots': 'Photo to come: brushing boots on the lower leg',
+  'card:stable-rug': 'Photo to come: stable rug on the horse',
+  'card:fly-sheet': 'Photo to come: fly sheet on the horse',
+  'set:bell-boots': 'Photo to come: bell boots (overreach boots) laid on grass',
+  'studio:bellBoots': 'Photo to come: bell boots to match your pad'
 };
 export function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
