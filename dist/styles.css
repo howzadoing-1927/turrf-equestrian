@@ -339,7 +339,7 @@ dialog p + .button { margin-top: 16px; }
 .set-piece:focus-visible { outline: 3px solid #587b38; outline-offset: 3px; }
 .set-cta { width: 100%; }
 
-/* Collection: pads lead, four set pieces, accessories as a text link */
+/* Collection: pads lead, then the four set pieces */
 .card--lead { grid-column: 1 / -1; }
 .card-explainer { margin: 2px 0 0; font-size: .82rem; line-height: 1.4; }
 .collection-more { margin: 16px 0 0; font-size: .9rem; }
