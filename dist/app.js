@@ -37,7 +37,7 @@ const categories = [
       {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto}
     ]},
   {slug:'ear-bonnets', name:'Ear bonnets', status:'soon', explainer:'Crocheted ear bonnets in your pad colours.',
-    tile:{name:'ear-bonnet-tile', alt:'Burgundy crochet ear bonnet with satin ears and white binding, on a matching velvet saddle pad.', w:1393, h:981, pos:'50% 50%', widths:[360,556,834]},
+    tile:{name:'ear-bonnet-tile-tight', alt:'Close-up of a burgundy crochet ear bonnet with satin ears, white binding and a diamanté panel.', w:853, h:853, pos:'50% 10%', widths:[360,556,853]},
     header:{name:'ear-bonnet-header', alt:'Close view of a burgundy crochet ear bonnet with satin ears, on a matching velvet pad.', w:1597, h:841, pos:'50% 50%', widths:[353,706,1178]},
     intro:'Crocheted ear bonnets with satin-lined ears, made to match your Turrf pad. Enquire now and we’ll be in touch about colours and sizes.',
     cross:'Add one to your set in the <a class="textlink" href="#studio-set">Pad Studio</a>.',
@@ -167,7 +167,8 @@ function colourAlts(variants, selected) {
 // Placeholder panel sized to the final photo's shape (kind: tile, header, card, set). Wording lives in catalog.js.
 function placeholder(key, kind) {
   const text = placeholders[key] || 'Photo to come';
-  return `<div class="ph ph--${kind}" data-placeholder="${escapeHTML(key)}"${kind==='set'?' aria-hidden="true"':''}><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>${escapeHTML(text)}</span></div>`;
+  if (kind==='set') return `<div class="ph ph--${kind}" data-placeholder="${escapeHTML(key)}" role="img" aria-label="${escapeHTML(text)}"><span aria-hidden="true">Soon</span></div>`;
+  return `<div class="ph ph--${kind}" data-placeholder="${escapeHTML(key)}"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>${escapeHTML(text)}</span></div>`;
 }
 const soonMark = `<div class="product-photo product-photo--soon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg><span>Photo coming soon</span></div>`;
 const personaliseBand = `<section class="personalise" id="your-name" aria-labelledby="your-name-heading">
@@ -214,10 +215,10 @@ $('#categories').innerHTML = categories.filter(c=>c.slug!=='accessories').map((c
 }).join('');
 // Home 'Build your set' row: pad, ear bonnet, bell boots, boots, rug. Each piece opens its category.
 const setTiles = [
-  {slug:'saddle-pads', label:'Saddle pad', img:{src:'assets/product-saddle-pads-353.webp', pos:'50% 50%'}},
-  {slug:'ear-bonnets', label:'Ear bonnet', img:{src:'assets/ear-bonnet-1x1-353.webp', srcset:'assets/ear-bonnet-1x1-180.webp 180w, assets/ear-bonnet-1x1-353.webp 353w', pos:'50% 50%'}},
+  {slug:'saddle-pads', label:'Saddle pad', img:{src:'assets/set-pad-1x1-353.webp', srcset:'assets/set-pad-1x1-180.webp 180w, assets/set-pad-1x1-353.webp 353w', pos:'50% 50%'}},
+  {slug:'ear-bonnets', label:'Ear bonnet', img:{src:'assets/set-bonnet-1x1-353.webp', srcset:'assets/set-bonnet-1x1-180.webp 180w, assets/set-bonnet-1x1-353.webp 353w', pos:'50% 50%'}},
   {slug:'bell-boots', label:'Bell boots', ph:'set:bell-boots'},
-  {slug:'boots', label:'Boots', img:{src:'assets/product-tendon-fetlock-353.webp', pos:'42% 58%'}},
+  {slug:'boots', label:'Boots', img:{src:'assets/set-boots-1x1-353.webp', srcset:'assets/set-boots-1x1-180.webp 180w, assets/set-boots-1x1-353.webp 353w', pos:'50% 50%'}},
   {slug:'rugs', label:'Rug', img:{src:'assets/product-fleece-cooler-353.webp', pos:'50% 48%'}}
 ];
 $('#set-pieces').innerHTML = setTiles.map(t => `<li><a class="set-piece" href="#${t.slug}"><span class="set-piece-img">${t.ph ? placeholder(t.ph,'set') : `<img src="${t.img.src}"${t.img.srcset?` srcset="${t.img.srcset}" sizes="(min-width: 48rem) 150px, 70px"`:''} width="353" height="353" alt="" loading="lazy" decoding="async" style="object-position:${t.img.pos}">`}</span><span class="set-piece-label">${t.label}</span></a></li>`).join('');

@@ -24,7 +24,7 @@ const setCards = {
   boots:{title:'Boots in your pad colours', line:'Brushing or tendon and fetlock boots to protect the lower leg.', short:'boots',
     thumb:{src:'assets/product-tendon-fetlock-353.webp', w:353, h:353, pos:'42% 58%'}},
   rug:{title:'Custom rug matched to your saddle pad', line:'We’ll design the rug to match your pad and confirm it with you before any payment.', short:'custom rug',
-    thumb:{src:'assets/product-fleece-cooler-353.webp', w:353, h:353, pos:'50% 48%'}}
+    thumb:{src:'assets/studio-rug-1x1-353.webp', srcset:'assets/studio-rug-1x1-180.webp 180w, assets/studio-rug-1x1-353.webp 353w', w:1200, h:1200, pos:'50% 50%'}}
 };
 // Colour chips are read from the pad design, so the add-ons always follow the pad.
 function setChips(d, piece) {
@@ -118,7 +118,7 @@ export function initStudio(dialog,openDialog) {
   function completeSet() {
     const cards=setPieces.map(k=>{
       const card=setCards[k], on=!!design.set[k];
-      const thumb=card.thumb?`<img src="${card.thumb.src}"${card.thumb.srcset?` srcset="${card.thumb.srcset}" sizes="80px"`:''} width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async" style="object-position:${card.thumb.pos}">`:`<span class="set-thumb-soon" data-placeholder="studio:${k}" aria-hidden="true"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="m21 16-5-5-4 4-2-2-7 7"/></svg>${escapeHTML(placeholders['studio:'+k]||'Photo to come')}</span>`;
+      const thumb=card.thumb?`<img src="${card.thumb.src}"${card.thumb.srcset?` srcset="${card.thumb.srcset}" sizes="80px"`:''} width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async" style="object-position:${card.thumb.pos}">`:`<span class="set-thumb-soon" data-placeholder="studio:${k}" role="img" aria-label="${escapeHTML(placeholders['studio:'+k]||'Photo to come')}"><span aria-hidden="true">Soon</span></span>`;
       const chips=setChips(design,k).map(c=>`<li><span class="chip-dot" style="--tone:${c.tone}"></span><span><small>${escapeHTML(c.label)}</small>${escapeHTML(c.name)}</span></li>`).join('');
       return `<label class="set-card"><input type="checkbox" name="set" value="${k}" ${checked(on)}><span class="set-card-inner"><span class="set-thumb">${thumb}</span><span class="set-text"><strong>${escapeHTML(card.title)}</strong><small>${escapeHTML(card.line)}</small></span><span class="set-toggle" aria-hidden="true"></span><ul class="set-chips" aria-label="${escapeHTML(card.short)} colours">${chips}</ul></span></label>`;
     }).join('');

@@ -186,3 +186,4 @@ input[type="range"] { width:100%; min-width:0; height:30px; accent-color:var(--g
 .set-thumb-soon { padding:4px; font-size:.5rem; line-height:1.2; font-weight:600; }
 .set-thumb-soon svg { display:none; }
 @media (min-width:48rem) { .set-thumb-soon { font-size:.6rem; } }
+.set-thumb-soon { font-size:.72rem; font-weight:700; letter-spacing:.04em; }

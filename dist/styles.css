@@ -380,7 +380,7 @@ dialog p + .button { margin-top: 16px; }
 .product-photo--portrait { aspect-ratio: 4 / 5; }
 .lead-caption { margin-top: 6px; font-size: .8rem; font-style: italic; }
 .set-hero { margin: 0 0 12px; }
-.set-hero img { display: block; width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 10px; }
+.set-hero img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: cover; border-radius: 10px; }
 .set-hero figcaption { margin-top: 6px; font-size: .8rem; color: var(--muted); }
 .ph--set svg { display: none; }
 .ph--set span { font-size: .5rem; line-height: 1.2; font-weight: 600; }
@@ -408,3 +408,4 @@ dialog p + .button { margin-top: 16px; }
 }
 .pair--photo h2 { align-self: end; }
 .pair--photo p { align-self: start; }
+.ph--set span { font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
