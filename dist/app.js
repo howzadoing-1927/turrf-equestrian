@@ -115,7 +115,8 @@ const gallery = [
   {name:'gallery-10-navy-pad-bonnet', w:820, h:820, widths:[360,720,820], caption:'Navy pad and bonnet', alt:'Navy diamond-quilted saddle pad with white binding and a matching navy crochet ear bonnet'},
   {name:'gallery-11-teal-rug', w:1280, h:1600, widths:[360,720,1080,1280], caption:'Teal turnout rug', alt:'Teal patterned turnout rug with webbing straps and a fleece wither pad, laid on grass'},
   {name:'gallery-12-check-rug', w:1370, h:1370, widths:[360,720,1080,1370], caption:'Pink and teal check rug', alt:'Folded pink and teal check rug with buckle chest straps and a fleece wither'},
-  {name:'gallery-14-pad-in-use', w:1200, h:1500, widths:[360,720,1080,1200], caption:'Navy pad in use', alt:'Bay horse standing at an outdoor yard in a navy quilted saddle pad under a leather saddle'}
+  {name:'gallery-14-pad-in-use', w:1200, h:1500, widths:[360,720,1080,1200], caption:'Navy pad in use', alt:'Bay horse standing at an outdoor yard in a navy quilted saddle pad under a leather saddle'},
+  {name:'gallery-15-looking-at-pads', w:1440, h:1800, widths:[360,720,1080,1440], caption:'Looking at the pads', alt:'Children looking through a stack of quilted saddle pads in maroon, purple, grey and pink.'}
 ];
 const featuredGallery = [2,1,4,7]; // fleece cooler, plum satin, silver boots, name embroidery — no burgundy velvet
 function srcset(part) { return part.widths.map(w=>`assets/${part.name}-${w}.webp ${w}w`).join(', '); }

@@ -417,3 +417,26 @@ dialog p + .button { margin-top: 16px; }
 .card picture { display: contents; }
 .card--lead .card-img picture img { height: 100%; }
 .card-img .ph--tile { padding-top: 8px; }
+
+/* Ridden in Turrf: one sideways snap row, every photo at its own ratio, shared height */
+.ridden { padding-block: 4px 28px; }
+.ridden h2 { margin: 6px 0 6px; }
+.ridden-lead { margin: 0 0 14px; color: #526848; font-size: .95rem; }
+.ridden-row { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+  margin-inline: calc(-1 * var(--gutter)); padding: 0 var(--gutter) 10px; scroll-padding-inline: var(--gutter); scrollbar-width: thin; }
+.ridden-row:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
+.ridden-card { flex: 0 0 auto; margin: 0; scroll-snap-align: start; }
+.ridden-card img { display: block; height: 300px; width: auto; aspect-ratio: var(--ratio); object-fit: cover; border-radius: 10px; border: 1px solid var(--line); background: #e4eadc; }
+.ridden-card figcaption { margin-top: 7px; font-size: .82rem; color: #526848; }
+/* About photo: above the copy on phones, left column on desktop */
+.about-photo { margin: 0 0 18px; }
+.about-photo img { display: block; width: 100%; max-width: 420px; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 12px; border: 1px solid var(--line); }
+@media (min-width: 48rem) {
+  .ridden { padding-block: 8px 44px; }
+  .ridden-row { margin-inline: 0; padding-inline: 0; gap: 16px; }
+  .ridden-card img { height: 380px; }
+  .about-grid { grid-template-columns: minmax(0, 360px) 1fr; grid-template-rows: 1fr 1fr; column-gap: 48px; row-gap: 0; align-items: start; }
+  .about-photo { grid-row: 1 / span 2; margin: 0; }
+  .about-head { align-self: end; }
+  .about-copy { align-self: start; }
+}
