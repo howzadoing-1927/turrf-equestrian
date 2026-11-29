@@ -28,7 +28,9 @@ const redBoots = {
 // A slot with ph:'key' instead of a photo shows the placeholder text from catalog.js.
 const categories = [
   {slug:'saddle-pads', name:'Saddle pads', status:'live', explainer:'The heart of every set. Design your own in the Pad Studio.',
-    tile:{name:'cat-saddle-pads', alt:'Burgundy velvet saddle pad with honeycomb quilting, white binding and a matching burgundy crochet ear bonnet, laid on grass.', w:2048, h:1442, pos:'50% 48%', widths:[360,556,834]},
+    // Lead tile: plum satin pad (#10). Wide crop on phones; the square cut on desktop, where the tile is taller.
+    tile:{name:'tile-saddle-pads', alt:'Plum satin saddle pad with wave quilting, white piping and brown binding, laid flat on grass.', w:2048, h:1442, pos:'50% 50%', widths:[360,706,1059,1442],
+      desktop:{name:'product-saddle-pads', w:2048, h:2048, widths:[353,706,1000], pos:'50% 50%'}},
     header:{name:'header-saddle-pads', alt:'Burgundy velvet saddle pad with honeycomb quilting and a matching burgundy crochet ear bonnet.', w:2048, h:1078, pos:'50% 40%', widths:[353,706,1178]},
     intro:'Design your own pad in the Turrf Pad Studio: choose the shape and cut, fabric, colour, embroidery, quilting and trim, then send us an order request.',
     items:[
@@ -37,7 +39,8 @@ const categories = [
       {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto}
     ]},
   {slug:'ear-bonnets', name:'Ear bonnets', status:'soon', explainer:'Crocheted ear bonnets in your pad colours.',
-    tile:{name:'ear-bonnet-tile-tight', alt:'Close-up of a burgundy crochet ear bonnet with satin ears, white binding and a diamanté panel.', w:853, h:853, pos:'50% 10%', widths:[360,556,853]},
+    // Whole bonnet, ears to scallop: shown uncropped (contain) because a wide crop would cut an ear or the scallop.
+    tile:{name:'tile-ear-bonnets', alt:'Burgundy crochet ear bonnet with satin ears, white binding and a diamanté panel, on a matching velvet saddle pad.', w:956, h:956, fit:'contain', widths:[240,480,956]},
     header:{name:'ear-bonnet-header', alt:'Close view of a burgundy crochet ear bonnet with satin ears, on a matching velvet pad.', w:1597, h:841, pos:'50% 50%', widths:[353,706,1178]},
     intro:'Crocheted ear bonnets with satin-lined ears, made to match your Turrf pad. Enquire now and we’ll be in touch about colours and sizes.',
     cross:'Add one to your set in the <a class="textlink" href="#studio-set">Pad Studio</a>.',
@@ -210,8 +213,11 @@ dialog.addEventListener('click', event => {
 });
 $('#categories').innerHTML = categories.filter(c=>c.slug!=='accessories').map((c,i) => {
   const lead = i===0;
-  const img = c.tile.ph ? placeholder(c.tile.ph,'tile') : photoImg(c.tile,{sizes: lead ? '(min-width: 48rem) 600px, 353px' : '(min-width: 48rem) 290px, 170px'});
-  return `<a class="card${lead?' card--lead':''}" href="#${c.slug}"><div class="card-img">${img}${c.status==='soon'?'<span class="badge">Coming soon</span>':''}</div><div class="card-label"><h3>${c.name}</h3><span class="card-mark" aria-hidden="true">→</span></div><p class="card-explainer">${c.explainer}</p></a>`;
+  const sizes = c.tile.fit==='contain' ? '(min-width: 48rem) 200px, 120px' : (lead ? '(min-width: 48rem) 600px, 353px' : '(min-width: 48rem) 290px, 170px');
+  let img = c.tile.ph ? placeholder(c.tile.ph,'tile') : photoImg(c.tile,{sizes, className: c.tile.fit==='contain' ? 'fit-contain' : ''});
+  if (c.tile.desktop) img = `<picture><source media="(min-width: 48rem)" srcset="${srcset(c.tile.desktop)}" sizes="600px" width="${c.tile.desktop.w}" height="${c.tile.desktop.h}">${img}</picture>`;
+  // 'Coming soon' sits under the photo, so it never covers part of a product (e.g. a bonnet ear).
+  return `<a class="card${lead?' card--lead':''}" href="#${c.slug}"><div class="card-img">${img}</div>${c.status==='soon'?'<span class="card-status">Coming soon</span>':''}<div class="card-label"><h3>${c.name}</h3><span class="card-mark" aria-hidden="true">→</span></div><p class="card-explainer">${c.explainer}</p></a>`;
 }).join('');
 // Home 'Build your set' row: pad, ear bonnet, bell boots, boots, rug. Each piece opens its category.
 const setTiles = [

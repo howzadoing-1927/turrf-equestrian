@@ -409,3 +409,11 @@ dialog p + .button { margin-top: 16px; }
 .pair--photo h2 { align-self: end; }
 .pair--photo p { align-self: start; }
 .ph--set span { font-size: .72rem; font-weight: 700; letter-spacing: .04em; }
+
+/* Collection tiles: status line under the photo; contained bonnet tile */
+.card-status { display: block; margin-top: 7px; font-size: .66rem; font-weight: 750; letter-spacing: .12em; text-transform: uppercase; color: #6b5b2a; }
+.card-status + .card-label { margin-top: 1px; }
+.card img.fit-contain { object-fit: contain; background: #e8ebe2; }
+.card picture { display: contents; }
+.card--lead .card-img picture img { height: 100%; }
+.card-img .ph--tile { padding-top: 8px; }
