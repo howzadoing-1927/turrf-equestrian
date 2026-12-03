@@ -1,4 +1,4 @@
-import {shapes, colours, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel} from './catalog.js';
+import {shapes, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel, palette, baseHex, pickBase} from './catalog.js';
 import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
 import {cropLogo} from './logo.js';
 import {openEnquiry} from './enquiry.js';
@@ -29,8 +29,8 @@ const setCards = {
 // Colour chips are read from the pad design, so the add-ons always follow the pad.
 function setChips(d, piece) {
   const chip=(label,name,tone)=>({label,name,tone});
-  if(piece==='bonnet') return [chip('Bonnet body',d.base,colours[d.base]), chip('Trim & ear edges',d.trim,trims[d.trim])];
-  const list=[chip('Body',d.base,colours[d.base]), chip('Binding',d.trim,trims[d.trim])];
+  if(piece==='bonnet') return [chip('Bonnet body',d.base,baseHex(d.material,d.base)), chip('Trim & ear edges',d.trim,trims[d.trim])];
+  const list=[chip('Body',d.base,baseHex(d.material,d.base)), chip('Binding',d.trim,trims[d.trim])];
   if(piece!=='rug') return list;
   if(d.binding==='Piped binding') list.push(chip('Piping',d.trim,trims[d.trim]));
   const name=d.items.find(i=>i.kind==='name');
@@ -63,9 +63,12 @@ function selectList(name,label,values,current) {
 function choiceGroup(name,label,values,current,graphic) {
   return `<fieldset class="field"><legend>${label}</legend><div class="option-grid">${values.map(v=>`<label class="option"><input type="radio" name="${name}" value="${v}" ${checked(v===current)}><span>${graphic?graphic(v):''}${v}</span></label>`).join('')}</div></fieldset>`;
 }
-function swatches(name,label,palette,current) {
-  return `<fieldset class="field"><legend>${label} <small>· ${current}</small></legend><div class="colour-grid">${Object.entries(palette).map(([v,c])=>`<label class="tone"><input type="radio" name="${name}" value="${v}" ${checked(v===current)}><span class="disc" style="--tone:${c}"></span><span>${v}</span></label>`).join('')}</div></fieldset>`;
+function swatches(name,label,colours,current,opts={}) {
+  const compact=!!opts.compact;
+  const guide=opts.guide?`<p class="hint colour-guide">Colours on screen are a guide; shades may differ slightly from the fabric.</p>`:'';
+  return `<fieldset class="field"><legend>${label} <small>· ${escapeHTML(current)}</small></legend>${guide}<div class="colour-grid${compact?' colour-grid--base':''}">${Object.entries(colours).map(([v,c])=>`<label class="tone"${compact?` title="${escapeHTML(v)}"`:''}><input type="radio" name="${name}" value="${escapeHTML(v)}" ${checked(v===current)} aria-label="${escapeHTML(v)}"><span class="disc" style="--tone:${c}"></span>${compact?'':`<span>${escapeHTML(v)}</span>`}</label>`).join('')}</div></fieldset>`;
 }
+function fabricSlug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
 function quiltSample(name) {
   const path = {Diamond:'M-10 0 9 19 28 0 47 19 66 0M-10 19 9 0 28 19 47 0 66 19',Channel:'M0 4H56M0 11H56M0 18H56',Wave:'M0 6q7-8 14 0t14 0 14 0 14 0M0 15q7-8 14 0t14 0 14 0 14 0'}[name];
   return `<svg viewBox="0 0 56 21" aria-hidden="true"><rect width="56" height="21" rx="4" fill="#a7b69c"/><path d="${path}" fill="none" stroke="#63795e" stroke-width="1.4"/></svg>`;
@@ -83,7 +86,7 @@ export function initStudio(dialog,openDialog) {
     live.classList.toggle('placing',step===3&&selected>=0);
     $('#preview-cut').textContent=design.shape+' · '+design.cut;
     $('#preview-colour').textContent=design.base;
-    $('#preview-colour').style.setProperty('--tone',colours[design.base]);
+    $('#preview-colour').style.setProperty('--tone',baseHex(design.material,design.base));
   }
   function padLine(d) {
     const art=d.items.map(i=>i.kind==='name'?`name “${i.text}” (${i.font}, ${i.thread} thread)`:i.kind==='motif'?i.motif+' motif':'custom logo (we’ll ask you to email the artwork)');
@@ -128,8 +131,8 @@ export function initStudio(dialog,openDialog) {
     switch(step) {
       case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,s=>miniCut(s,'Classic'))+
         choiceGroup('cut','Choose a cut',Object.keys(shapes[design.shape]),design.cut,c=>miniCut(design.shape,c));
-      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map((m,i)=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card"><span class="fabric-swatch material-${i}" style="--tone:${colours[design.base]}" aria-hidden="true"></span><strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">Satin and velvet are photographed fabrics. The other finishes are illustrative, shown in your ${escapeHTML(design.base.toLowerCase())} base colour.</p>`;
-      case 2: return swatches('base','Pad colour',colours,design.base);
+      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card"><span class="fabric-swatch material-${fabricSlug(m)}" style="--tone:${baseHex(design.material,design.base)}" aria-hidden="true"></span><strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">Satin and velvet are photographed fabrics. The other finishes are illustrative, shown in your ${escapeHTML(design.base.toLowerCase())} base colour.</p>`;
+      case 2: return swatches('base','Pad colour',palette(design.material),design.base,{compact:true,guide:true});
       case 3: return embroidery();
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);
       case 5: return choiceGroup('binding','Binding style',bindings,design.binding)+swatches('trim','Trim colour',trims,design.trim);
@@ -254,15 +257,24 @@ export function initStudio(dialog,openDialog) {
       return;
     }
     if(['shape','cut','material','base','quilt','binding','trim'].includes(key)){
-      design[key]=input.value;
+      let notice='';
       let adjusted=false;
+      if(key==='material'){
+        const previous=design.base, previousHex=baseHex(design.material,design.base);
+        design.material=input.value;
+        const next=pickBase(design.material,previous,previousHex);
+        if(next!==previous){design.base=next;notice=`Base colour changed to ${next} for this fabric`;}
+      }else{
+        design[key]=input.value;
+      }
       if(key==='cut'||key==='shape'){
         for(const item of design.items){const {x,y}=item;fitItem(design,item,x,y);adjusted ||= x!==item.x||y!==item.y;}
+        if(adjusted) notice='Embroidery placement adjusted to fit the new outline.';
       }
       render();
       const target=[...content.querySelectorAll('[name]')].find(el=>el.name===key&&el.value===input.value);
       target?.focus({preventScroll:true});
-      message(adjusted?'Embroidery placement adjusted to fit the new outline.':'');
+      message(notice);
     } else if(key==='font'||key==='thread'){
       const item=design.items[selected];item[key]=input.value;fitItem(design,item,item.x,item.y);preview();
     }
