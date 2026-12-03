@@ -94,7 +94,7 @@ export function padSVG(d,selected=-1,zoom=false,upp=1) {
   <pattern id="${id}-quilt" width="${tileWidth}" height="${tileHeight}" patternUnits="userSpaceOnUse"><g fill="none" stroke-linejoin="round">
   <path d="${quilt}" stroke="white" opacity=".24" stroke-width="4.5" transform="translate(0 1.5)"/><path d="${quilt}" stroke="#17291b" opacity=".17" stroke-width="4"/><path d="${quilt}" stroke="#1c2d20" opacity=".42" stroke-width="1.4"/><path d="${quilt}" stroke="#ffffea" opacity=".48" stroke-width=".7" stroke-dasharray="1.4 2.4"/></g></pattern>
   <filter id="${id}-shadow" x="-20%" width="140%" y="-80%" height="280%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-  <ellipse cx="230" cy="262" rx="168" ry="7" fill="#2c241c" opacity=".28" filter="url(#${id}-shadow)"/>
+  <ellipse cx="230" cy="262" rx="168" ry="7" fill="#0e1320" opacity=".32" filter="url(#${id}-shadow)"/>
   <path d="${outline}" fill="${baseHex(d.material,d.base)}"/>
   <g clip-path="url(#${id}-clip)"><rect width="450" height="280" fill="url(#${id}-fabric)"/><rect width="450" height="280" fill="url(#${id}-sheen)"/><rect width="450" height="280" fill="url(#${id}-quilt)"/></g>
   <path d="${outline}" fill="none" stroke="${trim}" stroke-width="${d.binding==='Piped binding'?10:7}" stroke-linejoin="round"/>
