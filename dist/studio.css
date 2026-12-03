@@ -91,7 +91,7 @@
 .material-velvet { background-color:#7a3040; background-image:image-set(url("assets/swatch-velvet-360.webp") 1x, url("assets/swatch-velvet-720.webp") 2x); background-size:cover; background-position:50% 55%; }
 .material-sport-mesh { background-image:radial-gradient(ellipse,#26332488 30%,transparent 45%);background-size:6px 8px; }
 .material-polyester-drill { background-image:repeating-linear-gradient(40deg,#fff3 0 2px,#0002 2px 4px,transparent 4px 6px); }
-.material-soft-shimmer { background-image:radial-gradient(#fffe 13%,transparent 28%),radial-gradient(#f3e3be 15%,transparent 35%);background-size:8px 10px,13px 7px; }
+.material-soft-shimmer { background-color:#922b34; background-image:image-set(url("assets/swatch-soft-shimmer-360.webp") 1x, url("assets/swatch-soft-shimmer-720.webp") 2x); background-size:cover; background-position:50% 50%; }
 .material-light-sparkle { background-image:radial-gradient(#fff 12%,transparent 26%),radial-gradient(#f3e3be 14%,transparent 32%);background-size:5px 6px,9px 5px; }
 .hint { font-size:.91rem; line-height:1.45; margin-bottom:10px; }
 .add-items > *, .motif-list button, .zones button,.two-fields > * { flex:1; min-width:0; }
