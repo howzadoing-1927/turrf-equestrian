@@ -75,7 +75,7 @@ export const steps = ['Shape & cut','Material','Base colour','Embroidery','Quilt
 export const setPieces = ['bonnet','bellBoots','boots','rug'];
 export function freshSet() { return {bonnet:false, bellBoots:false, boots:false, rug:false}; }
 export function freshDesign() {
-  return {version:2, shape:'Dressage', cut:'Classic', material:'Satin', base:'Buttercream Ivory', quilt:'Diamond', binding:'Classic binding', trim:'Forest', items:[], set:freshSet()};
+  return {version:2, shape:'Dressage', cut:'Classic', material:'Satin', base:'Buttercream Ivory', quilt:'Diamond', binding:'Classic binding', trim:'Chestnut', items:[], set:freshSet()};
 }
 // Placeholder wording for every photo slot still waiting on a picture. Edit the text here only;
 // the curator will send exact wording per spot. Keys are referenced from app.js and studio.js.

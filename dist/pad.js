@@ -89,12 +89,12 @@ export function padSVG(d,selected=-1,zoom=false,upp=1) {
   }
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="img" aria-label="${d.base} ${d.shape} pad, ${d.cut} cut, ${d.material}, ${d.quilt} quilting, ${d.trim} trim, ${d.items.length} embroidery items">
   <defs><clipPath id="${id}-clip"><path d="${outline}"/></clipPath>
-  <linearGradient id="${id}-sheen" x1="0" y1=".1" x2=".85" y2=".9"><stop stop-color="#172719" stop-opacity=".2"/><stop offset=".31" stop-color="white" stop-opacity="${shine}"/><stop offset=".54" stop-color="#283426" stop-opacity=".10"/><stop offset=".75" stop-color="white" stop-opacity="${shine*.8}"/><stop offset="1" stop-color="#1a241a" stop-opacity=".18"/></linearGradient>
+  <linearGradient id="${id}-sheen" x1="0" y1=".1" x2=".85" y2=".9"><stop stop-color="#1a1614" stop-opacity=".2"/><stop offset=".31" stop-color="white" stop-opacity="${shine}"/><stop offset=".54" stop-color="#2a2520" stop-opacity=".10"/><stop offset=".75" stop-color="white" stop-opacity="${shine*.8}"/><stop offset="1" stop-color="#1a1614" stop-opacity=".18"/></linearGradient>
   <pattern id="${id}-fabric" width="5" height="5" patternUnits="userSpaceOnUse">${fabricPatterns[material]||''}</pattern>
   <pattern id="${id}-quilt" width="${tileWidth}" height="${tileHeight}" patternUnits="userSpaceOnUse"><g fill="none" stroke-linejoin="round">
   <path d="${quilt}" stroke="white" opacity=".24" stroke-width="4.5" transform="translate(0 1.5)"/><path d="${quilt}" stroke="#17291b" opacity=".17" stroke-width="4"/><path d="${quilt}" stroke="#1c2d20" opacity=".42" stroke-width="1.4"/><path d="${quilt}" stroke="#ffffea" opacity=".48" stroke-width=".7" stroke-dasharray="1.4 2.4"/></g></pattern>
   <filter id="${id}-shadow" x="-20%" width="140%" y="-80%" height="280%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-  <ellipse cx="230" cy="258" rx="175" ry="4" fill="#485640" opacity=".17" filter="url(#${id}-shadow)"/>
+  <ellipse cx="230" cy="262" rx="168" ry="7" fill="#2c241c" opacity=".28" filter="url(#${id}-shadow)"/>
   <path d="${outline}" fill="${baseHex(d.material,d.base)}"/>
   <g clip-path="url(#${id}-clip)"><rect width="450" height="280" fill="url(#${id}-fabric)"/><rect width="450" height="280" fill="url(#${id}-sheen)"/><rect width="450" height="280" fill="url(#${id}-quilt)"/></g>
   <path d="${outline}" fill="none" stroke="${trim}" stroke-width="${d.binding==='Piped binding'?10:7}" stroke-linejoin="round"/>

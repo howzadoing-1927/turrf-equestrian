@@ -66,7 +66,7 @@ function choiceGroup(name,label,values,current,graphic) {
 function swatches(name,label,colours,current,opts={}) {
   const compact=!!opts.compact;
   const guide=opts.guide?`<p class="hint colour-guide">Colours on screen are a guide; shades may differ slightly from the fabric.</p>`:'';
-  return `<fieldset class="field"><legend>${label} <small>· ${escapeHTML(current)}</small></legend>${guide}<div class="colour-grid${compact?' colour-grid--base':''}">${Object.entries(colours).map(([v,c])=>`<label class="tone"${compact?` title="${escapeHTML(v)}"`:''}><input type="radio" name="${name}" value="${escapeHTML(v)}" ${checked(v===current)} aria-label="${escapeHTML(v)}"><span class="disc" style="--tone:${c}"></span>${compact?'':`<span>${escapeHTML(v)}</span>`}</label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="field"><legend>${label} <small>· ${escapeHTML(current)}</small></legend>${guide}<div class="colour-grid${compact?' colour-grid--base':''}">${Object.entries(colours).map(([v,c])=>`<label class="tone"${compact?` title="${escapeHTML(v)}"`:''}><input type="radio" name="${name}" value="${escapeHTML(v)}" ${checked(v===current)} aria-label="${escapeHTML(v)}"><span class="disc" style="--tone:${c}"></span>${compact?`<span class="tone-name">${escapeHTML(v)}</span>`:`<span>${escapeHTML(v)}</span>`}</label>`).join('')}</div></fieldset>`;
 }
 function fabricSlug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
 function quiltSample(name) {
@@ -79,14 +79,33 @@ export function initStudio(dialog,openDialog) {
   let drag=null;
   const content=$('#step-content'), live=$('#live-pad'), status=$('#studio-status');
   function message(text) { status.textContent=text; }
-  function preview() {
+  function reduceMotion(){ return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
+  function hexLuminance(hex){
+    const h=String(hex||'').replace('#','');
+    if(!/^[0-9a-fA-F]{6}$/.test(h)) return 1;
+    const lin=v=>{v=v/255;return v<=0.04045?v/12.92:((v+0.055)/1.055)**2.4;};
+    return 0.2126*lin(parseInt(h.slice(0,2),16))+0.7152*lin(parseInt(h.slice(2,4),16))+0.0722*lin(parseInt(h.slice(4,6),16));
+  }
+  // Pale pads (ivory, champagne, sand, light pastels) sit on the deeper stage; mid and dark pads on the light one.
+  function palePad(d){ return hexLuminance(baseHex(d.material,d.base))>=0.33; }
+  function applyStage(){ $('.preview-panel')?.classList.toggle('is-dark', palePad(design)); }
+  function preview(opts={}) {
+    applyStage();
     const box=live.firstElementChild?.getBoundingClientRect();
     const upp=box&&box.width>0&&box.height>0?Math.max(438/box.width,259/box.height):1;
-    live.innerHTML=padSVG(design,step===3?selected:-1,false,upp);
-    live.classList.toggle('placing',step===3&&selected>=0);
-    $('#preview-cut').textContent=design.shape+' · '+design.cut;
-    $('#preview-colour').textContent=design.base;
-    $('#preview-colour').style.setProperty('--tone',baseHex(design.material,design.base));
+    const write=()=>{
+      live.innerHTML=padSVG(design,step===3?selected:-1,false,upp);
+      live.classList.toggle('placing',step===3&&selected>=0);
+      $('#preview-cut').textContent=design.shape+' · '+design.cut;
+      $('#preview-colour').textContent=design.base;
+      $('#preview-colour').style.setProperty('--tone',baseHex(design.material,design.base));
+    };
+    if(opts.animate && !reduceMotion()){
+      live.classList.remove('is-fresh');
+      void live.offsetWidth;
+      write();
+      live.classList.add('is-fresh');
+    } else write();
   }
   function padLine(d) {
     const art=d.items.map(i=>i.kind==='name'?`name “${i.text}” (${i.font}, ${i.thread} thread)`:i.kind==='motif'?i.motif+' motif':'custom logo (we’ll ask you to email the artwork)');
@@ -94,7 +113,7 @@ export function initStudio(dialog,openDialog) {
   }
   function enlarge() {
     const detail = step>=3 && design.items.length>0;
-    openDialog(`<h2 id="dialog-title">Your pad</h2><div class="large-preview">${padSVG(design)}</div>${detail?`<h3>Embroidery detail</h3><div class="art-detail">${padSVG(design,-1,true)}</div>`:''}<p>${design.shape} · ${design.cut} · ${design.base}</p>`);
+    openDialog(`<h2 id="dialog-title">Your pad</h2><div class="large-preview pad-stage${palePad(design)?' is-dark':''}">${padSVG(design)}</div>${detail?`<h3>Embroidery detail</h3><div class="art-detail pad-stage${palePad(design)?' is-dark':''}">${padSVG(design,-1,true)}</div>`:''}<p>${design.shape} · ${design.cut} · ${escapeHTML(design.base)}</p>`);
   }
   $('#enlarge').onclick=enlarge;
   function summary() {
@@ -154,14 +173,14 @@ export function initStudio(dialog,openDialog) {
     toggle.textContent=collapsed?'Show preview':'Hide preview';
     reservePreviewSpace();
   };
-  function render() {
+  function render(opts={}) {
     $('.workbench').classList.toggle('embroidering',step===3);
     $('.workroom').classList.toggle('compact',step>0);
     reservePreviewSpace();
     $('#step-count').textContent='STEP '+(step+1)+' OF '+steps.length;
     $('#progress').innerHTML=steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('');
     $('#step-title').textContent=steps[step];
-    content.innerHTML=body(); preview();
+    content.innerHTML=body(); preview(opts);
     $('#previous-step').hidden=step===0&&!editingReview;
     $('#next-step').textContent=step===last?'Add to order request':editingReview?'Return to review':'Continue';
   }
@@ -271,7 +290,7 @@ export function initStudio(dialog,openDialog) {
         for(const item of design.items){const {x,y}=item;fitItem(design,item,x,y);adjusted ||= x!==item.x||y!==item.y;}
         if(adjusted) notice='Embroidery placement adjusted to fit the new outline.';
       }
-      render();
+      render({animate:key==='material'||key==='base'});
       const target=[...content.querySelectorAll('[name]')].find(el=>el.name===key&&el.value===input.value);
       target?.focus({preventScroll:true});
       message(notice);
