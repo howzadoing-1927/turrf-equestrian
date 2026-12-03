@@ -49,8 +49,13 @@
 .studio-status:empty { display:none; }
 .colour-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(49px,1fr)); gap:6px 2px; }
 .tone { display:grid; place-items:center; gap:3px; position:relative; text-align:center; min-height:48px; cursor:pointer; font-size:.82rem; }
-.disc { display:block; width:29px; height:29px; border-radius:50%; background:var(--tone); border:1px solid #0002; }
+.disc { display:block; width:29px; height:29px; border-radius:50%; background:var(--tone); border:1px solid #0003; }
 .tone input:checked + .disc { outline:2px solid #466140; outline-offset:2px; }
+
+.colour-grid--base { grid-template-columns:repeat(auto-fill,minmax(40px,1fr)); gap:8px 6px; }
+.colour-grid--base .tone { min-height:40px; }
+.colour-grid--base .disc { width:36px; height:36px; }
+.colour-guide { margin:0 0 10px; }
 .select-field,.text-field,.size-field { display:grid; gap:5px; min-width:0; }
 .select-field select,.text-field input { width:100%; min-height:44px; padding:7px 11px; border:1px solid #bfcab8; border-radius:5px; background:#fffef9; color:var(--ink); font:inherit; font-weight:400; font-size:1rem; }
 .select-field select { appearance:none; padding-right:32px; background-image:linear-gradient(45deg,transparent 50%,#51654b 50%),linear-gradient(135deg,#51654b 50%,transparent 50%); background-position:calc(100% - 17px) center,calc(100% - 12px) center; background-size:5px 5px; background-repeat:no-repeat; }
@@ -66,13 +71,12 @@
 .fabric input:checked + .fabric-card strong::after { content:' ✓'; color:#3f5b38; }
 .fabric input:focus-visible + .fabric-card { outline:3px solid #587b38; outline-offset:2px; }
 .fabric-note { margin:10px 0 0; font-size:.82rem; }
-.material-0 { background-color:#6b4458; background-image:image-set(url("assets/swatch-satin-360.webp") 1x, url("assets/swatch-satin-720.webp") 2x); background-size:cover; background-position:50% 50%; }
-.material-1 { background-color:#7a3040; background-image:image-set(url("assets/swatch-velvet-360.webp") 1x, url("assets/swatch-velvet-720.webp") 2x); background-size:cover; background-position:50% 55%; }
-.material-2 { background-image:repeating-linear-gradient(40deg,#fff3 0 2px,#0002 2px 4px,transparent 4px 6px); }
-.material-3 { background-image:repeating-linear-gradient(0deg,#fff4 0 1px,transparent 1px 4px),repeating-linear-gradient(90deg,#0002 0 2px,transparent 2px 4px); }
-.material-4 { background-image:radial-gradient(ellipse,#26332488 30%,transparent 45%);background-size:6px 8px; }
-.material-5 { background-image:radial-gradient(#fffe 13%,transparent 28%),radial-gradient(#f3e3be 15%,transparent 35%);background-size:7px 9px,11px 6px; }
-.material-6 { background-image:repeating-linear-gradient(38deg,transparent 0 5px,#fff4 6px 7px),repeating-linear-gradient(-38deg,transparent 0 5px,#0002 6px 7px); }
+.material-satin { background-color:#6b4458; background-image:image-set(url("assets/swatch-satin-360.webp") 1x, url("assets/swatch-satin-720.webp") 2x); background-size:cover; background-position:50% 50%; }
+.material-velvet { background-color:#7a3040; background-image:image-set(url("assets/swatch-velvet-360.webp") 1x, url("assets/swatch-velvet-720.webp") 2x); background-size:cover; background-position:50% 55%; }
+.material-sport-mesh { background-image:radial-gradient(ellipse,#26332488 30%,transparent 45%);background-size:6px 8px; }
+.material-polyester-drill { background-image:repeating-linear-gradient(40deg,#fff3 0 2px,#0002 2px 4px,transparent 4px 6px); }
+.material-soft-shimmer { background-image:radial-gradient(#fffe 13%,transparent 28%),radial-gradient(#f3e3be 15%,transparent 35%);background-size:8px 10px,13px 7px; }
+.material-light-sparkle { background-image:radial-gradient(#fff 12%,transparent 26%),radial-gradient(#f3e3be 14%,transparent 32%);background-size:5px 6px,9px 5px; }
 .hint { font-size:.91rem; line-height:1.45; margin-bottom:10px; }
 .add-items > *, .motif-list button, .zones button,.two-fields > * { flex:1; min-width:0; }
 .upload { position:relative; cursor:pointer; }

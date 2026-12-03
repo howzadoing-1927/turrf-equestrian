@@ -1,14 +1,13 @@
-import {shapes, colours, trims, threads, fonts, escapeHTML, itemLabel} from './catalog.js';
+import {shapes, trims, threads, fonts, escapeHTML, itemLabel, baseHex, resolveMaterial} from './catalog.js';
 
 const measure = document.createElement('canvas').getContext('2d');
 const fabricPatterns = {
-  'Shiny Satin': '<path d="m-2 5 7-7m-4 10 8-8" stroke="white" stroke-width=".6" opacity=".28"/>',
+  Satin: '<path d="m-2 5 7-7m-4 10 8-8" stroke="white" stroke-width=".6" opacity=".28"/>',
   Velvet: '<path d="m1 1 1 2m1-3 1 2m-2 2 1 1" stroke="white" stroke-width=".8" opacity=".25"/>',
+  'Sport Mesh': '<ellipse cx="2.5" cy="2.5" rx="1.25" ry="1.65" fill="#18221a" opacity=".36"/>',
   'Polyester Drill': '<path d="m-1 5 6-6m-2 8 5-5" stroke="#19251c" stroke-width="1" opacity=".22"/>',
-  'Cotton & Knits': '<path d="M0 1h6M1 0v6" stroke="white" stroke-width=".8" opacity=".35"/>',
-  'Air Mesh': '<ellipse cx="2.5" cy="2.5" rx="1.25" ry="1.65" fill="#18221a" opacity=".36"/>',
-  Glitter: '<path d="m1 0 .45 1 1 .45-1 .4L1 3l-.42-1.1L0 1.45l.58-.45Z" fill="white" opacity=".74"/><circle cx="4" cy="4" r=".64" fill="#17231a" opacity=".5"/>',
-  Specialty: '<path d="m0 3 2-2 2 2 2-2" stroke="white" stroke-width="1" fill="none" opacity=".4"/>'
+  'Soft Shimmer': '<path d="m1 0 .4 1 1 .4-1 .4L1 3l-.4-1.1L0 1.4l.6-.4Z" fill="white" opacity=".55"/><circle cx="4" cy="4" r=".55" fill="#17231a" opacity=".35"/>',
+  'Light Sparkle': '<path d="m1 0 .45 1 1 .45-1 .4L1 3l-.42-1.1L0 1.45l.58-.45Z" fill="white" opacity=".74"/><circle cx="4" cy="4" r=".64" fill="#17231a" opacity=".5"/>'
 };
 export function miniCut(shape,cut) {
   return `<svg viewBox="18 26 410 242" aria-hidden="true"><path d="${shapes[shape][cut]}" fill="#acb9a1" stroke="#556c50" stroke-width="7"/></svg>`;
@@ -77,7 +76,8 @@ export function padSVG(d,selected=-1,zoom=false,upp=1) {
   const outline=shapes[d.shape][d.cut];
   const quilt=d.quilt==='Wave'?'M-20 10Q-10 -1 0 10T20 10T40 10T60 10':d.quilt==='Channel'?'M-2 2H46':'M-2 0 22 18 46 0M-2 36 22 18 46 36';
   const tileHeight=d.quilt==='Diamond'?36:17, tileWidth=d.quilt==='Wave'?40:44;
-  const shine=d.material==='Shiny Satin'?.38:d.material==='Velvet'?.20:.11;
+  const material=resolveMaterial(d.material);
+  const shine=material==='Satin'?.38:material==='Velvet'?.20:(material==='Soft Shimmer'||material==='Light Sparkle')?.26:.11;
   const trim=trims[d.trim], end=d.shape==='Jump'?219:d.shape==='Dressage'?232:227;
   const layers=d.items.map((item,i)=>art(item,i,selected===i,upp)).join('');
   let view='4 19 438 259';
@@ -90,12 +90,12 @@ export function padSVG(d,selected=-1,zoom=false,upp=1) {
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="img" aria-label="${d.base} ${d.shape} pad, ${d.cut} cut, ${d.material}, ${d.quilt} quilting, ${d.trim} trim, ${d.items.length} embroidery items">
   <defs><clipPath id="${id}-clip"><path d="${outline}"/></clipPath>
   <linearGradient id="${id}-sheen" x1="0" y1=".1" x2=".85" y2=".9"><stop stop-color="#172719" stop-opacity=".2"/><stop offset=".31" stop-color="white" stop-opacity="${shine}"/><stop offset=".54" stop-color="#283426" stop-opacity=".10"/><stop offset=".75" stop-color="white" stop-opacity="${shine*.8}"/><stop offset="1" stop-color="#1a241a" stop-opacity=".18"/></linearGradient>
-  <pattern id="${id}-fabric" width="5" height="5" patternUnits="userSpaceOnUse">${fabricPatterns[d.material]}</pattern>
+  <pattern id="${id}-fabric" width="5" height="5" patternUnits="userSpaceOnUse">${fabricPatterns[material]||''}</pattern>
   <pattern id="${id}-quilt" width="${tileWidth}" height="${tileHeight}" patternUnits="userSpaceOnUse"><g fill="none" stroke-linejoin="round">
   <path d="${quilt}" stroke="white" opacity=".24" stroke-width="4.5" transform="translate(0 1.5)"/><path d="${quilt}" stroke="#17291b" opacity=".17" stroke-width="4"/><path d="${quilt}" stroke="#1c2d20" opacity=".42" stroke-width="1.4"/><path d="${quilt}" stroke="#ffffea" opacity=".48" stroke-width=".7" stroke-dasharray="1.4 2.4"/></g></pattern>
   <filter id="${id}-shadow" x="-20%" width="140%" y="-80%" height="280%"><feGaussianBlur stdDeviation="4"/></filter></defs>
   <ellipse cx="230" cy="258" rx="175" ry="4" fill="#485640" opacity=".17" filter="url(#${id}-shadow)"/>
-  <path d="${outline}" fill="${colours[d.base]}"/>
+  <path d="${outline}" fill="${baseHex(d.material,d.base)}"/>
   <g clip-path="url(#${id}-clip)"><rect width="450" height="280" fill="url(#${id}-fabric)"/><rect width="450" height="280" fill="url(#${id}-sheen)"/><rect width="450" height="280" fill="url(#${id}-quilt)"/></g>
   <path d="${outline}" fill="none" stroke="${trim}" stroke-width="${d.binding==='Piped binding'?10:7}" stroke-linejoin="round"/>
   <path d="${outline}" fill="none" stroke="${d.binding==='Piped binding'?'#e3d6a7':'#edf0df'}" stroke-width="${d.binding==='Piped binding'?2:.8}" stroke-opacity=".75" stroke-dasharray="${d.binding==='Piped binding'?'none':'2 2.6'}"/>
