@@ -250,7 +250,7 @@ export function initKids(dialog, openDialog, adultStudio) {
       </div>`;
     }).join('');
     return `<h2 id="kids-step-title" tabindex="-1">Matching friends</h2>
-      <p class="hint">You can ask for a bonnet or boots in the same colours. We'll confirm them with a grown-up. Rugs and boots are coming soon.</p>
+      <p class="hint">You can ask for a bonnet or boots in the same colours. We'll confirm them with a grown-up. Boots are coming soon. You can design a matching pony rug next.</p>
       <div class="kids-set">${cards}</div>`;
   }
 
@@ -280,6 +280,11 @@ export function initKids(dialog, openDialog, adultStudio) {
           ${friends?`<dt>Friends</dt><dd>${escapeHTML(friends)}</dd>`:''}
         </dl>
         <div class="kids-price"><b>Price:</b> we'll email your grown-up the price to confirm. Nothing is paid online.</div>
+      </div>
+      <div class="kids-sticker kids-rug-match-card">
+        <strong>Matching rug</strong>
+        <p>Make a pony rug in the same colours, with ${name?`“${escapeHTML(name)}”`:'your pony’s name'} carried over.</p>
+        <button type="button" class="kids-btn go" data-action="matching-rug">Design a matching rug</button>
       </div>`;
   }
 
@@ -430,6 +435,11 @@ export function initKids(dialog, openDialog, adultStudio) {
     if (btn.dataset.action==='remove') { design.items.splice(Number(btn.dataset.index),1); selected=-1; render(); return; }
     if (btn.dataset.action==='send') { sendToGrownUp(); return; }
     if (btn.dataset.action==='order') { requestOrder(); return; }
+    if (btn.dataset.action==='matching-rug') {
+      try { sessionStorage.setItem('turrf.rug-handoff.v1', JSON.stringify({pad:design})); } catch {}
+      location.hash='kids-rug-studio';
+      return;
+    }
   });
 
   $('#kids-next').addEventListener('click', () => {
