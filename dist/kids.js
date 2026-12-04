@@ -99,15 +99,8 @@ export function initKids(dialog, openDialog, adultStudio) {
     const info = kidsShapeInfo[design.shape];
     $('#kids-chip-shape').innerHTML = `${escapeHTML(design.shape)} · ${escapeHTML(info.cad)}`;
     const colourChip = $('#kids-chip-colour');
-    if (step===2) {
-      colourChip.hidden = true;
-      $('#kids-colour-bubble').hidden = false;
-      $('#kids-colour-bubble').innerHTML = `<i class="kids-dot" style="background:${hex}"></i>${escapeHTML(design.base)}`;
-    } else {
-      colourChip.hidden = false;
-      $('#kids-colour-bubble').hidden = true;
-      colourChip.innerHTML = `<i class="kids-dot" style="background:${hex}"></i>${escapeHTML(design.base)}`;
-    }
+    colourChip.hidden = false;
+    colourChip.innerHTML = `<i class="kids-dot" style="background:${hex}"></i>${escapeHTML(design.base)}`;
     if (animate && !reduceMotion()) {
       live.classList.remove('wiggle');
       void live.offsetWidth;
