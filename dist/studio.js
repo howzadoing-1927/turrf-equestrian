@@ -69,6 +69,19 @@ function swatches(name,label,colours,current,opts={}) {
   return `<fieldset class="field"><legend>${label} <small>· ${escapeHTML(current)}</small></legend>${guide}<div class="colour-grid${compact?' colour-grid--base':''}">${Object.entries(colours).map(([v,c])=>`<label class="tone"${compact?` title="${escapeHTML(v)}"`:''}><input type="radio" name="${name}" value="${escapeHTML(v)}" ${checked(v===current)} aria-label="${escapeHTML(v)}"><span class="disc" style="--tone:${c}"></span>${compact?`<span class="tone-name">${escapeHTML(v)}</span>`:`<span>${escapeHTML(v)}</span>`}</label>`).join('')}</div></fieldset>`;
 }
 function fabricSlug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
+const fabricAlts = {
+  satin:'Close-up of smooth taupe satin fabric with a soft sheen',
+  velvet:'Close-up of grey-violet crushed velvet with a soft pile',
+  'sport-mesh':'Close-up of light grey athletic mesh fabric with an open, airy hole pattern',
+  'polyester-drill':'Close-up of teal twill fabric showing a clear diagonal drill weave',
+  'soft-shimmer':'Close-up of pale pink glitter tulle with scattered sparkle',
+  'light-sparkle':'Close-up of gold metallic woven fabric with a sparkling finish'
+};
+function fabricSwatch(name, className, sizes) {
+  const slug=fabricSlug(name);
+  const alt=fabricAlts[slug]||`${name} fabric`;
+  return `<img class="${className}" src="assets/fabric-${slug}-strip-4x1-360.webp" srcset="assets/fabric-${slug}-strip-4x1-360.webp 360w, assets/fabric-${slug}-strip-4x1-720.webp 720w" sizes="${sizes}" width="720" height="180" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">`;
+}
 function quiltSample(name) {
   const path = {Diamond:'M-10 0 9 19 28 0 47 19 66 0M-10 19 9 0 28 19 47 0 66 19',Channel:'M0 4H56M0 11H56M0 18H56',Wave:'M0 6q7-8 14 0t14 0 14 0 14 0M0 15q7-8 14 0t14 0 14 0 14 0'}[name];
   return `<svg viewBox="0 0 56 21" aria-hidden="true"><rect width="56" height="21" rx="4" fill="#a7b69c"/><path d="${path}" fill="none" stroke="#63795e" stroke-width="1.4"/></svg>`;
@@ -150,7 +163,7 @@ export function initStudio(dialog,openDialog) {
     switch(step) {
       case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,s=>miniCut(s,'Classic'))+
         choiceGroup('cut','Choose a cut',Object.keys(shapes[design.shape]),design.cut,c=>miniCut(design.shape,c));
-      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card"><span class="fabric-swatch material-${fabricSlug(m)}" style="--tone:${baseHex(design.material,design.base)}" aria-hidden="true"></span><strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">Satin, velvet and soft shimmer are photographed fabrics. The other finishes are illustrative, shown in your ${escapeHTML(design.base.toLowerCase())} base colour.</p>`;
+      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>`;
       case 2: return swatches('base','Pad colour',palette(design.material),design.base,{compact:true,guide:true});
       case 3: return embroidery();
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);

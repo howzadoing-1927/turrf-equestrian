@@ -11,6 +11,19 @@ const $ = (sel, root=document) => root.querySelector(sel);
 const kidsKey = 'turrf.kids-pad-designs.v1';
 const last = kidsSteps.length-1;
 const fabricSlug = name => name.toLowerCase().replace(/[^a-z0-9]+/g,'-');
+const fabricAlts = {
+  satin:'Close-up of smooth taupe satin fabric with a soft sheen',
+  velvet:'Close-up of grey-violet crushed velvet with a soft pile',
+  'sport-mesh':'Close-up of light grey athletic mesh fabric with an open, airy hole pattern',
+  'polyester-drill':'Close-up of teal twill fabric showing a clear diagonal drill weave',
+  'soft-shimmer':'Close-up of pale pink glitter tulle with scattered sparkle',
+  'light-sparkle':'Close-up of gold metallic woven fabric with a sparkling finish'
+};
+function fabricSwatch(name, className, sizes) {
+  const slug=fabricSlug(name);
+  const alt=fabricAlts[slug]||`${name} fabric`;
+  return `<img class="${className}" src="assets/fabric-${slug}-strip-4x1-360.webp" srcset="assets/fabric-${slug}-strip-4x1-360.webp 360w, assets/fabric-${slug}-strip-4x1-720.webp 720w" sizes="${sizes}" width="720" height="180" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">`;
+}
 
 export function ponySVG(w=230, padc='#D994A2', trim='#334e39') {
   const coat='#c98a5a', mane='#5b3a29';
@@ -148,12 +161,12 @@ export function initKids(dialog, openDialog, adultStudio) {
   function fabricStep() {
     const cards = materials.map(name=>`
       <label class="kids-fabric"><input type="radio" name="material" value="${escapeHTML(name)}" ${name===design.material?'checked':''}>
-        <span class="sw material-${fabricSlug(name)}" role="img" aria-hidden="true"></span>
+        ${fabricSwatch(name,'sw','(min-width: 48rem) 240px, 42vw')}
         <strong>${escapeHTML(name)}</strong>
         <small>${escapeHTML(materialNotes[name])}</small>
       </label>`).join('');
     return `<h2 id="kids-step-title" tabindex="-1">Pick your fabric!</h2>
-      <p class="hint">Grown-ups: these are the same six fabrics as the main Pad Studio.</p>
+      <p class="hint">Grown-ups: these are the same six fabrics as the main Pad Studio. These are real fabric photos. Colours are shown in the preview.</p>
       <div class="kids-fabrics">${cards}</div>`;
   }
 

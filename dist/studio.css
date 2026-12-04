@@ -80,19 +80,13 @@
 .fabric:last-child:nth-child(odd) { grid-column:1 / -1; }
 .fabric input { position:absolute; width:1px; height:1px; opacity:0; }
 .fabric-card { display:grid; align-content:start; gap:3px; height:100%; padding:6px 6px 9px; border:1px solid #cdd4c5; border-radius:9px; background:#fbfcf7; }
-.fabric-swatch { display:block; height:56px; margin-bottom:5px; border-radius:6px; background-color:var(--tone); box-shadow:inset 0 0 0 1px #0000001a; }
+.fabric-swatch { display:block; width:100%; height:56px; object-fit:cover; margin-bottom:5px; border-radius:6px; background-color:#e7e4dc; box-shadow:inset 0 0 0 1px #0000001a; }
 .fabric-card strong { font-size:.9rem; font-weight:700; padding-inline:3px; }
 .fabric-card small { font-size:.78rem; line-height:1.35; color:var(--muted); padding-inline:3px; }
 .fabric input:checked + .fabric-card { border-color:#536d4c; background:#e7eddf; box-shadow:inset 0 0 0 1px #536d4c; }
 .fabric input:checked + .fabric-card strong::after { content:' ✓'; color:#3f5b38; }
 .fabric input:focus-visible + .fabric-card { outline:3px solid #587b38; outline-offset:2px; }
 .fabric-note { margin:10px 0 0; font-size:.82rem; }
-.material-satin { background-color:#6b4458; background-image:image-set(url("assets/swatch-satin-360.webp") 1x, url("assets/swatch-satin-720.webp") 2x); background-size:cover; background-position:50% 50%; }
-.material-velvet { background-color:#7a3040; background-image:image-set(url("assets/swatch-velvet-360.webp") 1x, url("assets/swatch-velvet-720.webp") 2x); background-size:cover; background-position:50% 55%; }
-.material-sport-mesh { background-image:radial-gradient(ellipse,#26332488 30%,transparent 45%);background-size:6px 8px; }
-.material-polyester-drill { background-image:repeating-linear-gradient(40deg,#fff3 0 2px,#0002 2px 4px,transparent 4px 6px); }
-.material-soft-shimmer { background-color:#922b34; background-image:image-set(url("assets/swatch-soft-shimmer-360.webp") 1x, url("assets/swatch-soft-shimmer-720.webp") 2x); background-size:cover; background-position:50% 50%; }
-.material-light-sparkle { background-image:radial-gradient(#fff 12%,transparent 26%),radial-gradient(#f3e3be 14%,transparent 32%);background-size:5px 6px,9px 5px; }
 .hint { font-size:.91rem; line-height:1.45; margin-bottom:10px; }
 .add-items > *, .motif-list button, .zones button,.two-fields > * { flex:1; min-width:0; }
 .upload { position:relative; cursor:pointer; }

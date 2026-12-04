@@ -133,7 +133,7 @@
 .kids-fabric { position: relative; border: 3px solid var(--forest); border-radius: 20px; background: #fff; padding: 8px 8px 12px; box-shadow: 0 3px 0 var(--forest); cursor: pointer; min-height: 44px; }
 .kids-fabric input { appearance: none; position: absolute; inset: 0; margin: 0; cursor: pointer; }
 .kids-fabric:has(input:checked) { background: #fff3c4; }
-.kids-fabric .sw { display: block; height: 64px; border-radius: 12px; border: 2px solid var(--forest); margin-bottom: 8px; }
+.kids-fabric .sw { display: block; width: 100%; height: 64px; object-fit: cover; border-radius: 12px; border: 2px solid var(--forest); margin-bottom: 8px; background: #e7e4dc; }
 .kids-fabric strong { font: 600 16px var(--head); display: block; }
 .kids-fabric small { font: 600 13px var(--body); color: #526149; }
 
