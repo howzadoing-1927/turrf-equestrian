@@ -1,4 +1,7 @@
 import { initStudio } from './studio.js';
+import { initKids, ponySVG } from './kids.js';
+import { kidsShapeInfo } from './catalog.js';
+import { miniCut } from './pad.js';
 import { openEnquiry } from './enquiry.js';
 import { orderEmail, instagramHandle, instagramUrl, phone, phoneIsPlaceholder } from './site-config.js';
 import { escapeHTML, placeholders } from './catalog.js';
@@ -335,26 +338,53 @@ document.addEventListener('click', event => {
 });
 
 const studioController = initStudio(dialog, openDialog);
+const kidsController = initKids(dialog, openDialog, studioController);
+// Landing mascot and start-pad cards
+const mascot = document.getElementById('kids-mascot');
+if (mascot) mascot.innerHTML = ponySVG(230);
+const startPads = document.getElementById('kids-start-pads');
+if (startPads) {
+  startPads.innerHTML = Object.entries(kidsShapeInfo).map(([name,info]) =>
+    `<a href="#kids-studio" data-kids-shape="${name}"><span>${miniCut(name,'Standard')}</span><strong>${name}</strong><small>${info.cad}<br>${info.size}</small></a>`
+  ).join('');
+  startPads.addEventListener('click', event => {
+    const link = event.target.closest('[data-kids-shape]');
+    if (!link) return;
+    event.preventDefault();
+    kidsController.startWith(link.dataset.kidsShape);
+  });
+}
+
 dialogContent.addEventListener('click',event=>{if(event.target.closest('a'))dialog.close();});
 function route() {
   // Turrf no longer lists accessories: old #accessories links land on the collection.
   if (location.hash === '#accessories') { location.replace('#collection'); return; }
   const hash = location.hash.slice(1);
   const studio = hash === 'studio' || hash === 'studio-set', category = bySlug[hash], galleryPage = hash === 'gallery';
-  $('#home-view').hidden = studio || !!category || galleryPage;
+  const kidsPage = hash === 'kids', kidsStudio = hash === 'kids-studio';
+  $('#home-view').hidden = studio || !!category || galleryPage || kidsPage || kidsStudio;
   $('#studio-view').hidden = !studio;
   $('#category-view').hidden = !category;
   $('#gallery-view').hidden = !galleryPage;
+  $('#kids-view').hidden = !kidsPage;
+  $('#kids-studio-view').hidden = !kidsStudio;
   if (category) renderCategory(category);
-  const current = galleryPage ? '#gallery' : (category ? '#collection' : (studio ? '#studio' : (location.hash || '#home')));
+  const current = kidsPage || kidsStudio ? '#kids' : (galleryPage ? '#gallery' : (category ? '#collection' : (studio ? '#studio' : (location.hash || '#home'))));
   document.querySelectorAll('.bar nav a, .phone-nav a, .phone-about').forEach(a=>{if(a.hash===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.querySelectorAll('[data-audience]').forEach(a=>{
+    const on = (a.dataset.audience==='kids' && (kidsPage||kidsStudio)) || (a.dataset.audience==='grownups' && !(kidsPage||kidsStudio));
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');
+  });
   if(studio) studioController.show(hash==='studio-set'?'set':undefined); else studioController.hide();
+  if(kidsStudio) kidsController.show(); else kidsController.hide();
   if(hash==='collection'||hash==='about'||hash==='gallery-home'||hash==='set') {
     const el = document.getElementById(hash);
     if (el) el.scrollIntoView();
   } else window.scrollTo(0,0);
   if(category) $('#category-view h1').focus({preventScroll:true});
   if(galleryPage) $('#gallery-view h1').focus({preventScroll:true});
+  if(kidsPage) $('#kids-view h1')?.focus({preventScroll:true});
 }
 window.addEventListener('hashchange',route);
 route();

@@ -328,5 +328,5 @@ export function initStudio(dialog,openDialog) {
   live.addEventListener('lostpointercapture',()=>{drag=null;});
   updateCartCount();
   document.fonts?.ready.then(preview);
-  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(target){if(target==='set'){step=setStep;editingReview=false;message('');}render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';}};
+  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(target){if(target==='set'){step=setStep;editingReview=false;message('');}render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';},openDesign(value){const next=normalise(value);if(!next)return false;design=next;step=last;editingReview=false;selected=-1;message('');location.hash='studio';render();updateCartCount();return true;}};
 }
