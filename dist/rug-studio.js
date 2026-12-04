@@ -452,6 +452,7 @@ export function initRugStudio(dialog, openDialog, {kids=false}={}) {
     }
   }
   function render() {
+    root.querySelector('.workroom')?.classList.toggle('rug-compact', step > 0);
     const count = $r('[data-rug-count]');
     const prog = $r('[data-rug-progress]');
     const title = $r('[data-rug-title]');

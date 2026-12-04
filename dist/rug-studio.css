@@ -109,3 +109,60 @@
 #kids-rug-studio-view .kids-sheet { padding-bottom: 88px; }
 #kids-rug-studio-view .rug-type-list { padding-bottom: 8px; }
 #kids-rug-studio-view .kids-actions { position: sticky; bottom: 0; background: #fffef4; padding-top: 8px; z-index: 2; }
+
+/* Phones only: shrink the rug preview so size chips and colour discs sit above the fold. */
+@media (max-width: 480px) {
+  #rug-studio-view .workroom { padding-top: 8px; }
+  #rug-studio-view .workroom.rug-compact .studio-mast {
+    margin-bottom: 6px;
+    min-height: 44px;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 8px;
+  }
+  #rug-studio-view .workroom.rug-compact .studio-mast h1,
+  #rug-studio-view .workroom.rug-compact .studio-mast .eyebrow {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  #rug-studio-view .workroom.rug-compact .cart-button {
+    flex: none;
+    white-space: nowrap;
+    font-size: .82rem;
+  }
+  #rug-studio-view .rug-match { padding: 10px; margin-bottom: 10px; }
+  #rug-studio-view .preview-panel {
+    max-height: 220px;
+    position: sticky;
+    top: env(safe-area-inset-top, 0px);
+    z-index: 2;
+    box-shadow: 0 3px 10px #2a241c28;
+  }
+  #rug-studio-view .preview-panel.is-dark { box-shadow: 0 3px 12px #00000040; }
+  #rug-studio-view .preview-heading { height: 28px; }
+  #rug-studio-view .preview-caption { padding-block: 0 6px; }
+  #rug-studio-view .preview-panel [data-rug-live],
+  #rug-studio-view .preview-panel .live {
+    min-height: 0;
+    display: grid;
+    justify-items: center;
+    align-items: center;
+  }
+  #rug-studio-view .preview-panel [data-rug-live] svg,
+  #rug-studio-view .preview-panel .live svg {
+    width: auto;
+    max-width: 100%;
+    height: auto;
+    max-height: 154px;
+  }
+}
+
+@media (max-width: 480px) and (max-height: 820px) {
+  #rug-studio-view .preview-panel { max-height: 200px; }
+  #rug-studio-view .preview-panel [data-rug-live] svg,
+  #rug-studio-view .preview-panel .live svg { max-height: 132px; }
+}
