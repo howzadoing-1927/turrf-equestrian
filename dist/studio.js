@@ -2,6 +2,7 @@ import {shapes, trims, threads, fonts, materials, materialNotes, quilts, binding
 import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
 import {cropLogo} from './logo.js';
 import {openEnquiry} from './enquiry.js';
+import {updateCartCounts} from './library.js';
 
 const $ = selector => document.querySelector(selector);
 const storageKeys = {saved:'turrf.pad-designs.v1',cart:'turrf.pad-cart.v1'};
@@ -155,7 +156,8 @@ export function initStudio(dialog,openDialog) {
       const card=setCards[k], on=!!design.set[k];
       const thumb=card.thumb?`<img src="${card.thumb.src}"${card.thumb.srcset?` srcset="${card.thumb.srcset}" sizes="80px"`:''} width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async" style="object-position:${card.thumb.pos}">`:`<span class="set-thumb-soon" data-placeholder="studio:${k}" role="img" aria-label="${escapeHTML(placeholders['studio:'+k]||'Photo to come')}"><span aria-hidden="true">Soon</span></span>`;
       const chips=setChips(design,k).map(c=>`<li><span class="chip-dot" style="--tone:${c.tone}"></span><span><small>${escapeHTML(c.label)}</small>${escapeHTML(c.name)}</span></li>`).join('');
-      return `<label class="set-card"><input type="checkbox" name="set" value="${k}" ${checked(on)}><span class="set-card-inner"><span class="set-thumb">${thumb}</span><span class="set-text"><strong>${escapeHTML(card.title)}</strong><small>${escapeHTML(card.line)}</small></span><span class="set-toggle" aria-hidden="true"></span><ul class="set-chips" aria-label="${escapeHTML(card.short)} colours">${chips}</ul></span></label>`;
+      const designRug=k==='rug'&&on?'<button type="button" class="button secondary" data-action="design-rug">Design this rug</button>':'';
+      return `<div class="set-card-wrap"><label class="set-card"><input type="checkbox" name="set" value="${k}" ${checked(on)}><span class="set-card-inner"><span class="set-thumb">${thumb}</span><span class="set-text"><strong>${escapeHTML(card.title)}</strong><small>${escapeHTML(card.line)}</small></span><span class="set-toggle" aria-hidden="true"></span><ul class="set-chips" aria-label="${escapeHTML(card.short)} colours">${chips}</ul></span></label>${designRug}</div>`;
     }).join('');
     return `<p class="hint set-intro">Optional. Add pieces made in your pad colours, or skip this step for just the pad. We design each piece to match and confirm it with you before any payment.</p><fieldset class="field set-list"><legend class="visually-hidden">Matching pieces</legend>${cards}</fieldset>`;
   }
@@ -169,7 +171,7 @@ export function initStudio(dialog,openDialog) {
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);
       case 5: return choiceGroup('binding','Binding style',bindings,design.binding)+swatches('trim','Trim colour',trims,design.trim);
       case 6: return completeSet();
-      case 7: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div><button class="subtle" data-action="large">View enlarged preview</button>`;
+      case 7: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div>${design.set?.rug?'<button type="button" class="button primary" data-action="design-rug">Design this rug</button>':''}<button class="subtle" data-action="large">View enlarged preview</button>`;
     }
   }
   const panel=$('.preview-panel'), toggle=$('#toggle-preview');
@@ -202,9 +204,7 @@ export function initStudio(dialog,openDialog) {
     window.scrollTo(0,0);
     $('#step-title').focus({preventScroll:true});
   }
-  function updateCartCount() {
-    try {$('#cart-count').textContent=String(records('cart').length);}catch{$('#cart-count').textContent='—';}
-  }
+  function updateCartCount() { try { updateCartCounts(); } catch { const el=$('#cart-count'); if(el) el.textContent='—'; } }
   function valid() {
     const empty=design.items.findIndex(i=>i.kind==='name'&&!i.text.trim());
     if(empty<0)return true;
@@ -274,6 +274,11 @@ export function initStudio(dialog,openDialog) {
       case 'name':addItem({kind:'name',text:'',font:'Serif',thread:'Ivory'});break;
       case 'remove-item':design.items.splice(selected,1);selected=Math.min(selected,design.items.length-1);render();break;
       case 'large':enlarge();break;
+      case 'design-rug':
+        event.preventDefault();
+        try { sessionStorage.setItem('turrf.rug-handoff.v1', JSON.stringify({pad:design})); } catch {}
+        location.hash='rug-studio';
+        break;
     }
   });
   content.addEventListener('change',async event=>{
@@ -286,6 +291,7 @@ export function initStudio(dialog,openDialog) {
     if(key==='set'){
       design.set[input.value]=input.checked;
       message(input.checked?setCards[input.value].title+' added to your set.':setCards[input.value].title+' removed.');
+      if(input.value==='rug') render();
       return;
     }
     if(['shape','cut','material','base','quilt','binding','trim'].includes(key)){

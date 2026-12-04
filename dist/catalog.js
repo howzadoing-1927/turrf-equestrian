@@ -87,7 +87,8 @@ export const placeholders = {
   'card:stable-rug': 'Photo to come: stable rug on the horse',
   'card:fly-sheet': 'Photo to come: fly sheet on the horse',
   'set:bell-boots': 'Photo to come: bell boots (overreach boots) laid on grass',
-  'studio:bellBoots': 'Photo to come: bell boots to match your pad'
+  'studio:bellBoots': 'Photo to come: bell boots to match your pad',
+  'card:exercise-sheet': 'Photo to come: exercise sheet on the horse'
 };
 export function escapeHTML(value) {
   return String(value).replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
@@ -171,4 +172,157 @@ export function normaliseKids(value) {
   design.items.push(copy);
   }
   return design;
+}
+
+export function nearestColour(hexHint, paletteMap) {
+  const rgb = parseHex(hexHint);
+  const keys = Object.keys(paletteMap);
+  if (!rgb || !keys.length) return keys[0] || null;
+  let best = keys[0], bestD = Infinity;
+  for (const [colour, value] of Object.entries(paletteMap)) {
+    const hex = typeof value === 'string' ? value : value.hex;
+    const c = parseHex(hex);
+    if (!c) continue;
+    const d = (rgb[0]-c[0])**2 + (rgb[1]-c[1])**2 + (rgb[2]-c[2])**2;
+    if (d < bestD) { bestD = d; best = colour; }
+  }
+  return best;
+}
+
+export const rugTypes = {
+  turnout:  {label:'Turnout rug',     kidLabel:'Weather coat',     fills:[0,100,200,300], necks:['none','attached','detachable'], fabrics:['Waterproof ripstop'], quilt:false, fabricFixed:true,
+    blurb:'Waterproof and breathable, for time in the field. Choose 0, 100, 200 or 300 g fill.',
+    kidBlurb:'A waterproof coat for days in the field.'},
+  stable:   {label:'Stable rug',      kidLabel:'Cosy stable rug',  fills:[0,100,200,300], necks:['none','attached','detachable'], fabrics:['Polyester Drill','Satin','Velvet'], quilt:true, fabricFixed:false,
+    blurb:'Quilted warmth for nights in. Not waterproof.',
+    kidBlurb:'A quilted rug for nights in the stable.'},
+  fleece:   {label:'Fleece / cooler', kidLabel:'Fluffy cooler',    fills:[],              necks:['none','attached'],              fabrics:['Fleece'], quilt:false, fabricFixed:true,
+    blurb:'Wicks sweat after work and travels well.',
+    kidBlurb:'A fluffy cooler for after a ride.'},
+  fly:      {label:'Fly sheet',       kidLabel:'Bug shield',       fills:[],              necks:['none','attached','detachable'], fabrics:['Fine mesh'], quilt:false, fabricFixed:true,
+    blurb:'Light mesh that keeps flies off in summer.',
+    kidBlurb:'A light mesh sheet that keeps bugs off.'},
+  exercise: {label:'Exercise sheet',  kidLabel:'Ride-out sheet',   fills:[],              necks:['none'],                         fabrics:['Polyester Drill','Sport Mesh'], quilt:false, fabricFixed:false,
+    blurb:'Keeps the back and hindquarters warm while riding.',
+    kidBlurb:'A sheet to keep your pony warm while you ride.'}
+};
+export const rugTypeOrder = ['turnout','stable','fleece','fly','exercise'];
+export const rugSizes = [
+  {inches:48, feet:`4'0"`, cm:120, cmExact:122, hh:'10.0–10.2', hhRef:'11–11.2', backSeamCm:75, group:'pony', kidLabel:'Shetland'},
+  {inches:51, feet:`4'3"`, cm:130, cmExact:130, hh:'10.2–11.0', hhRef:'11.2–12', backSeamCm:85, group:'pony', kidLabel:'Small pony'},
+  {inches:54, feet:`4'6"`, cm:140, cmExact:137, hh:'11.0–11.2', hhRef:'12–12.2', backSeamCm:90, group:'pony', kidLabel:'Pony'},
+  {inches:57, feet:`4'9"`, cm:145, cmExact:145, hh:'11.2–12.2', hhRef:'12.2–13', backSeamCm:95, group:'pony', kidLabel:'Pony'},
+  {inches:60, feet:`5'0"`, cm:155, cmExact:152, hh:'12.2–13.2', hhRef:'13–13.2', backSeamCm:105, group:'pony', kidLabel:'Show pony'},
+  {inches:63, feet:`5'3"`, cm:160, cmExact:160, hh:'13.2–14.0', hhRef:'13.2–14', backSeamCm:115, group:'pony', kidLabel:'Big pony'},
+  {inches:66, feet:`5'6"`, cm:170, cmExact:168, hh:'14.0–14.2', hhRef:'14–14.2', backSeamCm:120, group:'either'},
+  {inches:69, feet:`5'9"`, cm:175, cmExact:175, hh:'14.2–15.2', hhRef:'14.2–15.2', backSeamCm:125, group:'horse'},
+  {inches:72, feet:`6'0"`, cm:185, cmExact:183, hh:'15.2–16.0', hhRef:'15.2–16', backSeamCm:135, group:'horse'},
+  {inches:75, feet:`6'3"`, cm:190, cmExact:191, hh:'16.0–16.2', hhRef:'16–16.2', backSeamCm:140, group:'horse'},
+  {inches:78, feet:`6'6"`, cm:200, cmExact:198, hh:'16.2–16.3', hhRef:'16.2–17', backSeamCm:150, group:'large'},
+  {inches:81, feet:`6'9"`, cm:205, cmExact:206, hh:'16.3–17.0', hhRef:'16.2–17', backSeamCm:155, group:'large'},
+  {inches:84, feet:`7'0"`, cm:215, cmExact:213, hh:'17.0–17.2', hhRef:'16.2–17', backSeamCm:160, group:'large'},
+  {inches:87, feet:`7'3"`, cm:220, cmExact:221, hh:'17.2–18.0', hhRef:'16.2–17', backSeamCm:165, group:'large'}
+];
+// Extra mini / Shetland sizes, shown only in the kids rug studio. Rounded cm labels follow the same 5-step style as the adult chart; hh ranges are a starting point only.
+export const kidsRugExtraSizes = [
+  {inches:36, feet:`3'0"`, cm:90, cmExact:91, hh:'8.2–9.0', hhRef:'', backSeamCm:55, group:'mini', kidLabel:'Mini'},
+  {inches:39, feet:`3'3"`, cm:100, cmExact:99, hh:'9.0–9.2', hhRef:'', backSeamCm:65, group:'mini', kidLabel:'Mini'},
+  {inches:42, feet:`3'6"`, cm:105, cmExact:107, hh:'9.2–10.0', hhRef:'', backSeamCm:70, group:'mini', kidLabel:'Small Shetland'},
+  {inches:45, feet:`3'9"`, cm:115, cmExact:114, hh:'10.0–10.1', hhRef:'', backSeamCm:72, group:'mini', kidLabel:'Shetland'}
+];
+export function kidsRugSizes() { return [...kidsRugExtraSizes, ...rugSizes.filter(s => s.inches <= 63)]; }
+export const rugBodyColours = {
+  Midnight:{hex:'#223656', placeholder:true},
+  Forest:  {hex:'#2f5a45', placeholder:true},
+  Burgundy:{hex:'#7a2f45', placeholder:true},
+  Charcoal:{hex:'#3d3f43', placeholder:true},
+  Teal:    {hex:'#1f7a80', placeholder:true},
+  Cream:   {hex:'#e6dec5', placeholder:true}
+};
+export function rugBodyHex(name) { return rugBodyColours[name]?.hex || rugBodyColours.Forest.hex; }
+export const rugZones = ['Hip','Shoulder','Neck'];
+export const rugBindings = ['Classic','Piped'];
+export const rugSteps = ['Rug type','Horse size','Warmth & neck','Body colour','Binding & trim','Embroidery','Complete your set','Review your rug'];
+export const kidsRugSteps = ["Pick your pony's rug!","How big is your pony?","Cosy level","Pick a colour!","Pick the edge!","Make it yours!","Matching friends","Ta-da! Your rug is ready!"];
+export const rugNecks = {none:'No neck cover', attached:'Attached neck cover', detachable:'Detachable neck cover'};
+export const kidsRugNecks = {none:'No neck', attached:'Neck attached', detachable:'Neck that comes off'};
+export function rugSizeByInches(inches, list=rugSizes) { return list.find(s => s.inches === inches) || list[0]; }
+export function formatRugSize(size) { return `${size.feet} · ${size.cm} cm`; }
+export function defaultRugFabric(type) { return rugTypes[type]?.fabrics[0] || 'Waterproof ripstop'; }
+export function freshRugSet() { return {pad:false, bonnet:false, boots:false}; }
+export function freshRug() {
+  return {version:1, type:'turnout', size:75, fill:200, neck:'none', fabric:'Waterproof ripstop',
+          body:'Forest', trim:'Chestnut', binding:'Classic', quilt:'Diamond',
+          items:[], matched:null, set:freshRugSet(), audience:'adult'};
+}
+export function freshKidsRug() {
+  const d = freshRug();
+  d.audience = 'kids';
+  d.size = 48;
+  d.fill = 100;
+  return d;
+}
+export function rugNameLimit() { return 14; }
+export function normaliseRug(value, {kids=false}={}) {
+  if (!value || typeof value !== 'object') return null;
+  const type = rugTypes[value.type] ? value.type : null;
+  if (!type) return null;
+  const sizes = kids || value.audience === 'kids' ? kidsRugSizes() : rugSizes;
+  const sizeRow = sizes.find(s => s.inches === Number(value.size));
+  if (!sizeRow) return null;
+  if (!Object.hasOwn(rugBodyColours, value.body) || !Object.hasOwn(trims, value.trim)) return null;
+  if (!rugBindings.includes(value.binding === 'Classic binding' ? 'Classic' : value.binding === 'Piped binding' ? 'Piped' : value.binding)) return null;
+  if (!rugTypes[type].necks.includes(value.neck)) return null;
+  if (rugTypes[type].fills.length) {
+    if (!rugTypes[type].fills.includes(Number(value.fill))) return null;
+  }
+  const fabric = rugTypes[type].fabrics.includes(value.fabric) ? value.fabric : defaultRugFabric(type);
+  const binding = value.binding === 'Classic binding' ? 'Classic' : value.binding === 'Piped binding' ? 'Piped' : value.binding;
+  const quilt = quilts.includes(value.quilt) ? value.quilt : 'Diamond';
+  const design = freshRug();
+  design.audience = (kids || value.audience === 'kids') ? 'kids' : 'adult';
+  Object.assign(design, {type, size:sizeRow.inches, fill: rugTypes[type].fills.length ? Number(value.fill) : null, neck:value.neck, fabric, body:value.body, trim:value.trim, binding, quilt});
+  if (value.set && typeof value.set === 'object') for (const key of ['pad','bonnet','boots']) design.set[key] = value.set[key] === true;
+  if (value.matched && typeof value.matched === 'object') {
+    design.matched = {
+      padSummary: typeof value.matched.padSummary === 'string' ? value.matched.padSummary.slice(0, 160) : '',
+      padSnapshot: value.matched.padSnapshot && typeof value.matched.padSnapshot === 'object' ? value.matched.padSnapshot : null,
+      taken: Array.isArray(value.matched.taken) ? value.matched.taken.filter(t => ['trim','binding','items','body','quilt'].includes(t)) : []
+    };
+  }
+  if (!Array.isArray(value.items)) return null;
+  for (const item of value.items) {
+    if (!item || !rugZones.includes(item.zone)) return null;
+    if (item.zone === 'Neck' && design.neck === 'none') continue;
+    const copy = {kind:item.kind, zone:item.zone};
+    if (item.kind === 'name' && typeof item.text === 'string' && Object.hasOwn(fonts, item.font) && Object.hasOwn(threads, item.thread)) {
+      Object.assign(copy, {text:item.text.slice(0, rugNameLimit()), font:item.font, thread:item.thread});
+    } else if (item.kind === 'motif' && (motifs.includes(item.motif) || stickers.includes(item.motif))) {
+      if (motifs.includes(item.motif)) copy.motif = item.motif;
+      else { copy.kind = 'sticker'; copy.sticker = item.motif; }
+    } else if (item.kind === 'sticker' && typeof item.sticker === 'string') copy.sticker = item.sticker.slice(0, 40);
+    else if (item.kind === 'logo' && typeof item.src === 'string' && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(item.src) && Number.isFinite(item.ratio) && item.ratio > 0) {
+      Object.assign(copy, {src:item.src, ratio:item.ratio});
+    } else return null;
+    design.items.push(copy);
+  }
+  return design;
+}
+export function rugLine(d) {
+  const type = rugTypes[d.type];
+  const size = rugSizeByInches(d.size, d.audience==='kids' ? kidsRugSizes() : rugSizes);
+  const fill = type.fills.length && d.fill != null ? `, ${d.fill} g fill` : '';
+  const neck = d.neck && d.neck !== 'none' ? `, ${rugNecks[d.neck].toLowerCase()}` : '';
+  const fabric = type.fabricFixed ? '' : ` · ${d.fabric}`;
+  const quilt = type.quilt ? ` · ${d.quilt} quilting` : '';
+  const art = (d.items||[]).map(item => {
+    if (item.kind==='name') return `“${item.text}” (${item.font}, ${item.thread} thread) on the ${item.zone.toLowerCase()}`;
+    if (item.kind==='motif') return `${item.motif} on the ${item.zone.toLowerCase()}`;
+    if (item.kind==='sticker') return `${item.sticker} on the ${item.zone.toLowerCase()}`;
+    return `custom logo on the ${item.zone.toLowerCase()}`;
+  });
+  const match = d.matched?.padSummary ? ` · Matched to: ${d.matched.padSummary}` : '';
+  const setBits = ['pad','bonnet','boots'].filter(k=>d.set?.[k]).map(k=>k==='pad'?'matching saddle pad':k==='bonnet'?'ear bonnet':'boots');
+  const setLine = setBits.length ? ` · Matching set: ${setBits.join(', ')}` : '';
+  return `${d.body} ${type.label.toLowerCase()}, ${size.feet} (${size.cm} cm)${fill}${neck}${fabric} · ${d.binding} binding, ${d.trim} trim${quilt}${art.length?' · Embroidery: '+art.join('; '):''}${match}${setLine}`;
 }

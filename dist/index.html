@@ -7,7 +7,7 @@
 <meta property="og:type" content="website"><meta property="og:url" content="https://howzadoing-1927.github.io/turrf-equestrian/"><link rel="canonical" href="https://howzadoing-1927.github.io/turrf-equestrian/"><meta property="og:site_name" content="Turrf Equestrian"><meta property="og:title" content="Turrf Equestrian | Riding essentials &amp; custom saddle pads"><meta property="og:description" content="Design your own saddle pad in the Turrf Pad Studio, and then complete the set with matching ear bonnets, bell boots, boots and rugs."><meta property="og:image" content="https://howzadoing-1927.github.io/turrf-equestrian/assets/og-image.jpg"><meta property="og:image:secure_url" content="https://howzadoing-1927.github.io/turrf-equestrian/assets/og-image.jpg"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="A rider standing beside a bay horse wearing a light-blue quilted Turrf saddle pad."><meta name="twitter:card" content="summary_large_image"><meta name="twitter:image" content="https://howzadoing-1927.github.io/turrf-equestrian/assets/og-image.jpg"><meta name="twitter:image:alt" content="A rider standing beside a bay horse wearing a light-blue quilted Turrf saddle pad.">
 <link rel="icon" href="assets/favicon.ico" sizes="any"><link rel="icon" type="image/png" sizes="32x32" href="assets/favicon-32.png"><link rel="icon" type="image/png" sizes="16x16" href="assets/favicon-16.png"><link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="preload" href="assets/fonts/baskervville-latin.woff2" as="font" type="font/woff2" crossorigin><link rel="preload" href="assets/fonts/mulish-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="kids.css"><script type="module" src="app.js"></script>
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css"><link rel="stylesheet" href="kids.css"><link rel="stylesheet" href="rug-studio.css"><script type="module" src="app.js"></script>
 </head>
 <body>
 <svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
@@ -26,8 +26,12 @@
 <source type="image/webp" srcset="assets/logo-green-160.webp 160w, assets/logo-green-320.webp 320w, assets/logo-green-480.webp 480w" sizes="(min-width: 48rem) 131px, 110px">
 <img src="assets/logo-green-320.png" srcset="assets/logo-green-160.png 160w, assets/logo-green-320.png 320w, assets/logo-green-480.png 480w" sizes="(min-width: 48rem) 131px, 110px" width="110" height="49" alt="Turrf Equestrian">
 </picture></a>
-<nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#kids">Kids</a><a href="#gallery">Gallery</a><a href="#studio">Pad Studio</a><a href="#about">About Turrf</a></nav>
+<nav aria-label="Main navigation"><a href="#collection">Collection</a><a href="#kids">Kids</a><a href="#gallery">Gallery</a><a href="#studio">Studio</a><a href="#about">About Turrf</a></nav>
 <div class="header-actions">
+<nav class="studio-pill" aria-label="Choose a studio">
+<a href="#studio">Saddle pad</a>
+<a href="#rug-studio">Rug</a>
+</nav>
 <div class="aud" role="navigation" aria-label="Kids or grown-ups">
 <a href="#kids" data-audience="kids">Kids</a>
 <a href="#home" data-audience="grownups">Grown-ups</a>
@@ -82,7 +86,7 @@
 <div class="gallery-grid" id="gallery-featured"></div>
 <p class="gallery-more"><a class="textlink" href="#gallery">See all</a></p>
 </section>
-<section id="about" class="about"><div class="wrap about-grid"><figure class="about-photo"><img src="assets/about-rider-4x5-720.webp" srcset="assets/about-rider-4x5-360.webp 360w, assets/about-rider-4x5-720.webp 720w, assets/about-rider-4x5-1080.webp 1080w, assets/about-rider-4x5-1312.webp 1312w" sizes="(min-width: 48rem) 360px, 353px" width="1312" height="1640" alt="A rider in a grey helmet and black air vest sits on a bay horse with a plaited mane and leather bridle, in a sunlit arena." loading="lazy" decoding="async"></figure><div class="about-head"><div class="eyebrow"><i></i>ABOUT TURRF</div><h2>A set of your own.</h2></div><div class="about-copy"><p>Turrf brings the essentials for horse and rider together in one place. Start with a saddle pad designed your way and send us an order request. Matching ear bonnets, bell boots, boots and rugs are coming soon, and you can enquire about them now.</p><a class="textlink" href="#studio">Visit the pad studio</a></div></div></section>
+<section id="about" class="about"><div class="wrap about-grid"><figure class="about-photo"><img src="assets/about-rider-4x5-720.webp" srcset="assets/about-rider-4x5-360.webp 360w, assets/about-rider-4x5-720.webp 720w, assets/about-rider-4x5-1080.webp 1080w, assets/about-rider-4x5-1312.webp 1312w" sizes="(min-width: 48rem) 360px, 353px" width="1312" height="1640" alt="A rider in a grey helmet and black air vest sits on a bay horse with a plaited mane and leather bridle, in a sunlit arena." loading="lazy" decoding="async"></figure><div class="about-head"><div class="eyebrow"><i></i>ABOUT TURRF</div><h2>A set of your own.</h2></div><div class="about-copy"><p>Turrf brings the essentials for horse and rider together in one place. Start with a saddle pad designed your way, or design a matching rug, and send us an order request. Matching ear bonnets, bell boots and boots are coming soon, and you can enquire about them now.</p><a class="textlink" href="#studio">Visit the studio</a></div></div></section>
 </main>
 <main id="studio-view" hidden>
 <section class="wrap workroom">
@@ -131,6 +135,12 @@
 <h2>Pick a pad to start</h2>
 <div class="kids-pads" id="kids-start-pads"></div>
 </section>
+<section class="kids-sec wrap kids-rug-entry">
+<div class="kids-eyebrow">Pony rugs!</div>
+<h2>Design a rug for your pony</h2>
+<p>Weather coats, cosy stable rugs, fluffy coolers, bug shields and ride-out sheets, in pony and mini sizes.</p>
+<a href="#kids-rug-studio">Start a pony rug</a>
+</section>
 <section class="kids-sec wrap" id="kids-ordering">
 <div class="kids-sticker kids-grownup-note">
 <div class="kids-eyebrow">For grown-ups</div>
@@ -176,6 +186,97 @@
 <div class="gallery-grid" id="gallery-all"></div>
 </section>
 </main>
+
+<main id="rugs-view" hidden>
+<section class="wrap rugs-hero">
+  <div class="eyebrow"><i></i>THE TACK ROOM · RUGS</div>
+  <h1>Rugs made to <em>fit your horse</em> and match your pad</h1>
+  <p class="lead">Design a turnout, stable, fleece, fly or exercise rug in the studio. Pick your horse’s size, choose your colours and trim, add initials.</p>
+  <figure class="rugs-hero-photo">
+    <img src="assets/header-rugs-706.webp" srcset="assets/header-rugs-353.webp 353w, assets/header-rugs-706.webp 706w, assets/header-rugs-1178.webp 1178w" sizes="(min-width: 48rem) 720px, 100vw" width="1178" height="620" alt="Burgundy fleece cooler with a sheepskin collar, worn by a black horse in a sand yard.">
+    <figcaption class="caption">A real Turrf fleece cooler</figcaption>
+  </figure>
+  <div class="rugs-cta">
+    <a class="button primary" href="#rug-studio">Design your rug</a>
+    <a class="button secondary" href="#rug-studio" data-rug-match>Match it to my saddle pad</a>
+  </div>
+  <a class="rugs-size-band" href="#rug-studio-size">
+    <span class="mark" aria-hidden="true">
+      <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><path d="M4 8h16v8H4z"/><path d="M8 8v3M12 8v5M16 8v3M20 8v8"/></svg>
+    </span>
+    <span><strong>Sized to your horse.</strong><small> 4'0" to 7'3" in 3" steps, with cm alongside, plus a how-to-measure guide.</small></span>
+  </a>
+</section>
+<section class="wrap">
+  <div class="eyebrow"><i></i>FIVE RUG TYPES</div>
+  <h2>Choose a rug type</h2>
+  <div class="rugs-types">
+    <a href="#rug-studio" data-rug-type="turnout">
+      <img src="assets/product-turnout-rug-706.webp" srcset="assets/product-turnout-rug-353.webp 353w, assets/product-turnout-rug-706.webp 706w, assets/product-turnout-rug-1021.webp 1021w" sizes="(min-width: 48rem) 280px, 44vw" width="1021" height="482" alt="Burgundy diamond-quilted rug on a display stand with a matching saddle pad and ear bonnet, showing an example of name embroidery.">
+      <div><strong>Turnout rug</strong><small>Waterproof, with 0–300 g fill</small></div>
+    </a>
+    <a href="#rug-studio" data-rug-type="stable">
+      <span class="ph" role="img" aria-label="Photo to come: stable rug on the horse">Photo to come</span>
+      <div><strong>Stable rug</strong><small>Quilted warmth for nights in</small></div>
+    </a>
+    <a href="#rug-studio" data-rug-type="fleece">
+      <img src="assets/product-fleece-cooler-4x3-706.webp" srcset="assets/product-fleece-cooler-4x3-353.webp 353w, assets/product-fleece-cooler-4x3-706.webp 706w, assets/product-fleece-cooler-4x3-1200.webp 1200w" sizes="(min-width: 48rem) 280px, 44vw" width="1200" height="900" alt="Black horse wearing a burgundy fleece cooler with a sheepskin collar, chest straps and white binding, in a sand yard.">
+      <div><strong>Fleece / cooler</strong><small>Wicks sweat, travels well</small></div>
+    </a>
+    <a href="#rug-studio" data-rug-type="fly">
+      <span class="ph" role="img" aria-label="Photo to come: fly sheet on the horse">Photo to come</span>
+      <div><strong>Fly sheet</strong><small>Light mesh for summer</small></div>
+    </a>
+    <a href="#rug-studio" data-rug-type="exercise">
+      <span class="ph" role="img" aria-label="Photo to come: exercise sheet on the horse">Photo to come</span>
+      <div><strong>Exercise sheet</strong><small>Warm back while you ride</small></div>
+    </a>
+  </div>
+</section>
+</main>
+
+<main id="rug-studio-view" hidden>
+<section class="wrap workroom">
+  <div class="studio-mast"><div>
+    <nav class="studio-pill" aria-label="Choose a studio"><a href="#studio">Saddle pad</a><a href="#rug-studio">Rug</a></nav>
+    <div class="eyebrow"><i></i>TURRF RUG DESIGNER</div>
+    <h1>Design your <em>rug.</em></h1>
+  </div><button class="cart-button" id="rug-open-cart" aria-haspopup="dialog"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M5 8h14l1 13H4L5 8Zm4 1V6a3 3 0 0 1 6 0v3" fill="none" stroke="currentColor" stroke-width="1.5"/></svg>Order request <span id="rug-cart-count">0</span></button></div>
+  <div class="workbench">
+    <div class="preview-panel" data-rug-stage><div class="preview-heading"><span>2D PREVIEW</span><button type="button" class="preview-toggle subtle" data-rug-toggle aria-expanded="true" aria-controls="rug-live">Hide preview</button><button type="button" data-rug-enlarge aria-label="Enlarge rug preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button></div><div class="live" data-rug-live id="rug-live"></div><div class="preview-caption"><span data-rug-cut></span><span id="preview-colour-rug" data-rug-colour></span></div></div>
+    <section class="step-panel" aria-labelledby="rug-step-title">
+      <div class="step-meta"><span data-rug-count></span><button type="button" class="subtle" data-rug-save>Save design</button></div>
+      <div data-rug-progress id="rug-progress" aria-hidden="true"></div><h2 id="rug-step-title" data-rug-title tabindex="-1"></h2>
+      <div data-rug-content id="rug-step-content"></div><p class="studio-status" data-rug-status role="status"></p>
+      <div class="step-actions"><button type="button" class="button secondary" data-rug-prev>Back</button><button type="button" class="button primary" data-rug-next>Continue</button></div>
+    </section>
+  </div>
+</section>
+</main>
+
+<main id="kids-rug-studio-view" class="kids-scope" hidden>
+<section class="wrap kids-studio">
+  <div class="kids-workbench">
+    <div class="kids-stage" data-rug-stage id="kids-rug-stage">
+      <span class="kids-spark" style="left:18px;top:16px">✦</span>
+      <span class="kids-spark" style="right:22px;top:28px">✧</span>
+      <div class="live" data-rug-live id="kids-rug-live"></div>
+      <div class="cap"><span class="kids-chip" data-rug-cut></span><span class="kids-chip" data-rug-colour></span></div>
+    </div>
+    <section class="kids-sheet kids-sticker" aria-labelledby="kids-rug-step-title">
+      <div class="kids-meta"><span data-rug-count></span><button type="button" id="kids-rug-save" data-rug-save>Save design</button></div>
+      <div class="kids-prog" data-rug-progress aria-hidden="true"></div>
+      <h2 id="kids-rug-step-title" data-rug-title tabindex="-1"></h2>
+      <div data-rug-content id="kids-rug-step-content"></div>
+      <p class="kids-status" data-rug-status role="status"></p>
+      <div class="kids-actions">
+        <button type="button" class="kids-btn" data-rug-prev>Back</button>
+        <button type="button" class="kids-btn go" data-rug-next>Next</button>
+      </div>
+    </section>
+  </div>
+</section>
+</main>
 <footer><div class="wrap foot">
 <div class="foot-top"><a class="brand foot-brand" href="#home"><picture>
 <source type="image/webp" srcset="assets/logo-green-160.webp 160w, assets/logo-green-320.webp 320w, assets/logo-green-480.webp 480w" sizes="(min-width: 48rem) 110px, 96px">
@@ -189,7 +290,7 @@
 <a href="#home"><svg aria-hidden="true"><use href="#home-icon"/></svg>Home</a>
 <a href="#collection"><svg aria-hidden="true"><use href="#collection-icon"/></svg>Collection</a>
 <a href="#kids"><svg aria-hidden="true"><use href="#kids-icon"/></svg>Kids</a>
-<a href="#studio"><svg aria-hidden="true"><use href="#pencil"/></svg>Pad Studio</a>
+<a href="#studio"><svg aria-hidden="true"><use href="#pencil"/></svg>Studio</a>
 <button type="button" data-saved aria-label="Saved designs" aria-haspopup="dialog"><svg aria-hidden="true"><use href="#bookmark"/></svg>Saved</button></nav>
 <dialog id="detail"><button class="close" aria-label="Close dialog">×</button><div id="dialog-content"></div></dialog>
 <dialog id="lightbox" aria-labelledby="lightbox-caption">

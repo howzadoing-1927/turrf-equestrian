@@ -1,5 +1,7 @@
 import { initStudio } from './studio.js';
 import { initKids, ponySVG } from './kids.js';
+import { initRugStudio, initRugsLanding } from './rug-studio.js';
+import { bindLibrary } from './library.js';
 import { kidsShapeInfo } from './catalog.js';
 import { miniCut } from './pad.js';
 import { openEnquiry } from './enquiry.js';
@@ -54,10 +56,10 @@ const categories = [
         desktop:{name:'ear-bonnet-1x1', w:1075, h:1075, widths:[353,706,1075], pos:'50% 50%'}
       }}
     ]},
-  {slug:'rugs', name:'Rugs', status:'soon', explainer:'Turnout, stable and cooler rugs made to match your pad.',
+  {slug:'rugs', name:'Rugs', status:'live', explainer:'Turnout, stable, fleece, fly and exercise rugs, designed to match your pad.',
     tile:{name:'cat-rugs', alt:'Black horse standing in a sand yard, wearing a burgundy fleece cooler with a sheepskin collar.', w:1200, h:845, pos:'48% 45%', widths:[360,556,834,1200]},
     header:{name:'header-rugs', alt:'Burgundy fleece cooler with a sheepskin collar, worn by a black horse in a sand yard.', w:1200, h:632, pos:'55% 45%', widths:[353,706,1178]},
-    intro:'Rugs made to match your Turrf pad are in development. Tell us what you’re looking for and we’ll get in touch when the range is ready.',
+    intro:'Design a turnout, stable, fleece, fly or exercise rug in the studio, sized to your horse and matched to your pad.',
     lead:{name:'Custom rug matched to your saddle pad', note:'Choose your pad in the Pad Studio, then add a rug. We’ll design it in your pad colours and confirm it with you before any payment.',
       caption:'A real Turrf pad and a rug in the same colour. Nothing here is generated: your rug is designed to match by hand.',
       photo:{
@@ -339,6 +341,10 @@ document.addEventListener('click', event => {
 
 const studioController = initStudio(dialog, openDialog);
 const kidsController = initKids(dialog, openDialog, studioController);
+const rugController = initRugStudio(dialog, openDialog, {kids:false});
+const kidsRugController = initRugStudio(dialog, openDialog, {kids:true});
+initRugsLanding();
+bindLibrary(dialog, openDialog, {studio:studioController, kids:kidsController, rugs:rugController, kidsRugs:kidsRugController});
 // Landing mascot and start-pad cards
 const mascot = document.getElementById('kids-mascot');
 if (mascot) mascot.innerHTML = ponySVG(230);
@@ -360,24 +366,42 @@ function route() {
   // Turrf no longer lists accessories: old #accessories links land on the collection.
   if (location.hash === '#accessories') { location.replace('#collection'); return; }
   const hash = location.hash.slice(1);
-  const studio = hash === 'studio' || hash === 'studio-set', category = bySlug[hash], galleryPage = hash === 'gallery';
+  const studio = hash === 'studio' || hash === 'studio-set';
+  const rugsPage = hash === 'rugs';
+  const rugStudio = hash === 'rug-studio' || hash === 'rug-studio-size';
+  const kidsRugStudio = hash === 'kids-rug-studio';
+  const category = (!rugsPage && bySlug[hash]) ? bySlug[hash] : null;
+  const galleryPage = hash === 'gallery';
   const kidsPage = hash === 'kids', kidsStudio = hash === 'kids-studio';
-  $('#home-view').hidden = studio || !!category || galleryPage || kidsPage || kidsStudio;
+  const kidsish = kidsPage || kidsStudio || kidsRugStudio;
+  const studioish = studio || rugStudio;
+  $('#home-view').hidden = studio || !!category || galleryPage || kidsPage || kidsStudio || rugsPage || rugStudio || kidsRugStudio;
   $('#studio-view').hidden = !studio;
   $('#category-view').hidden = !category;
   $('#gallery-view').hidden = !galleryPage;
   $('#kids-view').hidden = !kidsPage;
   $('#kids-studio-view').hidden = !kidsStudio;
+  const rugsView = $('#rugs-view'), rugView = $('#rug-studio-view'), kidsRugView = $('#kids-rug-studio-view');
+  if (rugsView) rugsView.hidden = !rugsPage;
+  if (rugView) rugView.hidden = !rugStudio;
+  if (kidsRugView) kidsRugView.hidden = !kidsRugStudio;
   if (category) renderCategory(category);
-  const current = kidsPage || kidsStudio ? '#kids' : (galleryPage ? '#gallery' : (category ? '#collection' : (studio ? '#studio' : (location.hash || '#home'))));
+  const current = kidsish ? '#kids' : (galleryPage ? '#gallery' : ((category || rugsPage) ? '#collection' : (studioish ? '#studio' : (location.hash || '#home'))));
   document.querySelectorAll('.bar nav a, .phone-nav a, .phone-about').forEach(a=>{if(a.hash===current)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
   document.querySelectorAll('[data-audience]').forEach(a=>{
-    const on = (a.dataset.audience==='kids' && (kidsPage||kidsStudio)) || (a.dataset.audience==='grownups' && !(kidsPage||kidsStudio));
+    const on = (a.dataset.audience==='kids' && kidsish) || (a.dataset.audience==='grownups' && !kidsish);
     a.classList.toggle('on', on);
     if (on) a.setAttribute('aria-current','true'); else a.removeAttribute('aria-current');
   });
+  document.querySelectorAll('.studio-pill a').forEach(a=>{
+    const on = (a.hash==='#studio' && studio) || (a.hash==='#rug-studio' && (rugStudio || rugsPage));
+    a.classList.toggle('on', on);
+    if (on) a.setAttribute('aria-current','page'); else a.removeAttribute('aria-current');
+  });
   if(studio) studioController.show(hash==='studio-set'?'set':undefined); else studioController.hide();
   if(kidsStudio) kidsController.show(); else kidsController.hide();
+  if(rugStudio) rugController.show(hash==='rug-studio-size'?'size':undefined); else rugController.hide();
+  if(kidsRugStudio) kidsRugController.show(); else kidsRugController.hide();
   if(hash==='collection'||hash==='about'||hash==='gallery-home'||hash==='set') {
     const el = document.getElementById(hash);
     if (el) el.scrollIntoView();
@@ -385,6 +409,7 @@ function route() {
   if(category) $('#category-view h1').focus({preventScroll:true});
   if(galleryPage) $('#gallery-view h1').focus({preventScroll:true});
   if(kidsPage) $('#kids-view h1')?.focus({preventScroll:true});
+  if(rugsPage) $('#rugs-view h1')?.focus({preventScroll:true});
 }
 window.addEventListener('hashchange',route);
 route();
