@@ -41,11 +41,12 @@ button svg, a svg { width: 18px; height: 18px; }
 header { padding-top: env(safe-area-inset-top); background: #fafbf6; border-bottom: 1px solid var(--line); }
 .bar { display: flex; align-items: center; justify-content: space-between; }
 .bar { min-height: 64px; }
-.brand { display: inline-flex; align-items: center; gap: 5px; min-height: 44px; }
-.brand svg { width: 39px; height: 42px; }
-.brand span { font: 600 35px/.76 var(--serif); letter-spacing: -2px; }
-.brand small { display: block; font: 700 8px/1.4 var(--sans); letter-spacing: 2px; padding: 6px 0 0 1px; }
-.bar nav, .header-actions { display: none; }
+.brand { display: inline-flex; align-items: center; min-height: 44px; }
+.brand picture { display: block; }
+.brand img { display: block; width: 110px; height: auto; }
+.bar nav { display: none; }
+.header-actions { display: flex; align-items: center; gap: 10px; }
+.header-actions .iconBtn, .header-studio { display: none; }
 .textlink { display: inline-flex; align-items: center; min-height: 44px; font-size: .91rem; font-weight: 500; text-decoration: underline; text-underline-offset: 5px; text-decoration-color: #7c8c75; }
 .phone-nav {
   position: fixed; z-index: 5; bottom: 0; left: 0; right: 0;
@@ -98,8 +99,7 @@ footer { border-top: 1px solid var(--line); background: #f6f7f0; }
 .foot { display: grid; gap: 10px; padding-block: 16px 14px; font-size: .86rem; }
 .foot-top { display: grid; gap: 8px; }
 .foot-brand { min-height: 40px; }
-.foot-brand svg { width: 30px; height: 32px; }
-.foot-brand span { font-size: 27px; letter-spacing: -1.4px; }
+.foot-brand img { width: 96px; }
 .foot-note { font-size: .86rem; line-height: 1.45; }
 .foot-note strong { color: var(--ink); font-weight: 700; }
 .foot-contact { list-style: none; margin: 0; padding: 0; display: grid; border-top: 1px solid var(--line); }
@@ -246,9 +246,10 @@ dialog p + .button { margin-top: 16px; }
   :root { --gutter: clamp(28px, 4vw, 60px); --nav-height: 0px; --nav-clearance: env(safe-area-inset-bottom); }
   .phone-nav, .phone-about { display: none; }
   .bar { min-height: 78px; }
-  .brand svg { width: 45px; height: 47px; }
-  .brand span { font-size: 40px; }
+  .brand img { width: 131px; }
+  .foot-brand img { width: 110px; }
   .bar nav, .header-actions { display: flex; align-items: center; gap: clamp(12px, 2vw, 30px); }
+  .header-actions .iconBtn, .header-studio { display: inline-flex; }
   .bar nav a, .header-studio, .iconBtn { display: inline-flex; align-items: center; justify-content: center; min-height: 44px; font-size: .93rem; }
   .bar nav a[aria-current] { text-decoration: underline; text-underline-offset: 6px; }
   .header-studio { gap: 10px; padding: 8px 14px; border: 1px solid #a0ae99; border-radius: 6px; }

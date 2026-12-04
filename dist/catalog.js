@@ -121,3 +121,54 @@ export function normalise(value) {
   }
   return design;
 }
+export const kidsShapes = {
+  Pebble: { Standard: { d: 'M44.4 1.2 L59.3 0.1 L74.4 0.4 L88.9 1.2 L103.0 3.3 L116.7 7.2 L129.9 12.2 L142.9 17.7 L155.9 23.2 L169.2 28.3 L182.9 32.4 L197.2 35.0 L211.6 36.5 L226.1 36.8 L240.6 36.6 L255.0 35.8 L269.4 34.5 L283.8 32.7 L298.1 31.2 L312.5 29.8 L326.9 28.5 L341.3 27.4 L355.7 26.3 L370.0 25.3 L384.4 24.1 L398.8 23.4 L400.0 37.5 L399.8 52.0 L399.5 66.5 L399.3 81.0 L399.2 95.4 L399.4 109.9 L399.5 124.4 L399.3 138.9 L399.1 153.4 L399.0 167.8 L398.8 182.3 L398.3 196.8 L397.9 211.3 L397.4 225.7 L397.1 240.2 L396.7 254.7 L395.2 269.1 L391.6 283.1 L385.5 295.9 L376.6 307.0 L365.2 315.8 L352.5 322.2 L338.8 326.2 L324.6 327.5 L310.2 327.5 L295.8 327.5 L281.3 327.4 L266.8 327.2 L252.4 326.8 L238.0 326.3 L223.5 326.2 L209.0 326.2 L194.5 326.1 L180.0 325.8 L165.5 325.5 L151.0 325.4 L136.6 324.9 L122.2 324.4 L107.7 324.2 L93.3 322.8 L79.5 319.0 L66.4 313.1 L54.3 305.2 L43.3 295.8 L33.4 285.1 L24.5 273.7 L17.0 261.6 L11.0 248.8 L6.3 235.5 L3.1 221.6 L1.2 207.3 L0.2 192.9 L0.0 178.4 L0.8 163.9 L2.2 149.6 L4.1 135.3 L7.1 121.1 L9.7 107.0 L13.1 93.0 L17.0 79.2 L21.3 65.6 L25.4 51.9 L30.4 38.5 L35.3 25.3 L40.0 11.9Z', w: 400, h: 327.52 } },
+  Poppy: { Standard: { d: 'M44.3 0.6 L60.4 0.4 L74.9 1.7 L89.4 3.9 L103.6 6.9 L117.6 10.5 L131.5 14.6 L145.4 18.7 L159.4 22.2 L173.7 24.9 L188.1 26.8 L202.5 28.2 L217.1 29.1 L231.7 29.2 L246.3 29.0 L261.0 28.5 L275.5 27.1 L289.8 24.9 L304.1 22.4 L318.3 20.0 L332.7 17.7 L347.0 15.3 L361.2 12.8 L375.4 10.2 L389.8 7.7 L399.4 11.9 L399.9 26.5 L400.0 41.1 L400.0 55.8 L400.0 70.4 L400.0 85.0 L400.0 99.7 L400.0 114.3 L399.8 129.0 L399.4 143.5 L399.4 158.0 L399.7 172.6 L399.9 187.2 L400.0 201.8 L399.8 216.5 L399.2 231.2 L398.0 245.7 L396.4 259.0 L393.9 271.5 L388.8 284.4 L380.5 296.1 L369.4 305.4 L356.7 312.3 L343.0 316.8 L328.6 318.7 L313.9 318.9 L299.3 318.9 L284.6 319.1 L270.0 319.2 L255.4 319.1 L240.8 319.2 L226.2 319.3 L211.6 319.7 L196.9 319.9 L182.3 320.0 L167.7 320.0 L153.0 320.0 L138.4 320.0 L123.7 319.9 L109.1 319.5 L94.6 317.5 L80.7 313.5 L67.4 307.6 L54.9 300.3 L43.3 291.6 L32.8 281.5 L23.8 270.1 L16.4 257.7 L10.9 244.3 L6.6 230.5 L3.3 216.5 L1.2 202.0 L0.2 187.4 L0.0 172.8 L0.6 158.2 L1.9 143.7 L3.9 129.4 L6.6 115.3 L9.7 101.2 L13.2 87.1 L17.1 73.2 L21.3 59.3 L25.9 45.6 L31.0 32.2 L36.4 18.9 L42.1 5.8Z', w: 400, h: 319.98 } },
+  Clover: { Standard: { d: 'M75.2 0.0 L83.1 2.4 L109.1 11.4 L126.3 17.8 L158.2 29.0 L176.2 35.7 L181.6 37.2 L186.1 37.8 L191.0 37.5 L215.8 34.3 L250.6 30.5 L297.4 24.5 L312.7 23.0 L340.6 20.7 L361.5 18.4 L384.3 15.3 L394.8 14.2 L397.2 35.4 L397.9 47.1 L399.5 102.5 L400.0 154.1 L399.3 220.7 L398.5 254.2 L397.7 271.7 L396.3 285.5 L393.7 300.1 L391.8 307.6 L389.9 313.9 L387.6 319.9 L385.1 325.7 L382.0 331.6 L378.7 337.1 L375.5 341.7 L372.4 345.6 L369.0 349.2 L365.5 352.2 L361.5 355.0 L357.2 357.5 L352.4 359.8 L347.4 361.7 L338.9 364.1 L330.6 365.7 L321.7 366.6 L310.9 366.7 L133.1 359.3 L124.3 358.3 L115.2 356.8 L103.5 354.3 L93.4 351.7 L83.7 348.6 L75.2 345.4 L68.2 342.1 L61.4 338.4 L52.9 332.5 L44.1 325.1 L36.8 317.8 L30.3 309.8 L23.1 298.9 L16.4 286.9 L11.6 276.3 L7.7 265.3 L4.5 253.7 L2.3 243.3 L0.8 233.4 L0.1 223.0 L0.0 211.5 L0.4 196.5 L3.6 152.5 L3.3 150.6 L3.4 149.5 L5.3 145.4 L8.4 128.2 L13.2 110.3 L16.3 101.3 L23.5 82.8 L25.6 78.0 L33.0 63.4 L47.3 39.3 L63.2 15.7 L70.2 6.2 L75.2 0.0Z', w: 400, h: 366.74 } },
+};
+export const kidsShapeInfo = {
+  Pebble: { cad: 'Shetland 1', size: 'about 55 × 45 cm', mm: [551.9, 451.6] },
+  Poppy: { cad: 'Shetland 2', size: 'about 55 × 44 cm', mm: [546.4, 437.1] },
+  Clover: { cad: 'Shetland 3', size: 'about 55 × 51 cm', mm: [554.9, 508.8] },
+};
+
+export const kidsSteps = ['Pick your pad!','Pick your fabric!','Pick your colour!','Make it yours!','Pick your stitching!','Pick your edge!','Matching friends','All done'];
+export const kidsSetPieces = ['bonnet','bellBoots','boots'];
+export const kidsSizeGuide = 'Shetland size, for small ponies such as Shetlands and minis, roughly under 115 cm (about 11 hh), for saddles 12 inches and under.';
+export const kidsSizeHelp = "Not sure? Ask us and we'll help you pick.";
+export const kidsPhotoPlaceholder = 'Photo to come: pad on a Shetland pony';
+export const stickerGroups = [
+  {id:'ponies', title:'Pony friends', items:['Pony','Unicorn','Horseshoe']},
+  {id:'sky', title:'Sky & magic', items:['Star','Rainbow','Sun','Moon','Cloud','Lightning','Planet','Crown']},
+  {id:'pals', title:'Little pals', items:['Cat','Puppy','Paw print','Dinosaur','Butterfly','Flower']},
+  {id:'treats', title:'Treats & fun', items:['Carrot','Ice cream','Heart','Rosette','Rocket']}
+];
+export const stickers = stickerGroups.flatMap(group => group.items);
+export function freshKidsSet() { return {bonnet:false, bellBoots:false, boots:false}; }
+export function freshKidsDesign() {
+  return {version:2, audience:'kids', shape:'Pebble', cut:'Standard', material:'Satin', base:'Petal Pink', quilt:'Diamond', binding:'Classic binding', trim:'Chestnut', items:[], set:freshKidsSet()};
+}
+export function isKidsShape(shape) { return Object.hasOwn(kidsShapes, shape); }
+export function kidsOutline(shape) { return kidsShapes[shape]?.Standard || kidsShapes.Pebble.Standard; }
+export function normaliseKids(value) {
+  if (!value || !Object.hasOwn(trims,value.trim) || !quilts.includes(value.quilt)) return null;
+  const design = freshKidsDesign();
+  if (value.set && typeof value.set === 'object') for (const key of kidsSetPieces) design.set[key] = value.set[key] === true;
+  design.material = resolveMaterial(value.material);
+  design.base = pickBase(design.material, value.base);
+  for (const key of ['trim','quilt']) design[key] = value[key];
+  if (!isKidsShape(value.shape) || value.cut !== 'Standard' || !bindings.includes(value.binding) || !Array.isArray(value.items)) return null;
+  design.shape = value.shape;
+  design.binding = value.binding;
+  const allowedMotifs = new Set([...motifs, ...stickers]);
+  for (const item of value.items) {
+    if (!item || ![item.x,item.y,item.size].every(Number.isFinite) || item.size < 12 || item.size > 135) return null;
+    const copy = {kind:item.kind,x:item.x,y:item.y,size:item.size};
+    if (item.kind === 'name' && typeof item.text === 'string' && Object.hasOwn(fonts,item.font) && Object.hasOwn(threads,item.thread)) {
+      Object.assign(copy,{text:item.text.slice(0,32),font:item.font,thread:item.thread});
+    } else if (item.kind === 'motif' && allowedMotifs.has(item.motif)) copy.motif = item.motif;
+    else return null;
+  design.items.push(copy);
+  }
+  return design;
+}
