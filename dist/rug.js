@@ -1,4 +1,4 @@
-import { escapeHTML, threads, fonts, trims, rugBodyHex } from './catalog.js';
+import { escapeHTML, threads, fonts, trims, rugBodyHex, quiltDesigns } from './catalog.js';
 import { stickerSVG } from './pad.js';
 
 function lum(hex) {
@@ -34,9 +34,8 @@ function patternDefs(uid, kind, quilt, body) {
   const lt = lum(body);
   const line = lt < .55 ? '#ffffff' : '#3a3a3a';
   if (kind==='stable') {
-    if (quilt==='Channel') return `<pattern id="q${uid}" width="18" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 H18" fill="none" stroke="${line}" stroke-opacity=".30" stroke-width="2"/></pattern>`;
-    if (quilt==='Wave') return `<pattern id="q${uid}" width="28" height="16" patternUnits="userSpaceOnUse"><path d="M0 8 Q7 0 14 8 T28 8" fill="none" stroke="${line}" stroke-opacity=".30" stroke-width="2"/></pattern>`;
-    return `<pattern id="q${uid}" width="38" height="38" patternUnits="userSpaceOnUse"><path d="M0 19 L19 0 L38 19 L19 38Z" fill="none" stroke="${line}" stroke-opacity=".30" stroke-width="2"/></pattern>`;
+    const q = quiltDesigns[quilt] || quiltDesigns.Diamond, scale = 1.3;
+    return `<pattern id="q${uid}" width="${q.w}" height="${q.h}" patternUnits="userSpaceOnUse" patternTransform="scale(${scale})"><path d="${q.path}" fill="none" stroke="${line}" stroke-opacity=".30" stroke-width="${2/scale}" stroke-linecap="round"/></pattern>`;
   }
   if (kind==='fly') return `<pattern id="q${uid}" width="7" height="7" patternUnits="userSpaceOnUse"><path d="M0 0 H7 M0 0 V7" stroke="${line}" stroke-opacity=".28" stroke-width="1"/><circle cx="3.5" cy="3.5" r="1" fill="${line}" fill-opacity=".18"/></pattern>`;
   if (kind==='fleece') return `<pattern id="q${uid}" width="9" height="9" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.6" fill="${line}" fill-opacity=".16"/><circle cx="6.5" cy="6.5" r="1.6" fill="${line}" fill-opacity=".16"/></pattern>`;

@@ -54,6 +54,10 @@
 .option input:checked + span,.item-list [aria-pressed="true"] { border-color:#536d4c; background:#e7eddf; box-shadow:inset 0 0 0 1px #536d4c; }
 .option input:focus-visible + span, .tone input:focus-visible + span,.upload:focus-within { outline:3px solid #587b38; outline-offset:2px; }
 .option svg { height:25px; width:100%; }
+.option-grid.shape-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.shape-grid .option svg { height:34px; }
+.option-grid.trim-grid { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.trim-grid .option svg { height:30px; border-radius:4px; overflow:hidden; }
 .field:last-child { margin-bottom:0; }
 .step-actions { display:flex; gap:8px; margin-top:14px; }
 .step-actions button { flex:1; }
@@ -126,6 +130,16 @@ input[type="range"] { width:100%; min-width:0; height:30px; accent-color:var(--g
   .workroom.compact { padding-top:8px; }
   .workroom.compact .studio-mast { margin-bottom:8px; min-height:44px; }
   .workroom.compact .studio-mast h1 { position:absolute; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; }
+  /* Edge-to-edge preview: the pad is sized by the screen width, and its label, enlarge button and caption
+     sit over the background around it rather than in rows of their own. */
+  #studio-view .preview-panel { display:block; margin-inline:calc(-1 * max(var(--gutter), env(safe-area-inset-left))) calc(-1 * max(var(--gutter), env(safe-area-inset-right))); border-radius:0; border-inline:0; }
+  #studio-view .preview-heading, #studio-view .preview-caption { position:absolute; inset-inline:0; z-index:1; padding-inline:max(14px, env(safe-area-inset-left)) max(14px, env(safe-area-inset-right)); text-shadow:0 0 6px var(--stage-halo,#f6f1ea), 0 0 2px var(--stage-halo,#f6f1ea); }
+  #studio-view .preview-panel.is-dark { --stage-halo:#141a28; }
+  #studio-view .preview-heading { top:0; }
+  #studio-view .preview-caption { bottom:0; padding-block:0 8px; }
+  #studio-view #live-pad { padding:22px max(6px, env(safe-area-inset-right)) 18px max(6px, env(safe-area-inset-left)); }
+  #studio-view #live-pad svg { width:85%; height:auto; max-height:min(44svh,357px); }
+  #studio-view .preview-panel.collapsed .preview-heading { position:static; }
 }
 @media (min-height:620px) and (max-width:47.99rem) {
   /* Embroidery on phones: a compact sticky preview the rider can hide; JS reserves its height via scroll-padding-top. */
@@ -134,6 +148,8 @@ input[type="range"] { width:100%; min-width:0; height:30px; accent-color:var(--g
   .embroidering .preview-heading { height:36px; }
   .embroidering .preview-caption { display:none; }
   .embroidering #live-pad svg { height:clamp(92px,13svh,120px); }
+  #studio-view .embroidering #live-pad { padding:30px 0 4px; }
+  #studio-view .embroidering #live-pad svg { height:clamp(120px,20svh,170px); }
   .embroidering .preview-toggle { display:inline-flex; min-height:36px; font-size:.82rem; margin-right:6px; }
   .embroidering #enlarge { width:40px; height:36px; }
   .embroidering .preview-panel.collapsed #live-pad { display:none; }

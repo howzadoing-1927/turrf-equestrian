@@ -36,11 +36,12 @@ const categories = [
     tile:{name:'tile-saddle-pads', alt:'Plum satin saddle pad with wave quilting, white piping and brown binding, laid flat on grass.', w:2048, h:1442, pos:'50% 50%', widths:[360,706,1059,1442],
       desktop:{name:'product-saddle-pads', w:2048, h:2048, widths:[353,706,1000], pos:'50% 50%'}},
     header:{name:'header-saddle-pads', alt:'Burgundy velvet saddle pad with honeycomb quilting and a matching burgundy crochet ear bonnet.', w:2048, h:1078, pos:'50% 40%', widths:[353,706,1178]},
-    intro:'Design your own pad in the Turrf Pad Studio: choose the shape and cut, fabric, colour, embroidery, quilting and trim, then send us an order request.',
+    intro:'Design your own pad in the Turrf Pad Studio: choose the shape, fabric, colour, embroidery, quilting and trim, then send us an order request.',
     items:[
-      {name:'Dressage pad', note:'Long, straight-cut panel for dressage saddles.', shape:'Dressage', photo:padPhoto},
-      {name:'All Purpose pad', note:'A versatile cut for general riding and hacking.', shape:'All Purpose', photo:padPhoto},
-      {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto}
+      {name:'Dressage pad', note:'Long, straight-cut panel for dressage saddles.', shape:'Dressage 1', photo:padPhoto},
+      {name:'All Purpose pad', note:'A versatile cut for general riding and hacking.', shape:'AP 1', photo:padPhoto},
+      {name:'Jump pad', note:'Forward-cut panel shaped for close-contact saddles.', shape:'Jump', photo:padPhoto},
+      {name:'Icelandic pad', note:'Deep, short-backed panel shaped for Icelandic saddles.', shape:'Icelandic', photo:padPhoto}
     ]},
   {slug:'ear-bonnets', name:'Ear bonnets', status:'soon', explainer:'Crocheted ear bonnets in your pad colours.',
     // Whole bonnet, ears to scallop: shown uncropped (contain) because a wide crop would cut an ear or the scallop.
@@ -351,7 +352,7 @@ if (mascot) mascot.innerHTML = ponySVG(230);
 const startPads = document.getElementById('kids-start-pads');
 if (startPads) {
   startPads.innerHTML = Object.entries(kidsShapeInfo).map(([name,info]) =>
-    `<a href="#kids-studio" data-kids-shape="${name}"><span>${miniCut(name,'Standard')}</span><strong>${name}</strong><small>${info.cad}<br>${info.size}</small></a>`
+    `<a href="#kids-studio" data-kids-shape="${name}"><span>${miniCut(name)}</span><strong>${name}</strong><small>${info.cad}<br>${info.size}</small></a>`
   ).join('');
   startPads.addEventListener('click', event => {
     const link = event.target.closest('[data-kids-shape]');

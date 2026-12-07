@@ -1,5 +1,5 @@
-import {shapes, trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel, palette, baseHex, pickBase} from './catalog.js';
-import {miniCut, motifSVG, padSVG, fitItem} from './pad.js';
+import {shapes, trims, threads, fonts, materials, materialNotes, quilts, edges, edgeTrims, trimColours, MATCH_PAD, bindingHex, trimLabel, edgeName, edgeHex, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel, palette, baseHex, pickBase} from './catalog.js';
+import {miniCut, motifSVG, padSVG, renderPad, fitItem, quiltSampleSVG, edgeSampleSVG, padAnchors, padView} from './pad.js';
 import {cropLogo} from './logo.js';
 import {openEnquiry} from './enquiry.js';
 import {updateCartCounts} from './library.js';
@@ -30,10 +30,11 @@ const setCards = {
 // Colour chips are read from the pad design, so the add-ons always follow the pad.
 function setChips(d, piece) {
   const chip=(label,name,tone)=>({label,name,tone});
-  if(piece==='bonnet') return [chip('Bonnet body',d.base,baseHex(d.material,d.base)), chip('Trim & ear edges',d.trim,trims[d.trim])];
-  const list=[chip('Body',d.base,baseHex(d.material,d.base)), chip('Binding',d.trim,trims[d.trim])];
+  const binding=d.trim===MATCH_PAD?'Self-coloured':d.trim;
+  if(piece==='bonnet') return [chip('Bonnet body',d.base,baseHex(d.material,d.base)), chip('Trim & ear edges',binding,bindingHex(d))];
+  const list=[chip('Body',d.base,baseHex(d.material,d.base)), chip('Binding',binding,bindingHex(d))];
   if(piece!=='rug') return list;
-  if(d.binding==='Piped binding') list.push(chip('Piping',d.trim,trims[d.trim]));
+  if(d.edge!=='None') list.push(chip('Edge trim',edgeName(d),edgeHex(d)));
   const name=d.items.find(i=>i.kind==='name');
   if(name) list.push(chip('Monogram',name.thread,threads[name.thread]));
   return list;
@@ -47,7 +48,7 @@ function setLine(d) {
     return setCards[k].short.replace(/^./,ch=>ch.toUpperCase())+' ('+chips+')';
   }).join('; ');
 }
-const zones = {Spine:[250,83],Body:[300,170],'Girth strap':[152,225]};
+const zones = ['Spine','Body','Girth strap'];
 const nudges = {Left:[-2,0],Right:[2,0],Up:[0,-2],Down:[0,2]};
 const glyphs = {Left:'←',Right:'→',Up:'↑',Down:'↓'};
 function records(key) {
@@ -61,8 +62,8 @@ function checked(yes) { return yes?'checked':''; }
 function selectList(name,label,values,current) {
   return `<label class="select-field">${label}<select name="${name}">${values.map(v=>`<option ${v===current?'selected':''}>${escapeHTML(v)}</option>`).join('')}</select></label>`;
 }
-function choiceGroup(name,label,values,current,graphic) {
-  return `<fieldset class="field"><legend>${label}</legend><div class="option-grid">${values.map(v=>`<label class="option"><input type="radio" name="${name}" value="${v}" ${checked(v===current)}><span>${graphic?graphic(v):''}${v}</span></label>`).join('')}</div></fieldset>`;
+function choiceGroup(name,label,values,current,graphic,extra='') {
+  return `<fieldset class="field"><legend>${label}</legend><div class="option-grid ${extra}">${values.map(v=>`<label class="option"><input type="radio" name="${name}" value="${v}" ${checked(v===current)}><span>${graphic?graphic(v):''}${v}</span></label>`).join('')}</div></fieldset>`;
 }
 function swatches(name,label,colours,current,opts={}) {
   const compact=!!opts.compact;
@@ -83,11 +84,6 @@ function fabricSwatch(name, className, sizes) {
   const alt=fabricAlts[slug]||`${name} fabric`;
   return `<img class="${className}" src="assets/fabric-${slug}-strip-4x1-360.webp" srcset="assets/fabric-${slug}-strip-4x1-360.webp 360w, assets/fabric-${slug}-strip-4x1-720.webp 720w" sizes="${sizes}" width="720" height="180" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">`;
 }
-function quiltSample(name) {
-  const path = {Diamond:'M-10 0 9 19 28 0 47 19 66 0M-10 19 9 0 28 19 47 0 66 19',Channel:'M0 4H56M0 11H56M0 18H56',Wave:'M0 6q7-8 14 0t14 0 14 0 14 0M0 15q7-8 14 0t14 0 14 0 14 0'}[name];
-  return `<svg viewBox="0 0 56 21" aria-hidden="true"><rect width="56" height="21" rx="4" fill="#a7b69c"/><path d="${path}" fill="none" stroke="#63795e" stroke-width="1.4"/></svg>`;
-}
-
 export function initStudio(dialog,openDialog) {
   let design=freshDesign(), step=0, selected=-1, editingReview=false, showMotifs=false;
   let drag=null;
@@ -106,11 +102,12 @@ export function initStudio(dialog,openDialog) {
   function preview(opts={}) {
     applyStage();
     const box=live.firstElementChild?.getBoundingClientRect();
-    const upp=box&&box.width>0&&box.height>0?Math.max(438/box.width,259/box.height):1;
+    const view=padView(design);
+    const upp=box&&box.width>0&&box.height>0?Math.max(view.w/box.width,view.h/box.height):1;
     const write=()=>{
-      live.innerHTML=padSVG(design,step===3?selected:-1,false,upp);
+      renderPad(live,design,step===3?selected:-1,upp);
       live.classList.toggle('placing',step===3&&selected>=0);
-      $('#preview-cut').textContent=design.shape+' · '+design.cut;
+      $('#preview-cut').textContent=design.shape;
       $('#preview-colour').textContent=design.base;
       $('#preview-colour').style.setProperty('--tone',baseHex(design.material,design.base));
     };
@@ -123,19 +120,19 @@ export function initStudio(dialog,openDialog) {
   }
   function padLine(d) {
     const art=d.items.map(i=>i.kind==='name'?`name “${i.text}” (${i.font}, ${i.thread} thread)`:i.kind==='motif'?i.motif+' motif':'custom logo (we’ll ask you to email the artwork)');
-    return `${d.base} ${d.shape} saddle pad, ${d.cut} cut · ${d.material} · ${d.quilt} quilting · ${d.binding}, ${d.trim} trim · Embroidery: ${art.length?art.join('; '):'none'}${setLine(d)}`;
+    return `${d.base} ${d.shape} saddle pad · ${d.material} · ${d.quilt} quilting · ${trimLabel(d)} · Embroidery: ${art.length?art.join('; '):'none'}${setLine(d)}`;
   }
   function enlarge() {
     const detail = step>=3 && design.items.length>0;
-    openDialog(`<h2 id="dialog-title">Your pad</h2><div class="large-preview pad-stage${palePad(design)?' is-dark':''}">${padSVG(design)}</div>${detail?`<h3>Embroidery detail</h3><div class="art-detail pad-stage${palePad(design)?' is-dark':''}">${padSVG(design,-1,true)}</div>`:''}<p>${design.shape} · ${design.cut} · ${escapeHTML(design.base)}</p>`);
+    openDialog(`<h2 id="dialog-title">Your pad</h2><div class="large-preview pad-stage${palePad(design)?' is-dark':''}">${padSVG(design)}</div>${detail?`<h3>Embroidery detail</h3><div class="art-detail pad-stage${palePad(design)?' is-dark':''}">${padSVG(design,-1,true)}</div>`:''}<p>${design.shape} · ${escapeHTML(design.base)}</p>`);
   }
   $('#enlarge').onclick=enlarge;
   function summary() {
     return [
-      ['Shape & cut',design.shape+' · '+design.cut],
+      ['Shape',design.shape],
       ['Material',design.material],['Base colour',design.base],
       ['Embroidery',design.items.length?design.items.map(item=>item.kind==='name'?itemLabel(item)+' ('+item.font+', '+item.thread+' thread)':itemLabel(item)).join(' · ')+' · one fixed side':'None'],
-      ['Quilting',design.quilt],['Trim',design.binding+' · '+design.trim],
+      ['Quilting',design.quilt],['Binding & trim',trimLabel(design)],
       ['Matching set',chosenSet(design).length?chosenSet(design).map(k=>setCards[k].short).join(' · ').replace(/^./,c=>c.toUpperCase()):'Pad only']
     ];
   }
@@ -146,10 +143,17 @@ export function initStudio(dialog,openDialog) {
     const items=design.items.map((a,i)=>`<button data-select-item="${i}" aria-pressed="${i===selected}">${escapeHTML(itemLabel(a))}</button>`).join('');
     const nameFields=item?.kind==='name'?`<label class="text-field">Name or text<input id="name-text" type="text" maxlength="32" value="${escapeHTML(item.text)}" placeholder="Enter a name"></label><div class="two-fields">${selectList('font','Font',Object.keys(fonts),item.font)}${selectList('thread','Thread colour',Object.keys(threads),item.thread)}</div>`:'';
     const editor=!item?'':`<div class="item-editor"><div class="item-heading"><strong>Edit <span id="editing-label">${escapeHTML(itemLabel(item))}</span></strong><button class="subtle" data-action="remove-item">Remove</button></div>${nameFields}<label class="size-field">Size<input type="range" min="12" max="135" name="size" value="${item.size}" aria-label="Embroidery size"></label>
-    <fieldset class="field"><legend>Placement</legend><div class="zones">${Object.keys(zones).map(z=>`<button data-zone="${z}">${z}</button>`).join('')}</div></fieldset>
+    <fieldset class="field"><legend>Placement</legend><div class="zones">${zones.map(z=>`<button data-zone="${z}">${z}</button>`).join('')}</div></fieldset>
     <div class="nudge"><span>Nudge</span>${Object.keys(nudges).map(n=>`<button data-nudge="${n}" aria-label="Nudge ${n.toLowerCase()}">${glyphs[n]}</button>`).join('')}</div></div>`;
     const example=`<a class="embroidery-example" href="#saddle-pads"><img src="assets/personalise-primary-4x5-360.webp" srcset="assets/personalise-primary-4x5-360.webp 360w, assets/personalise-primary-4x5-720.webp 720w" sizes="80px" width="1440" height="1800" alt="Close-up of a hot-pink quilted saddle pad with diamanté cord trim, showing an example of name embroidery, under a black saddle." loading="lazy" decoding="async"><p>Every pad can be finished with your name, your horse’s name, or a short word in script. <span class="example-link">See examples</span></p></a>`;
     return `${example}<p class="hint">Personalise one side, or continue with a plain pad.</p>${buttons}${library}${items?`<div class="item-list" aria-label="Embroidery items">${items}</div>`:''}${item?'<p class="hint">Tap the pad to place the selected item, or drag it into position.</p>':''}${editor}`;
+  }
+  function bindingAndTrim() {
+    const bindingColours={[MATCH_PAD]:bindingHex({...design,trim:MATCH_PAD}),...trims};
+    const edge=design.edge==='None'||edgeTrims[design.edge]?.colour?'':swatches('edgeColour','Trim colour',trimColours,design.edgeColour);
+    return `<p class="hint">The binding and edge trim run along the front, bottom and back. The top is the fold over the horse’s spine, so it has no binding.</p>`+
+      swatches('trim','Binding colour',bindingColours,design.trim)+
+      choiceGroup('edge','Edge trim',edges,design.edge,edgeSampleSVG,'trim-grid')+edge;
   }
   function completeSet() {
     const cards=setPieces.map(k=>{
@@ -163,13 +167,12 @@ export function initStudio(dialog,openDialog) {
   }
   function body() {
     switch(step) {
-      case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,s=>miniCut(s,'Classic'))+
-        choiceGroup('cut','Choose a cut',Object.keys(shapes[design.shape]),design.cut,c=>miniCut(design.shape,c));
+      case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,miniCut,'shape-grid');
       case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>`;
       case 2: return swatches('base','Pad colour',palette(design.material),design.base,{compact:true,guide:true});
       case 3: return embroidery();
-      case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSample);
-      case 5: return choiceGroup('binding','Binding style',bindings,design.binding)+swatches('trim','Trim colour',trims,design.trim);
+      case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSampleSVG);
+      case 5: return bindingAndTrim();
       case 6: return completeSet();
       case 7: return `<div class="review-list">${summary().map(([k,v],i)=>`<button data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('')}</div>${design.set?.rug?'<button type="button" class="button primary" data-action="design-rug">Design this rug</button>':''}<button class="subtle" data-action="large">View enlarged preview</button>`;
     }
@@ -226,7 +229,7 @@ export function initStudio(dialog,openDialog) {
     try {list=records(key);}catch{openDialog('<h2 id="dialog-title">Device storage</h2><p>Your designs could not be read from this browser.</p>');return;}
     const cart=key==='cart';
     openDialog(`<h2 id="dialog-title">${cart?'Your order request':'Saved designs'}</h2><p>${list.length?(cart?'Pads you’ve added on this device. Send us a request and we’ll reply to confirm sizing, price and delivery. Nothing is charged online.':'Select a design to reopen it.'):(cart?'No pads in your order request yet.':'Your saved designs will appear here.')}</p>
-    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.cut} · ${d.material} · ${d.quilt}</small><small>${d.binding} · ${d.trim}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small>${chosenSet(d).length?`<small>+ ${chosenSet(d).map(k=>setCards[k].short).join(', ')}</small>`:''}</button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}${cart&&list.length?'<button class="button primary request-continue" id="request-order">Continue to request</button>':''}`);
+    <div class="saved-list">${list.map((d,i)=>`<div class="saved-row"><button data-record="${i}"><strong>${d.base} ${d.shape} pad</strong><small>${d.material} · ${d.quilt}</small><small>${escapeHTML(trimLabel(d))}${d.items.length?' · '+escapeHTML(d.items.map(itemLabel).join(', ')):''}</small>${chosenSet(d).length?`<small>+ ${chosenSet(d).map(k=>setCards[k].short).join(', ')}</small>`:''}</button><button class="remove" data-remove="${i}">Remove</button></div>`).join('')}</div>${!list.length?'<a href="#studio" class="button primary">Build your saddle pad</a>':''}${cart&&list.length?'<button class="button primary request-continue" id="request-order">Continue to request</button>':''}`);
     dialog.querySelector('#request-order')?.addEventListener('click',()=>openEnquiry(dialog,openDialog,{
       title:'Send your order request', intro:'Check your pads and any matching pieces, add your details, and send the request. We’ll confirm designs, sizing, price and delivery before anything is made.',
       items:list.map(padLine), subject:'Turrf saddle pad order request', messageLabel:'Notes', messageHint:'Horse and saddle size, colours to match, when you need it…'
@@ -252,7 +255,8 @@ export function initStudio(dialog,openDialog) {
   };
   function addItem(props) {
     const i=design.items.length;
-    const item={...props,x:281+(i%3)*8,y:167+(i%4)*14,size:props.kind==='name'?48:57};
+    const [x,y]=padAnchors(design).Body;
+    const item={...props,x:x+(i%3)*8,y:y+(i%4)*14-6,size:props.kind==='name'?48:57};
     fitItem(design,item,item.x,item.y);
     design.items.push(item);selected=i;showMotifs=false;render();
     if(props.kind==='name')$('#name-text').focus();
@@ -266,7 +270,7 @@ export function initStudio(dialog,openDialog) {
     if(data.motif){addItem({kind:'motif',motif:data.motif});return;}
     if(data.selectItem!==undefined){selected=Number(data.selectItem);render();return;}
     if(item && (data.nudge||data.zone)) {
-      const [x,y]=data.zone?zones[data.zone]:[item.x+nudges[data.nudge][0],item.y+nudges[data.nudge][1]];
+      const [x,y]=data.zone?padAnchors(design)[data.zone]:[item.x+nudges[data.nudge][0],item.y+nudges[data.nudge][1]];
       fitItem(design,item,x,y);preview();return;
     }
     switch(data.action){
@@ -294,7 +298,7 @@ export function initStudio(dialog,openDialog) {
       if(input.value==='rug') render();
       return;
     }
-    if(['shape','cut','material','base','quilt','binding','trim'].includes(key)){
+    if(['shape','material','base','quilt','trim','edge','edgeColour'].includes(key)){
       let notice='';
       let adjusted=false;
       if(key==='material'){
@@ -305,7 +309,7 @@ export function initStudio(dialog,openDialog) {
       }else{
         design[key]=input.value;
       }
-      if(key==='cut'||key==='shape'){
+      if(key==='shape'){
         for(const item of design.items){const {x,y}=item;fitItem(design,item,x,y);adjusted ||= x!==item.x||y!==item.y;}
         if(adjusted) notice='Embroidery placement adjusted to fit the new outline.';
       }
@@ -347,5 +351,6 @@ export function initStudio(dialog,openDialog) {
   live.addEventListener('lostpointercapture',()=>{drag=null;});
   updateCartCount();
   document.fonts?.ready.then(preview);
-  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(target){if(target==='set'){step=setStep;editingReview=false;message('');}render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';},openDesign(value){const next=normalise(value);if(!next)return false;design=next;step=last;editingReview=false;selected=-1;message('');location.hash='studio';render();updateCartCount();return true;}};
+  window.addEventListener('turrf:pad-texture',()=>preview());
+  return {preset(shape){if(!shapes[shape])return;design.shape=shape;for(const item of design.items)fitItem(design,item,item.x,item.y);step=0;editingReview=false;message('');},show(target){if(target==='set'){step=setStep;editingReview=false;message('');}render();updateCartCount();},hide(){document.documentElement.style.scrollPaddingTop='';},openDesign(value){const next=normalise(value);if(!next)return false;design=next;for(const item of design.items)fitItem(design,item,item.x,item.y);step=last;editingReview=false;selected=-1;message('');location.hash='studio';render();updateCartCount();return true;}};
 }

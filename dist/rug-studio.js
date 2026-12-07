@@ -1,11 +1,11 @@
 import {
   trims, threads, fonts, quilts, motifs, materials, materialNotes, placeholders, stickers, stickerGroups,
-  escapeHTML, baseHex, normalise, normaliseKids, nearestColour,
+  escapeHTML, baseHex, normalise, normaliseKids, nearestColour, trimLabel,
   rugTypes, rugTypeOrder, rugSizes, kidsRugSizes, rugBodyColours, rugBodyHex, rugZones, rugBindings,
   rugSteps, kidsRugSteps, rugNecks, kidsRugNecks, rugSizeByInches, formatRugSize, defaultRugFabric,
   freshRug, freshKidsRug, normaliseRug, rugLine, rugNameLimit
 } from './catalog.js';
-import { motifSVG, stickerSVG, padSVG } from './pad.js';
+import { motifSVG, stickerSVG, padSVG, quiltSampleSVG } from './pad.js';
 import { rugSVG, rugThumbSVG, measureDiagram, hexLuminance } from './rug.js';
 import { cropLogo } from './logo.js';
 import { openEnquiry } from './enquiry.js';
@@ -31,10 +31,6 @@ function fabricSwatch(name, className, sizes) {
   const slug=fabricSlug(name);
   const alt=fabricAlts[slug]||`${name} fabric`;
   return `<img class="${className}" src="assets/fabric-${slug}-strip-4x1-360.webp" srcset="assets/fabric-${slug}-strip-4x1-360.webp 360w, assets/fabric-${slug}-strip-4x1-720.webp 720w" sizes="${sizes}" width="720" height="180" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">`;
-}
-function quiltSample(name) {
-  const path = {Diamond:'M-10 0 9 19 28 0 47 19 66 0M-10 19 9 0 28 19 47 0 66 19',Channel:'M0 4H56M0 11H56M0 18H56',Wave:'M0 6q7-8 14 0t14 0 14 0 14 0M0 15q7-8 14 0t14 0 14 0 14 0'}[name];
-  return `<svg viewBox="0 0 56 21" aria-hidden="true"><rect width="56" height="21" rx="4" fill="#a7b69c"/><path d="${path}" fill="none" stroke="#63795e" stroke-width="1.4"/></svg>`;
 }
 function checked(yes) { return yes?'checked':''; }
 function same(a,b) { return JSON.stringify(a)===JSON.stringify(b); }
@@ -110,7 +106,10 @@ function suggestSize(input, sizes) {
   return best;
 }
 function padSummary(pad) {
-  return `${pad.base} ${pad.shape} pad · ${pad.material} · ${pad.trim} trim`;
+  return `${pad.base} ${pad.shape} pad · ${pad.material} · ${trimLabel(pad)}`;
+}
+function padPiped(pad) {
+  return pad.binding==='Piped binding' || pad.binding==='Piped' || (!!pad.edge && pad.edge!=='None');
 }
 function nearestBody(pad) {
   const hex = baseHex(pad.material, pad.base);
@@ -208,10 +207,8 @@ export function initRugStudio(dialog, openDialog, {kids=false}={}) {
     const taken = Object.keys(matchTicks).filter(k=>matchTicks[k]);
     const next = structuredClone(design);
     const notes = [];
-    if (taken.includes('trim')) next.trim = pad.trim;
-    if (taken.includes('binding')) {
-      next.binding = pad.binding==='Piped binding'||pad.binding==='Piped' ? 'Piped' : 'Classic';
-    }
+    if (taken.includes('trim') && trims[pad.trim]) next.trim = pad.trim;
+    if (taken.includes('binding')) next.binding = padPiped(pad) ? 'Piped' : 'Classic';
     if (taken.includes('body')) {
       const near = nearestBody(pad);
       next.body = near.name;
@@ -339,13 +336,14 @@ export function initRugStudio(dialog, openDialog, {kids=false}={}) {
     matchPad = pad;
     const near = nearestBody(pad);
     const ticks = [
-      ['trim', `Trim · ${pad.trim}`],
-      ['binding', `Binding · ${pad.binding==='Piped binding'||pad.binding==='Piped'?'Piped':'Classic'}`],
+      // A self-coloured pad binding has no rug trim colour to copy.
+      ...(trims[pad.trim] ? [['trim', `Trim · ${pad.trim}`]] : []),
+      ['binding', `Binding · ${padPiped(pad)?'Piped':'Classic'}`],
       ['body', `Body colour · closest to ${near.name}`],
       ['items', 'Name, motif and logo'],
       ['quilt', typeInfo().quilt ? `Quilt · ${pad.quilt}` : 'Quilt (stable only)']
     ];
-    const list = showPadList ? `<div class="saved-list rug-pad-list">${pads.map((p,i)=>`<button type="button" data-pick-pad="${i}" class="${same(p,pad)?'is-on':''}"><strong>${escapeHTML(p.base)} ${escapeHTML(p.shape)}</strong><small>${escapeHTML(p.material)} · ${escapeHTML(p.trim)} trim</small></button>`).join('')}</div>` : '';
+    const list = showPadList ? `<div class="saved-list rug-pad-list">${pads.map((p,i)=>`<button type="button" data-pick-pad="${i}" class="${same(p,pad)?'is-on':''}"><strong>${escapeHTML(p.base)} ${escapeHTML(p.shape)}</strong><small>${escapeHTML(p.material)} · ${escapeHTML(kids?`${p.trim} trim`:trimLabel(p))}</small></button>`).join('')}</div>` : '';
     return `<div class="rug-match">
       <h3>Match my saddle pad <span class="badge">From your pad</span></h3>
       <div class="rug-match-pad">${padSVG(pad,-1,false,2)}<div><strong>${escapeHTML(pad.base)} ${escapeHTML(pad.shape)}</strong><small>${escapeHTML(padSummary(pad))}</small></div></div>
@@ -369,7 +367,7 @@ export function initRugStudio(dialog, openDialog, {kids=false}={}) {
   }
   function trimStep() {
     const quilt = typeInfo().quilt
-      ? `<fieldset class="field"><legend>Quilting</legend><div class="option-grid">${quilts.map(q=>`<label class="option"><input type="radio" name="quilt" value="${q}" ${checked(design.quilt===q)}><span>${quiltSample(q)}${q}</span></label>`).join('')}</div></fieldset>`
+      ? `<fieldset class="field"><legend>Quilting</legend><div class="option-grid">${quilts.map(q=>`<label class="option"><input type="radio" name="quilt" value="${q}" ${checked(design.quilt===q)}><span>${quiltSampleSVG(q)}${q}</span></label>`).join('')}</div></fieldset>`
       : `<p class="hint">Quilting is offered on stable rugs only.</p>`;
     const swatches = Object.entries(trims).map(([name,hex])=>`<label class="tone"><input type="radio" name="trim" value="${escapeHTML(name)}" ${checked(design.trim===name)} aria-label="${escapeHTML(name)}"><span class="disc" style="--tone:${hex}"></span><span>${escapeHTML(name)}</span></label>`).join('');
     return `<fieldset class="field"><legend>Binding style</legend>

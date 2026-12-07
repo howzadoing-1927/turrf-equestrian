@@ -1,4 +1,4 @@
-import { escapeHTML, normalise, normaliseKids, normaliseRug, rugLine, rugTypes, formatRugSize, rugSizeByInches, kidsRugSizes, rugSizes } from './catalog.js';
+import { escapeHTML, normalise, normaliseKids, normaliseRug, rugLine, rugTypes, formatRugSize, rugSizeByInches, kidsRugSizes, rugSizes, trimLabel } from './catalog.js';
 import { openEnquiry } from './enquiry.js';
 
 const KEYS = {
@@ -23,7 +23,7 @@ function same(a,b) { return JSON.stringify(a)===JSON.stringify(b); }
 function padLine(d) {
   const art = (d.items||[]).map(i => i.kind==='name' ? `name “${i.text}” (${i.font}, ${i.thread} thread)` : i.kind==='motif' ? (i.motif||i.sticker)+' motif' : 'custom logo (we’ll ask you to email the artwork)');
   const friends = d.set ? Object.entries(d.set).filter(([,v])=>v).map(([k])=>k==='bellBoots'?'bell boots':k==='bonnet'?'ear bonnet':k).join(', ') : '';
-  return `${d.base} ${d.shape} ${d.audience==='kids'?'kids ':''}saddle pad, ${d.cut||'Standard'} cut · ${d.material} · ${d.quilt} quilting · ${d.binding}, ${d.trim} trim · Embroidery: ${art.length?art.join('; '):'none'}${friends?' · Matching set: '+friends:''}`;
+  return `${d.base} ${d.shape} ${d.audience==='kids'?'kids ':''}saddle pad · ${d.material} · ${d.quilt} quilting · ${d.audience==='kids'?`${d.binding}, ${d.trim} trim`:trimLabel(d)} · Embroidery: ${art.length?art.join('; '):'none'}${friends?' · Matching set: '+friends:''}`;
 }
 
 export function cartCount() {
@@ -74,7 +74,7 @@ function metaFor(row) {
     return `${row.kind==='kids-rug'?'Kids rug':'Rug'} · ${size.feet} (${size.cm} cm) · ${d.binding} binding · ${d.trim} trim`;
   }
   if (row.kind==='kids') return `Kids pad · ${d.material} · ${d.quilt}`;
-  return `${d.cut} · ${d.material} · ${d.quilt}`;
+  return `${d.material} · ${d.quilt}`;
 }
 
 export function bindLibrary(dialog, openDialog, controllers={}) {

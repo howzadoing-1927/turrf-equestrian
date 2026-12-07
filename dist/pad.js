@@ -1,20 +1,51 @@
-import {shapes, trims, threads, fonts, escapeHTML, itemLabel, baseHex, resolveMaterial, kidsShapes, kidsOutline, isKidsShape, stickers} from './catalog.js';
+import {shapes, threads, fonts, escapeHTML, itemLabel, baseHex, resolveMaterial, kidsShapes, kidsOutline, isKidsShape, stickers, quiltDesigns, materialLook, edgeTrims, trimColours, bindingHex, trimLabel, edgeHex} from './catalog.js';
 
 const measure = document.createElement('canvas').getContext('2d');
-const fabricPatterns = {
-  Satin: '<path d="m-2 5 7-7m-4 10 8-8" stroke="white" stroke-width=".6" opacity=".28"/>',
-  Velvet: '<path d="m1 1 1 2m1-3 1 2m-2 2 1 1" stroke="white" stroke-width=".8" opacity=".25"/>',
-  'Sport Mesh': '<ellipse cx="2.5" cy="2.5" rx="1.25" ry="1.65" fill="#18221a" opacity=".36"/>',
-  'Polyester Drill': '<path d="m-1 5 6-6m-2 8 5-5" stroke="#19251c" stroke-width="1" opacity=".22"/>',
-  'Soft Shimmer': '<path d="m1 0 .4 1 1 .4-1 .4L1 3l-.4-1.1L0 1.4l.6-.4Z" fill="white" opacity=".55"/><circle cx="4" cy="4" r=".55" fill="#17231a" opacity=".35"/>',
-  'Light Sparkle': '<path d="m1 0 .45 1 1 .45-1 .4L1 3l-.42-1.1L0 1.45l.58-.45Z" fill="white" opacity=".74"/><circle cx="4" cy="4" r=".64" fill="#17231a" opacity=".5"/>'
-};
-export function miniCut(shape,cut) {
+
+// Bounding box, centroid and top/bottom edge per unit column of an outline, read from a 1-unit raster.
+const spans = new Map();
+function outlineSpan(outline) {
+  if(spans.has(outline)) return spans.get(outline);
+  const S=480, canvas=document.createElement('canvas'); canvas.width=canvas.height=S;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}); ctx.fill(new Path2D(outline));
+  const a=ctx.getImageData(0,0,S,S).data, top=new Array(S).fill(null), bottom=new Array(S).fill(null);
+  let x0=S,x1=0,y0=S,y1=0,n=0,sx=0,sy=0;
+  for(let x=0;x<S;x++) for(let y=0;y<S;y++) if(a[(y*S+x)*4+3]>127) {
+    top[x]??=y; bottom[x]=y+1; n++; sx+=x+.5; sy+=y+.5;
+    x0=Math.min(x0,x); x1=Math.max(x1,x+1); y0=Math.min(y0,y); y1=Math.max(y1,y+1);
+  }
+  const edge=list=>x=>list[Math.max(x0,Math.min(x1-1,Math.round(x)))];
+  const span={x:x0,y:y0,w:x1-x0,h:y1-y0,cx:sx/n,cy:sy/n,top:edge(top),bottom:edge(bottom)};
+  spans.set(outline,span);
+  return span;
+}
+const outlineOf = d => isKidsShape(d.shape)?kidsOutline(d.shape).d:shapes[d.shape].d;
+// Default embroidery spots for an adult pad, placed from its outline so every shape gets sensible ones.
+export function padAnchors(d) {
+  const b=outlineSpan(outlineOf(d)), g=padGeometry(d), sx=b.x+b.w*.55;
+  return {Spine:[Math.round(sx),Math.round(b.top(sx)+b.h*.1)], Body:[Math.round(b.cx+b.w*.08),Math.round(b.cy)],
+    'Girth strap':[g.strap.x+g.strap.w/2,g.strap.y-2]};
+}
+
+export function quiltSampleSVG(name) {
+  const q = quiltDesigns[name] || quiltDesigns.Diamond, id = 'quilt-sample-' + String(name).replace(/\W+/g,'-');
+  return `<svg viewBox="0 0 56 21" aria-hidden="true"><defs><pattern id="${id}" width="${q.w}" height="${q.h}" patternUnits="userSpaceOnUse" patternTransform="scale(.6)"><path d="${q.path}" fill="none" stroke="#63795e" stroke-width="2.3" stroke-linecap="round"/></pattern></defs><rect width="56" height="21" rx="4" fill="#a7b69c"/><rect width="56" height="21" rx="4" fill="url(#${id})"/></svg>`;
+}
+// A strip of pad with its binding along the bottom, showing an edge trim at the same scale as on the pad.
+export function edgeSampleSVG(name) {
+  const k=1.25, lines=(edgeTrims[name]?.lines||[]).map(l=>{
+    const y=(17-(l.inset-4)*k).toFixed(1), pts=[[3,+y],[53,+y]];
+    return {...l, look:l.look||'cord', width:l.width*k, gap:(l.gap||0)*k, pts, d:`M3 ${y}H53`};
+  });
+  return `<svg viewBox="0 0 56 24" aria-hidden="true"><rect width="56" height="24" rx="4" fill="#a7b69c"/><path d="M0 17H56V20Q56 24 52 24H4Q0 24 0 20Z" fill="#795a46"/>${trimSVG(lines,edgeTrims[name]?.colour||trimColours.Cream).replace('<g data-tone="edge"','<g')}</svg>`;
+}
+export function miniCut(shape) {
   if (isKidsShape(shape)) {
     const o = kidsOutline(shape);
     return `<svg viewBox="-10 -10 ${o.w+20} ${o.h+20}" aria-hidden="true"><path d="${o.d}" fill="#d994a2" stroke="#334e39" stroke-width="8" stroke-linejoin="round"/></svg>`;
   }
-  return `<svg viewBox="18 26 410 242" aria-hidden="true"><path d="${shapes[shape][cut]}" fill="#acb9a1" stroke="#556c50" stroke-width="7"/></svg>`;
+  const b = outlineSpan(shapes[shape].d);
+  return `<svg viewBox="${b.x-8} ${b.y-8} ${b.w+16} ${b.h+16}" aria-hidden="true"><path d="${shapes[shape].d}" fill="#acb9a1" stroke="#556c50" stroke-width="7"/></svg>`;
 }
 export function stickerSVG(name) {
   const s = {
@@ -66,13 +97,13 @@ export function itemBox(item) {
 }
 // Positions are in one common side-view coordinate system for editing, saving, and review.
 export function fitItem(design,item,x,y) {
-  const path = new Path2D(isKidsShape(design.shape)?kidsOutline(design.shape).d:shapes[design.shape][design.cut]);
+  const outline = outlineOf(design), path = new Path2D(outline);
   const {w,h} = itemBox(item);
   const inside = (cx,cy) => [-1,0,1].every(dx=>[-1,0,1].every(dy=>
     measure.isPointInPath(path,cx+dx*(w/2+5),cy+dy*(h/2+5))));
   if(!inside(x,y)) {
-    const kid=isKidsShape(design.shape)?kidsOutline(design.shape):null;
-    const startX=inside(item.x,item.y)?item.x:(kid?kid.w*0.55:225), startY=inside(item.x,item.y)?item.y:(kid?kid.h*0.5:154);
+    const b=outlineSpan(outline);
+    const startX=inside(item.x,item.y)?item.x:b.cx, startY=inside(item.x,item.y)?item.y:b.cy;
     let low=0, high=1;
     for(let i=0;i<12;i++) {
       const t=(low+high)/2;
@@ -94,7 +125,7 @@ function marker(item,w,h,upp) {
   return `<g class="marker" pointer-events="none"><rect x="${-bw/2}" y="${-bh/2}" width="${bw}" height="${bh}" rx="${3*upp}" fill="#ffffff22" stroke="#17271bb3" stroke-width="4" vector-effect="non-scaling-stroke"/><rect x="${-bw/2}" y="${-bh/2}" width="${bw}" height="${bh}" rx="${3*upp}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 3" vector-effect="non-scaling-stroke"/>
   <rect x="${-pw/2}" y="${py}" width="${pw}" height="${ph}" rx="${ph/2}" fill="#263c2d" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/><text x="0" y="${py+ph/2}" text-anchor="middle" dominant-baseline="central" font-family="Mulish, Arial, sans-serif" font-weight="700" font-size="${12*upp}" fill="#fff">${escapeHTML(label)}</text></g>`;
 }
-function art(item,i,selected,upp) {
+function art(item,i,selected,upp,id) {
   const {w,h}=itemBox(item);
   let graphic;
   if(item.kind==='name') {
@@ -103,42 +134,415 @@ function art(item,i,selected,upp) {
     graphic=item.kind==='logo' ? `<image href="${item.src}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"/>` :
       `<svg x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" viewBox="0 0 60 40">${motifSVG(item.motif)}</svg>`;
   }
-  return `<g data-item="${i}" transform="translate(${item.x} ${item.y})"><title>${escapeHTML(itemLabel(item))}</title>${graphic}<rect x="${-w/2-3}" y="${-h/2-3}" width="${w+6}" height="${h+6}" fill="transparent"/>${selected?marker(item,w,h,upp):''}</g>`;
+  return `<g data-item="${i}" transform="translate(${item.x} ${item.y})"><title>${escapeHTML(itemLabel(item))}</title><g filter="url(#${id}-thread)">${graphic}</g><rect x="${-w/2-3}" y="${-h/2-3}" width="${w+6}" height="${h+6}" fill="transparent"/>${selected?marker(item,w,h,upp):''}</g>`;
+}
+// A grown-up pad is drawn as one half folded over the spine: the top edge (point 0 to point topEnd) is
+// the fold, and the binding and edge trim run only from the back-top corner round to the front-top corner.
+const BIND_W=20, SEAM_INSET=6, QUILT_SCALE=1.6;
+const frames=new Map();
+function edgeFrame(shape) {
+  if(frames.has(shape)) return frames.get(shape);
+  const {d,topEnd}=shapes[shape], nums=d.match(/-?\d+(\.\d+)?/g).map(Number), pts=[];
+  for(let i=0;i<nums.length;i+=2) pts.push([nums[i],nums[i+1]]);
+  const n=pts.length, path=new Path2D(d), seg=[];
+  for(let i=0;i<n;i++) { const [ax,ay]=pts[i], [bx,by]=pts[(i+1)%n], l=Math.hypot(bx-ax,by-ay)||1; seg.push([(by-ay)/l,(ax-bx)/l]); }
+  const [mx,my]=pts[0].map((v,k)=>(v+pts[1][k])/2), sign=measure.isPointInPath(path,mx+seg[0][0],my+seg[0][1])?1:-1;
+  // Points along the given outline indices, moved inward by inset (miter-corrected at each vertex).
+  const offset=(order,inset)=>order.map(i=>{
+    const a=seg[(i-1+n)%n], b=seg[i], nx=a[0]+b[0], ny=a[1]+b[1], l=Math.hypot(nx,ny)||1;
+    const len=inset/Math.max(.5,(nx*b[0]+ny*b[1])/l);
+    return [pts[i][0]+sign*nx/l*len, pts[i][1]+sign*ny/l*len];
+  });
+  const sides=[...Array(n-topEnd).keys()].map(i=>i+topEnd).concat(0), top=[...Array(topEnd+1).keys()];
+  // Everything below the fold line, which carries straight on past both top corners.
+  const fold=extend(top.map(i=>pts[i]),200), far=fold.at(-1), near=fold[0];
+  const below=polyline(fold)+`L${far[0]} 900L${near[0]} 900Z`;
+  const frame={sides,top,offset,below,bind:polyline(extend(offset(sides,0),BIND_W)),seam:polyline(offset(top,SEAM_INSET))};
+  frames.set(shape,frame);
+  return frame;
+}
+const polyline=pts=>'M'+pts.map(([x,y])=>x.toFixed(1)+' '+y.toFixed(1)).join('L');
+// Carries both ends of an open line straight on by reach, so it can be cut cleanly where it meets the fold.
+// The direction is taken over a few points, so a tiny last segment does not swing it.
+function extend(pts,reach) {
+  const out=pts.slice(), k=Math.min(3,out.length-1);
+  for(const [end,prev] of [[0,k],[out.length-1,out.length-1-k]]) {
+    const [ex,ey]=out[end], [px,py]=out[prev], l=Math.hypot(ex-px,ey-py)||1;
+    out[end]=[ex+(ex-px)/l*reach, ey+(ey-py)/l*reach];
+  }
+  return out;
+}
+// Edge-trim lines sit just inside the binding and run up into the fold, where the outline clips them.
+// A line's inset is measured from the binding's inner edge plus the 4 units the styles were drawn against.
+const trimCache=new Map();
+function trimLines(shape,edge) {
+  const key=shape+'|'+edge;
+  if(trimCache.has(key)) return trimCache.get(key);
+  const f=edgeFrame(shape);
+  const lines=(edgeTrims[edge]?.lines||[]).map(line=>{
+    const inset=line.inset-4+BIND_W/2, pts=extend(f.offset(f.sides,inset),inset+line.width);
+    return {...line, look:line.look||'cord', pts, d:polyline(pts)};
+  });
+  trimCache.set(key,lines);
+  return lines;
+}
+// Evenly spaced points along an open polyline, for rows of stones.
+function beadPoints(pts,gap) {
+  const out=[]; let carry=gap/2;
+  for(let i=1;i<pts.length;i++) {
+    const [ax,ay]=pts[i-1], [bx,by]=pts[i], l=Math.hypot(bx-ax,by-ay);
+    for(;carry<=l;carry+=gap) out.push([ax+(bx-ax)*carry/l, ay+(by-ay)*carry/l]);
+    carry-=l;
+  }
+  return out;
+}
+function trimSVG(lines,colour) {
+  if(!lines.length) return '';
+  let cords='', stones='';
+  for(const l of lines) {
+    if(l.look==='beads') { stones+=beadPoints(l.pts,l.gap).map(([x,y])=>`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${l.width/2}"/>`).join(''); continue; }
+    cords+=`<path d="${l.d}" stroke-width="${l.width}"/>`;
+    if(l.look==='twist') cords+=`<path d="${l.d}" stroke="#000" stroke-opacity=".3" stroke-width="${l.width}" stroke-dasharray="${(l.width*.32).toFixed(2)} ${(l.width*.5).toFixed(2)}" stroke-linecap="butt"/>`;
+  }
+  return `<g data-tone="edge" color="${colour}">${cords?`<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round">${cords}</g>`:''}${stones?`<g fill="currentColor">${stones}</g>`:''}</g>`;
+}
+// Pad, binding, piping and straps as outline-unit geometry. The light map and the SVG both draw from this.
+function padGeometry(d) {
+  const kid=isKidsShape(d.shape)?kidsOutline(d.shape):null, piped=!!kid&&d.binding==='Piped binding';
+  const outline=outlineOf(d);
+  const geometry={kid, outline, bind:outline, below:null, seam:null, piped, bindW:8, cordW:piped?1.7:0, loop:null, strap:null, trims:[],
+    view:kid?{x:-10,y:-8,w:kid.w+20,h:kid.h+26}:null};
+  if(kid) return geometry;
+  const f=edgeFrame(d.shape);
+  Object.assign(geometry,{bind:f.bind, below:f.below, seam:f.seam, bindW:BIND_W, trims:trimLines(d.shape,edgeTrims[d.edge]?d.edge:'None')});
+  // Strap keeper near the front of the top edge; girth strap a third of the way back, just above the bottom edge.
+  const b=outlineSpan(geometry.outline), lx=Math.round(b.x+b.w*.27), sx=Math.round(b.x+b.w*.3);
+  geometry.loop=`M${lx} ${b.top(lx)+3}q7 17 24 17h17v-6h-15q-11 0-17-10Z`;
+  geometry.strap={x:sx-37,y:b.bottom(sx)-26,w:74,h:10};
+  geometry.view={x:b.x-14,y:b.y-10,w:b.w+28,h:b.h+30};
+  return geometry;
+}
+export const padView = d => padGeometry(d).view;
+function zoomView(d) {
+  const rects=d.items.map(item=>({...item,...itemBox(item)}));
+  const left=Math.min(...rects.map(r=>r.x-r.w/2))-22,top=Math.min(...rects.map(r=>r.y-r.h/2))-18;
+  const right=Math.max(...rects.map(r=>r.x+r.w/2))+22,bottom=Math.max(...rects.map(r=>r.y+r.h/2))+18;
+  return {x:left,y:top,w:right-left,h:bottom-top};
+}
+
+// ---- Light map ----
+// Shading and highlights depend only on shape, quilting, material and binding, never on colour,
+// so they are baked once into a black/white alpha overlay and laid over plain colour fills.
+// Lighting is computed here rather than with SVG lighting filters so it looks the same at every
+// device pixel ratio and in every browser.
+const LIGHT_SCALE=2, MAX_LIGHT_PIXELS=1.5e6, lightCache=new Map(), textures=new Map();
+const L=(()=>{const v=[-.3,-.45,.84],n=Math.hypot(...v);return v.map(x=>x/n);})();
+const HV=(()=>{const v=[L[0],L[1],L[2]+1],n=Math.hypot(...v);return v.map(x=>x/n);})();
+const BINDING_LOOK={shade:1.1, lift:.75, gloss:14, shine:.32}, STONE_LOOK={shade:1.2, lift:.8, gloss:60, shine:1.4};
+
+function textureImage(url) {
+  let img=textures.get(url);
+  if(!img) {
+    img=new Image();
+    img.onload=()=>{for(const key of [...lightCache.keys()]) if(key.includes(url)) lightCache.delete(key); window.dispatchEvent(new Event('turrf:pad-texture'));};
+    img.src=url; textures.set(url,img);
+  }
+  return img.complete&&img.naturalWidth?img:null;
+}
+function boxSizes(sigma) {
+  let wl=Math.floor(Math.sqrt(4*sigma*sigma+1)); if(wl%2===0) wl--;
+  const m=Math.round((12*sigma*sigma-3*wl*wl-12*wl-9)/(-4*wl-4));
+  return [0,1,2].map(i=>i<m?wl:wl+2);
+}
+// One running-sum box pass along `count` lines of `len` samples (stride `step`, lines `lineStep` apart).
+function boxPass(src,dst,count,len,step,lineStep,r) {
+  const inv=1/(2*r+1), last=(len-1)*step;
+  for(let l=0;l<count;l++) {
+    const o=l*lineStep, first=src[o], end=src[o+last];
+    let acc=first*(r+1);
+    for(let k=1;k<=r;k++) acc+=src[o+Math.min(k,len-1)*step];
+    let x=0;
+    for(;x<len&&x<=r;x++) { dst[o+x*step]=acc*inv; acc+=(x+r+1<len?src[o+(x+r+1)*step]:end)-first; }
+    for(;x<len-r-1;x++) { dst[o+x*step]=acc*inv; acc+=src[o+(x+r+1)*step]-src[o+(x-r)*step]; }
+    for(;x<len;x++) { dst[o+x*step]=acc*inv; acc+=end-src[o+Math.max(0,x-r)*step]; }
+  }
+}
+function blur(src,W,H,sigma) {
+  if(sigma<.4) return src.slice();
+  const a=src.slice(), b=new Float32Array(a.length);
+  for(const size of boxSizes(sigma)) {
+    const r=(size-1)/2;
+    boxPass(a,b,H,W,1,W,r);
+    boxPass(b,a,W,H,W,1,r);
+  }
+  return a;
+}
+// Smooth value noise in outline units (-1..1), so fabric grain keeps its size at any zoom.
+function hash(x,y) { let h=Math.imul(x,374761393)+Math.imul(y,668265263)|0; h=Math.imul(h^h>>>13,1274126177); return ((h^h>>>16)>>>0)/2147483648-1; }
+function noise(x,y) {
+  const xi=Math.floor(x), yi=Math.floor(y), fx=x-xi, fy=y-yi, sx=fx*fx*(3-2*fx), sy=fy*fy*(3-2*fy);
+  const a=hash(xi,yi), b=hash(xi+1,yi), c=hash(xi,yi+1), d=hash(xi+1,yi+1);
+  return a+(b-a)*sx+(c-a)*sy+(a-b-c+d)*sx*sy;
+}
+function random(seed) { return ()=>{seed|=0;seed=seed+0x6D2B79F5|0;let t=Math.imul(seed^seed>>>15,1|seed);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296;}; }
+
+function fabricLook(d) {
+  const look=materialLook[resolveMaterial(d.material)]||materialLook.Satin, own=look.byColour?.[d.base];
+  return own?{...look,...own,tone:d.base}:look;
+}
+function lightKey(d,view,scale,look) {
+  const tex=look.texture?`${look.texture}:${textureImage(look.texture)?1:0}`:'';
+  return [d.shape,d.quilt,resolveMaterial(d.material),d.edge??d.binding,view.x,view.y,view.w,view.h,scale.toFixed(3),tex,look.tone||''].join('|');
+}
+// The light map is built in three cached stages so a tap only redoes what it changed:
+// shape (outline, binding, straps), then quilting (stitch relief), then material (grain and lighting).
+// Only the latest shape and quilting stages are kept, since each holds several full-size buffers.
+const stageCache={shape:null, quilt:null};
+function stage(name,key,build) {
+  if(stageCache[name]?.key!==key) stageCache[name]={key,value:build()};
+  return stageCache[name].value;
+}
+function maskPainter(W,H,view,scale) {
+  const canvas=document.createElement('canvas'); canvas.width=W; canvas.height=H;
+  const ctx=canvas.getContext('2d',{willReadFrequently:true}), N=W*H;
+  const units=()=>ctx.setTransform(scale,0,0,scale,-view.x*scale,-view.y*scale);
+  const mask=draw=>{
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H); ctx.save(); units();
+    ctx.fillStyle=ctx.strokeStyle='#fff'; ctx.lineJoin='round'; ctx.lineCap='round'; draw(ctx,units); ctx.restore();
+    const px=ctx.getImageData(0,0,W,H).data, out=new Float32Array(N);
+    for(let i=0;i<N;i++) out[i]=px[i*4+3]/255;
+    return out;
+  };
+  return {canvas,ctx,units,mask};
+}
+function shapeStage(g,view,scale,W,H,paint) {
+  const N=W*H, outline=new Path2D(g.outline), {mask}=paint;
+  const inside=mask(c=>c.fill(outline));
+  const bindPath=new Path2D(g.bind), cut=c=>{ if(g.below) c.clip(new Path2D(g.below)); };
+  const bind=mask(c=>{cut(c); c.lineWidth=g.bindW; c.stroke(bindPath);});
+  const bindStitch=g.piped?null:mask(c=>{cut(c); c.lineWidth=.5; c.setLineDash([2,2.4]); c.stroke(bindPath);});
+  // Edge trim sits on the fabric: cords as rounded tubes, stones as small domes that catch a bright highlight.
+  const cords=g.trims.some(l=>l.look!=='beads')?mask(c=>{c.clip(outline); for(const l of g.trims) if(l.look!=='beads') { c.lineWidth=l.width; c.stroke(new Path2D(l.d)); }}):null;
+  const stones=g.trims.some(l=>l.look==='beads')?mask(c=>{c.clip(outline); for(const l of g.trims) if(l.look==='beads') for(const [x,y] of beadPoints(l.pts,l.gap)) { c.beginPath(); c.arc(x,y,l.width/2,0,7); c.fill(); }}):null;
+  // The fold along the top is held by a line of stitching just below it, pressed in as a shallow groove.
+  const seamLine=g.seam?mask(c=>{c.lineWidth=.9; c.stroke(new Path2D(g.seam));}):null;
+  const seam=seamLine&&blur(seamLine,W,H,.7*scale);
+  const trimW=g.trims.reduce((m,l)=>Math.max(m,l.width),0);
+  const raise=cords||stones?blur(cords&&stones?cords.map((v,i)=>Math.max(v,stones[i])):cords||stones,W,H,trimW*.22*scale):null;
+  let cord=null;
+  if(g.piped) { cord=mask(c=>{c.clip(outline); c.lineWidth=g.bindW+2*g.cordW; c.stroke(outline);}); for(let i=0;i<N;i++) cord[i]=Math.max(0,cord[i]-bind[i]); }
+  const strap=g.loop?mask(c=>{c.fill(new Path2D(g.loop)); const s=g.strap; c.beginPath(); c.roundRect?c.roundRect(s.x,s.y,s.w,s.h,2):c.rect(s.x,s.y,s.w,s.h); c.fill();}):null;
+  // Height in outline units of everything that is not quilted: a rounded binding tube, the piping cord and raised straps.
+  const edge=blur(inside,W,H,3*scale), tube=blur(bind,W,H,g.bindW*.28*scale);
+  const ridge=cord&&blur(cord,W,H,.45*scale), strapUp=strap&&blur(strap,W,H,1.3*scale);
+  const rim=new Float32Array(N), cover=new Float32Array(N), region=new Uint8Array(N), lift=new Float32Array(N);
+  for(let i=0;i<N;i++) {
+    rim[i]=Math.max(tube[i]*(Math.min(g.bindW*.5,7)+4.5), ridge?ridge[i]*5.2:0, strapUp?strapUp[i]*6:0);
+    cover[i]=Math.max(inside[i],bind[i],cord?cord[i]:0,strap?strap[i]:0);
+    region[i]=strap&&strap[i]>.5?2:bind[i]>.5||(cord&&cord[i]>.5)?1:stones&&stones[i]>.4?3:cords&&cords[i]>.4?1:0;
+    if(raise) lift[i]=raise[i]*trimW*.9;
+    if(seam) lift[i]-=seam[i]*1.6*(1-bind[i]);
+  }
+  return {inside,edge,rim,cover,region,bindStitch,lift,seamLine};
+}
+function quiltStage(g,q,view,scale,W,H,paint,shape) {
+  const N=W*H, outline=new Path2D(g.outline), stitch=new Path2D(q.path), {mask,units}=paint;
+  // Pads show each pattern larger than its catalog tile; stitch lines keep their width on the pad.
+  const qw=q.w*QUILT_SCALE, qh=q.h*QUILT_SCALE;
+  const stitches=(width,dash)=>c=>{
+    c.clip(outline); c.lineWidth=width/QUILT_SCALE; if(dash) c.setLineDash(dash.map(v=>v/QUILT_SCALE));
+    for(let tx=Math.floor(view.x/qw)-1;tx<=Math.ceil((view.x+view.w)/qw)+1;tx++)
+      for(let ty=Math.floor(view.y/qh)-1;ty<=Math.ceil((view.y+view.h)/qh)+1;ty++) { units(); c.translate(tx*qw,ty*qh); c.scale(QUILT_SCALE,QUILT_SCALE); c.stroke(stitch); }
+  };
+  const lines=mask(stitches(1.5)), thread=mask(stitches(.5,[1.3,1.5]));
+  // Puffed cells: a broad dome across each cell and a tight crease at the stitch, rolling off at the pad edge.
+  const soften=q.soften!=null?q.soften*QUILT_SCALE:Math.min(qw,qh)*.3, depth=3.2*(q.depth??1), {inside,edge}=shape;
+  const valley=blur(lines,W,H,soften*scale), crease=blur(lines,W,H,soften*.28*scale);
+  let vmax=1e-6, cmax=1e-6;
+  for(let i=0;i<N;i++) if(inside[i]>.99) { if(valley[i]>vmax) vmax=valley[i]; if(crease[i]>cmax) cmax=crease[i]; }
+  const puff=new Float32Array(N), hollow=new Float32Array(N);
+  for(let i=0;i<N;i++) {
+    const v=Math.min(1,valley[i]/vmax), k=Math.min(1,crease[i]/cmax);
+    puff[i]=edge[i]*(3+depth*(.6*Math.sqrt(1-v)+.4*(1-k)));
+    hollow[i]=((.1*v+.26*k*k)+.12*(1-edge[i]))*inside[i];
+  }
+  return {puff,hollow,thread};
+}
+function lightMap(d,view,scale) {
+  const look=fabricLook(d);
+  const key=lightKey(d,view,scale,look);
+  if(lightCache.has(key)) { const hit=lightCache.get(key); lightCache.delete(key); lightCache.set(key,hit); return {key,...hit}; }
+  const g=padGeometry(d), q=quiltDesigns[d.quilt]||quiltDesigns.Diamond;
+  const W=Math.max(1,Math.ceil(view.w*scale)), H=Math.max(1,Math.ceil(view.h*scale)), N=W*H;
+  const paint=maskPainter(W,H,view,scale), {canvas,ctx}=paint;
+  const shapeKey=[d.shape,d.edge??d.binding,view.x,view.y,view.w,view.h,scale].join('|');
+  const shape=stage('shape',shapeKey,()=>shapeStage(g,view,scale,W,H,paint));
+  const {puff,hollow,thread}=stage('quilt',shapeKey+'|'+d.quilt,()=>quiltStage(g,q,view,scale,W,H,paint,shape));
+  const {inside,rim,cover,region,bindStitch,lift,seamLine}=shape;
+  let tex=null;
+  const texImg=look.texture&&textureImage(look.texture);
+  if(texImg) {
+    ctx.setTransform(1,0,0,1,0,0); ctx.clearRect(0,0,W,H); paint.units();
+    const pattern=ctx.createPattern(texImg,'repeat'); pattern.setTransform?.(new DOMMatrix().scale(look.textureScale||.25));
+    ctx.fillStyle=pattern; ctx.fillRect(view.x,view.y,view.w,view.h);
+    const px=ctx.getImageData(0,0,W,H).data; tex=new Float32Array(N);
+    for(let i=0;i<N;i++) tex[i]=(.2126*px[i*4]+.7152*px[i*4+1]+.0722*px[i*4+2])/255;
+  }
+
+  // Fabric grain is added to the quilted height, so it catches the same light.
+  const height=new Float32Array(N), hole=new Float32Array(N);
+  const amount=look.grainAmount||0, pitch=1.9, row=pitch*.866, fleck=look.grain==='pile'?2.6:1.8;
+  for(let y=0,i=0;y<H;y++) for(let x=0;x<W;x++,i++) {
+    if(cover[i]<.002) { height[i]=rim[i]; continue; }
+    const ux=view.x+(x+.5)/scale, uy=view.y+(y+.5)/scale;
+    let n;
+    if(tex) n=(tex[i]-.5)*(look.textureDepth??.8);
+    else if(look.grain==='twill') n=amount*Math.sin((ux+uy)*5.03)+amount*.3*noise(ux*3,uy*3);
+    else if(look.grain==='mesh') {
+      const gy=Math.round(uy/row), ox=(gy&1)*pitch/2;
+      const dist=Math.hypot(ux-ox-Math.round((ux-ox)/pitch)*pitch, uy-gy*row), h=dist<.55?(1-dist/.55)**.7:0;
+      hole[i]=h; n=-amount*h;
+    } else n=amount*noise(ux*fleck,uy*fleck);
+    height[i]=Math.max(puff[i]+n*inside[i], rim[i]+(region[i]===2?n:0))+lift[i];
+  }
+
+  const image=ctx.createImageData(W,H), out=image.data;
+  // Sparkles sit at fixed spots on the fabric, each a small soft star a few light-map pixels across.
+  let glints=null;
+  if(look.glints) {
+    glints=new Float32Array(N);
+    const rand=random(11), count=Math.round(look.glints*view.w*view.h), r=Math.max(.6,(look.glintSize||.5)*scale), R=Math.ceil(r*2);
+    for(let k=0;k<count;k++) {
+      const gx=Math.floor(rand()*W), gy=Math.floor(rand()*H), bright=.35+.65*rand()**2;
+      for(let oy=-R;oy<=R;oy++) for(let ox=-R;ox<=R;ox++) {
+        const x=gx+ox, y=gy+oy; if(x<0||y<0||x>=W||y>=H) continue;
+        const dist=Math.hypot(ox,oy)/r, arm=Math.min(Math.abs(ox),Math.abs(oy))/r;
+        const v=Math.max(Math.max(0,1-dist)**1.5, (ox&&oy)?0:Math.max(0,1-dist/2)*Math.max(0,1-arm*3)*.6);
+        if(v>0) glints[y*W+x]=Math.max(glints[y*W+x],v*bright);
+      }
+    }
+  }
+  // Satin's sheen: a broad band of light running diagonally across the pad. It is kept out of the white
+  // light layer and returned as its own mask, which the SVG fills with a lighter shade of the pad colour.
+  const sheen=look.sheen, span=view.w+view.h, sheenMask=sheen?new Float32Array(N):null;
+  const shadow=look.shadow&&[1,3,5].map(k=>parseInt(look.shadow.slice(k,k+2),16));
+  const flatSpec=new Map([look,BINDING_LOOK,STONE_LOOK].map(lk=>[lk,Math.pow(HV[2],lk.gloss)]));
+  for(let y=0,i=0;y<H;y++) for(let x=0;x<W;x++,i++) {
+    const cov=cover[i];
+    if(cov<.002) continue;
+    const dx=(height[Math.min(i+1,i-x+W-1)]-height[Math.max(i-1,i-x)])*scale/2;
+    const dy=(height[Math.min(i+W,N-1)]-height[Math.max(i-W,0)])*scale/2;
+    const nl=Math.hypot(dx,dy,1), nx=-dx/nl, ny=-dy/nl, nz=1/nl;
+    const ndl=nx*L[0]+ny*L[1]+nz*L[2], ndh=Math.max(0,nx*HV[0]+ny*HV[1]+nz*HV[2]);
+    const r=region[i], lk=r===1?BINDING_LOOK:r===3?STONE_LOOK:look, rel=ndl-L[2];
+    const spec=lk.shine*Math.max(0,Math.pow(ndh,lk.gloss)-flatSpec.get(lk));
+    let dark=lk.shade*Math.max(0,-rel), light=lk.lift*Math.max(0,rel)+spec;
+    if(r===0) {
+      dark+=hollow[i]+.14*hole[i]+(seamLine?.18*seamLine[i]:0);
+      light+=.12*thread[i];
+      if(tex) { const tone=look.textureTone??.5; dark+=Math.max(0,.5-tex[i])*tone; light+=Math.max(0,tex[i]-.5)*tone*.8; }
+      if(sheen) {
+        const t=((x/scale)+(H-y)/scale*.8)/span-.42, band=Math.exp(-((t/sheen.width)**2));
+        sheenMask[i]=Math.min(1,sheen.amount*band*Math.max(0,.35+.65*ndl/L[2]))*cov;
+      }
+      if(look.pile) light+=look.pile*Math.min(1,(1-nz)*14);
+      if(glints&&glints[i]) light+=1.5*glints[i]*Math.max(.4,ndl/L[2]);
+    } else if(r===1&&bindStitch) light+=.25*bindStitch[i];
+    const v=(light-dark)*cov, o=i*4;
+    if(v>=0) { out[o]=out[o+1]=out[o+2]=255; out[o+3]=Math.min(.8,v)*255; }
+    else { if(shadow&&r===0) [out[o],out[o+1],out[o+2]]=shadow; out[o+3]=Math.min(.85,-v)*255; }
+  }
+  ctx.setTransform(1,0,0,1,0,0); ctx.putImageData(image,0,0);
+  const hit={src:canvas.toDataURL('image/png'),x:view.x,y:view.y,w:W/scale,h:H/scale,sheen:null};
+  if(sheenMask) {
+    for(let i=0;i<N;i++) { const o=i*4; out[o]=out[o+1]=out[o+2]=255; out[o+3]=sheenMask[i]*255; }
+    ctx.putImageData(image,0,0); hit.sheen=canvas.toDataURL('image/png');
+  }
+  lightCache.set(key,hit);
+  while(lightCache.size>16) lightCache.delete(lightCache.keys().next().value);
+  return {key,...hit};
+}
+
+function padLabel(d) {
+  return isKidsShape(d.shape)?`${d.base} ${d.shape} pad, ${d.material}, ${d.quilt} quilting, ${d.trim} trim, ${d.items.length} embroidery items`:`${d.base} ${d.shape} pad, ${d.material}, ${d.quilt} quilting, ${trimLabel(d).replace(' · ',', ')}, ${d.items.length} embroidery items`;
+}
+export function padItemsSVG(d,selected=-1,upp=1,id) {
+  return d.items.map((item,i)=>art(item,i,selected===i,upp,id)).join('');
+}
+// Uncached light maps are built just after the pad is drawn, one per task, so a tap shows the new
+// shape at once and the shading fades in. Pads that have left the page by then are skipped.
+const lightQueue=[];
+let lightTimer=0;
+function queueLight(id,d,view,scale) {
+  lightQueue.push({id,d,view,scale});
+  if(!lightTimer) lightTimer=requestAnimationFrame(()=>{lightTimer=setTimeout(drainLights,0);});
+}
+function drainLights() {
+  lightTimer=0;
+  while(lightQueue.length) {
+    const {id,d,view,scale}=lightQueue.shift();
+    const img=document.querySelector(`svg[data-pad="${id}"] image[data-layer="light"]`);
+    if(!img) continue;
+    const light=lightMap(d,view,scale);
+    for(const [k,v] of [['href',light.src],['x',light.x],['y',light.y],['width',light.w],['height',light.h]]) img.setAttribute(k,v);
+    const sheen=img.ownerSVGElement.querySelector('image[data-layer="sheen"]');
+    if(sheen&&light.sheen) for(const [k,v] of [['href',light.sheen],['x',light.x],['y',light.y],['width',light.w],['height',light.h]]) sheen.setAttribute(k,v);
+    requestAnimationFrame(()=>{img.style.opacity='1';});
+    if(lightQueue.length) lightTimer=setTimeout(drainLights,0);
+    return;
+  }
+}
+// A lighter shade of the pad colour for satin's sheen: lightness moves most of the way to white while the
+// hue and saturation stay, so a blue pad glows a paler blue rather than white.
+function sheenHex(hex) {
+  const [r,g,b]=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255), max=Math.max(r,g,b), min=Math.min(r,g,b), l=(max+min)/2, c=max-min;
+  const s=c?c/(1-Math.abs(2*l-1)):0, h=!c?0:max===r?((g-b)/c+6)%6:max===g?(b-r)/c+2:(r-g)/c+4;
+  const L=l+(1-l)*.55, S=Math.min(1,s*1.1), C=(1-Math.abs(2*L-1))*S, X=C*(1-Math.abs(h%2-1)), m=L-C/2;
+  const rgb=[[C,X,0],[X,C,0],[0,C,X],[0,X,C],[X,0,C],[C,0,X]][Math.floor(h)%6];
+  return '#'+rgb.map(v=>Math.round((v+m)*255).toString(16).padStart(2,'0')).join('');
 }
 let serial=0;
 export function padSVG(d,selected=-1,zoom=false,upp=1) {
-  const id='pad'+(++serial);
-  const kid=isKidsShape(d.shape)?kidsOutline(d.shape):null;
-  const outline=kid?kid.d:shapes[d.shape][d.cut];
-  const quilt=d.quilt==='Wave'?'M-20 10Q-10 -1 0 10T20 10T40 10T60 10':d.quilt==='Channel'?'M-2 2H46':'M-2 0 22 18 46 0M-2 36 22 18 46 36';
-  const tileHeight=d.quilt==='Diamond'?36:17, tileWidth=d.quilt==='Wave'?40:44;
-  const material=resolveMaterial(d.material);
-  const shine=material==='Satin'?.38:material==='Velvet'?.20:(material==='Soft Shimmer'||material==='Light Sparkle')?.26:.11;
-  const trim=trims[d.trim], end=d.shape==='Jump'?219:d.shape==='Dressage'?232:227;
-  const layers=d.items.map((item,i)=>art(item,i,selected===i,upp)).join('');
-  let view=kid?`-18 -16 ${kid.w+36} ${kid.h+40}`:'4 19 438 259';
-  if(zoom && d.items.length) {
-    const rects=d.items.map(item=>({...item,...itemBox(item)}));
-    const left=Math.min(...rects.map(r=>r.x-r.w/2))-22,top=Math.min(...rects.map(r=>r.y-r.h/2))-18;
-    const right=Math.max(...rects.map(r=>r.x+r.w/2))+22,bottom=Math.max(...rects.map(r=>r.y+r.h/2))+18;
-    view=[left,top,right-left,bottom-top].join(' ');
-  }
-  const label=kid?`${d.base} ${d.shape} pad, ${d.material}, ${d.quilt} quilting, ${d.trim} trim, ${d.items.length} embroidery items`:`${d.base} ${d.shape} pad, ${d.cut} cut, ${d.material}, ${d.quilt} quilting, ${d.trim} trim, ${d.items.length} embroidery items`;
-  const fw=kid?kid.w+40:450, fh=kid?kid.h+40:280;
-  const shadow=kid?`<ellipse cx="${kid.w/2}" cy="${kid.h+8}" rx="${kid.w*0.42}" ry="8" fill="#0e1320" opacity=".22" filter="url(#${id}-shadow)"/>`:`<ellipse cx="230" cy="262" rx="168" ry="7" fill="#0e1320" opacity=".32" filter="url(#${id}-shadow)"/>`;
-  const straps=kid?'':`<g fill="${trim}"><path d="M145 64q7 17 24 17h17v-6h-15q-11 0-17-10Z"/><rect x="116" y="${end-6}" width="74" height="10" rx="2"/></g>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view}" role="img" aria-label="${label}">
-  <defs><clipPath id="${id}-clip"><path d="${outline}"/></clipPath>
-  <linearGradient id="${id}-sheen" x1="0" y1=".1" x2=".85" y2=".9"><stop stop-color="#1a1614" stop-opacity=".2"/><stop offset=".31" stop-color="white" stop-opacity="${shine}"/><stop offset=".54" stop-color="#2a2520" stop-opacity=".10"/><stop offset=".75" stop-color="white" stop-opacity="${shine*.8}"/><stop offset="1" stop-color="#1a1614" stop-opacity=".18"/></linearGradient>
-  <pattern id="${id}-fabric" width="5" height="5" patternUnits="userSpaceOnUse">${fabricPatterns[material]||''}</pattern>
-  <pattern id="${id}-quilt" width="${tileWidth}" height="${tileHeight}" patternUnits="userSpaceOnUse"><g fill="none" stroke-linejoin="round">
-  <path d="${quilt}" stroke="white" opacity=".24" stroke-width="4.5" transform="translate(0 1.5)"/><path d="${quilt}" stroke="#17291b" opacity=".17" stroke-width="4"/><path d="${quilt}" stroke="#1c2d20" opacity=".42" stroke-width="1.4"/><path d="${quilt}" stroke="#ffffea" opacity=".48" stroke-width=".7" stroke-dasharray="1.4 2.4"/></g></pattern>
-  <filter id="${id}-shadow" x="-20%" width="140%" y="-80%" height="280%"><feGaussianBlur stdDeviation="4"/></filter></defs>
-  ${shadow}
-  <path d="${outline}" fill="${baseHex(d.material,d.base)}"/>
-  <g clip-path="url(#${id}-clip)"><rect width="${fw}" height="${fh}" fill="url(#${id}-fabric)"/><rect width="${fw}" height="${fh}" fill="url(#${id}-sheen)"/><rect width="${fw}" height="${fh}" fill="url(#${id}-quilt)"/></g>
-  <path d="${outline}" fill="none" stroke="${trim}" stroke-width="${d.binding==='Piped binding'?10:7}" stroke-linejoin="round"/>
-  <path d="${outline}" fill="none" stroke="${d.binding==='Piped binding'?'#e3d6a7':'#edf0df'}" stroke-width="${d.binding==='Piped binding'?2:.8}" stroke-opacity=".75" stroke-dasharray="${d.binding==='Piped binding'?'none':'2 2.6'}"/>
+  const id='pad'+(++serial), g=padGeometry(d);
+  const view=zoom&&d.items.length?zoomView(d):g.view;
+  // A zoomed view can be letterboxed wider or taller than its viewBox, so light a margin around it.
+  const lit=view===g.view?view:{x:view.x-view.w*.6,y:view.y-view.h*.35,w:view.w*2.2,h:view.h*1.7};
+  const scale=Math.min(LIGHT_SCALE*g.view.w/view.w, 8, Math.sqrt(MAX_LIGHT_PIXELS/(lit.w*lit.h)));
+  const look=fabricLook(d), key=lightKey(d,lit,scale,look);
+  const light=lightCache.has(key)?lightMap(d,lit,scale):null;
+  if(!light) queueLight(id,{shape:d.shape,quilt:d.quilt,material:d.material,binding:d.binding,edge:d.edge,base:d.base},lit,scale);
+  const base=baseHex(d.material,d.base), trim=bindingHex(d);
+  const s=g.strap, straps=g.loop?`<path d="${g.loop}" data-tone="base" fill="${base}"/><rect x="${s.x}" y="${s.y}" width="${s.w}" height="${s.h}" rx="2" data-tone="base" fill="${base}"/>`:'';
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${view.x} ${view.y} ${view.w} ${view.h}" role="img" aria-label="${escapeHTML(padLabel(d))}" data-light-key="${escapeHTML(key)}" data-pad="${id}">
+  <defs><clipPath id="${id}-clip"><path d="${g.outline}"/></clipPath>
+  <filter id="${id}-thread" x="-10%" y="-10%" width="125%" height="135%"><feGaussianBlur in="SourceAlpha" stdDeviation=".45"/><feOffset dx=".35" dy=".6"/><feComponentTransfer><feFuncA type="linear" slope=".5"/></feComponentTransfer><feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="${id}-drop" x="-10%" y="-10%" width="120%" height="125%"><feGaussianBlur stdDeviation="5"/></filter></defs>
+  <path d="${g.outline}" transform="translate(0 3.5)" fill="#0e1320" stroke="#0e1320" stroke-width="${g.bindW}" opacity=".3" filter="url(#${id}-drop)"/>
+  <path d="${g.outline}" data-tone="base" fill="${base}"/>
+  ${g.piped?`<path d="${g.outline}" fill="none" stroke="#e6dbb8" stroke-width="${g.bindW+2*g.cordW}" clip-path="url(#${id}-clip)"/>`:''}
+  ${g.below?`<clipPath id="${id}-below"><path d="${g.below}"/></clipPath>`:''}
+  <path d="${g.bind}" fill="none" data-tone="trim" stroke="${trim}" stroke-width="${g.bindW}" stroke-linejoin="round"${g.below?` clip-path="url(#${id}-below)"`:''}/>
+  ${g.trims.length?`<g clip-path="url(#${id}-clip)">${trimSVG(g.trims,edgeHex(d))}</g>`:''}
   ${straps}
-  ${layers}</svg>`;
+  ${light?`<image data-layer="light" href="${light.src}" x="${light.x}" y="${light.y}" width="${light.w}" height="${light.h}" preserveAspectRatio="none"/>`:'<image data-layer="light" preserveAspectRatio="none" style="opacity:0;transition:opacity .25s"/>'}
+  ${look.sheen?`<mask id="${id}-sheen" maskUnits="userSpaceOnUse" x="${lit.x}" y="${lit.y}" width="${lit.w}" height="${lit.h}"><image data-layer="sheen" preserveAspectRatio="none"${light?.sheen?` href="${light.sheen}" x="${light.x}" y="${light.y}" width="${light.w}" height="${light.h}"`:''}/></mask><rect data-tone="sheen" x="${lit.x}" y="${lit.y}" width="${lit.w}" height="${lit.h}" fill="${look.sheenTone||sheenHex(base)}" mask="url(#${id}-sheen)"/>`:''}
+  <g data-layer="items">${padItemsSVG(d,selected,upp,id)}</g></svg>`;
+}
+// Updates a live preview in place. The light layer is only rebuilt when shape, quilting,
+// material or binding change; colour and trim are patched, and embroidery is redrawn on its own.
+export function renderPad(container,d,selected=-1,upp=1) {
+  const svg=container.firstElementChild, g=padGeometry(d);
+  const look=fabricLook(d);
+  if(svg?.dataset.lightKey===lightKey(d,g.view,LIGHT_SCALE,look)) {
+    const base=baseHex(d.material,d.base);
+    svg.querySelectorAll('[data-tone="base"]').forEach(el=>el.setAttribute('fill',base));
+    svg.querySelector('[data-tone="sheen"]')?.setAttribute('fill',look.sheenTone||sheenHex(base));
+    svg.querySelectorAll('[data-tone="trim"]').forEach(el=>el.setAttribute('stroke',bindingHex(d)));
+    svg.querySelector('[data-tone="edge"]')?.setAttribute('color',edgeHex(d));
+    svg.querySelector('[data-layer="items"]').innerHTML=padItemsSVG(d,selected,upp,svg.dataset.pad);
+    svg.setAttribute('aria-label',padLabel(d));
+    return false;
+  }
+  container.innerHTML=padSVG(d,selected,false,upp);
+  return true;
 }

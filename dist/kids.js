@@ -1,10 +1,10 @@
 import {
-  trims, threads, fonts, materials, materialNotes, quilts, bindings, motifs,
+  trims, threads, fonts, materials, materialNotes, quilts, quiltDesigns, bindings, motifs,
   setPieces, placeholders, escapeHTML, itemLabel, palette, baseHex, pickBase,
   kidsSteps, kidsSetPieces, kidsShapeInfo, kidsSizeGuide, kidsSizeHelp, kidsPhotoPlaceholder,
   stickerGroups, stickers, freshKidsDesign, normaliseKids, isKidsShape
 } from './catalog.js';
-import {miniCut, motifSVG, stickerSVG, padSVG, fitItem} from './pad.js';
+import {miniCut, motifSVG, stickerSVG, renderPad, fitItem} from './pad.js';
 import {openEnquiry} from './enquiry.js';
 
 const $ = (sel, root=document) => root.querySelector(sel);
@@ -105,7 +105,7 @@ export function initKids(dialog, openDialog, adultStudio) {
     const box = live.firstElementChild?.getBoundingClientRect();
     const kidW = 400, kidH = 360;
     const upp = box&&box.width>0 ? Math.max(kidW/box.width, kidH/box.height) : 1;
-    live.innerHTML = padSVG(design, step===3?selected:-1, false, upp);
+    renderPad(live, design, step===3?selected:-1, upp);
     const hex = baseHex(design.material, design.base);
     const stage = $('#kids-stage');
     stage.style.background = `linear-gradient(180deg, ${tint(hex,0.62)} 0%, ${tint(hex,0.82)} 55%, #fff8ef 100%)`;
@@ -142,7 +142,7 @@ export function initKids(dialog, openDialog, adultStudio) {
   function shapeStep() {
     const cards = Object.entries(kidsShapeInfo).map(([name,info])=>`
       <label class="kids-shape"><input type="radio" name="shape" value="${name}" ${name===design.shape?'checked':''}>
-        ${miniCut(name,'Standard')}
+        ${miniCut(name)}
         <strong>${escapeHTML(name)}</strong>
         <small>${escapeHTML(info.cad)}<br>${escapeHTML(info.size)}</small>
       </label>`).join('');
@@ -215,7 +215,7 @@ export function initKids(dialog, openDialog, adultStudio) {
       <div class="kids-fabrics">${quilts.map(name=>`
         <label class="kids-fabric"><input type="radio" name="quilt" value="${name}" ${name===design.quilt?'checked':''}>
           <strong>${name}</strong>
-          <small>${name==='Diamond'?'Criss-cross diamonds':name==='Channel'?'Straight lines':'Soft waves'}</small>
+          <small>${escapeHTML(quiltDesigns[name].note||'')}</small>
         </label>`).join('')}</div>`;
   }
 
@@ -477,6 +477,7 @@ export function initKids(dialog, openDialog, adultStudio) {
     preview({animate:false});
   });
   live.addEventListener('lostpointercapture', ()=>{drag=null;});
+  window.addEventListener('turrf:pad-texture', ()=>preview({animate:false}));
 
   function loadFromUrl() {
     const token = new URL(location.href).searchParams.get('k');
@@ -538,7 +539,7 @@ export function initKids(dialog, openDialog, adultStudio) {
         const label = d?.base ? `${d.base} ${d.shape} pad` : 'Saved pad';
         const meta = row.kind==='kids'
           ? `Kids · ${d.material||''} · ${d.quilt||''}`
-          : `${d.cut||''} · ${d.material||''} · ${d.quilt||''}`;
+          : `${d.material||''} · ${d.quilt||''}`;
         const recordAttr = row.kind==='adult' ? ` data-record="${row.i}"` : '';
         return `<div class="saved-row"><button data-open-kind="${row.kind}" data-open-i="${row.i}"${recordAttr}><strong>${escapeHTML(label)}</strong><small>${row.kind==='kids'?'Kids pad':''} ${escapeHTML(meta)}</small></button><button class="remove" data-remove-kind="${row.kind}" data-remove-i="${row.i}">Remove</button></div>`;
       }).join('')}</div>
