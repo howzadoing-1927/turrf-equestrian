@@ -1,0 +1,13 @@
+/* The host hides its bottom navigation while an editor is open. */
+:root { --nav-height:0px; --nav-clearance:12px; }
+body { padding-bottom:16px; }
+.return { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 var(--gutter); border-bottom:1px solid var(--line); }
+.return button { min-height:46px; padding:0; font-weight:750; }
+#coat { font-size:.84rem; color:var(--muted); max-width:54%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#studio-view .workroom { padding-block:0 12px; }
+.veil-actions { position:sticky; bottom:0; z-index:1; }
+.veil-actions .button { flex:1; padding-inline:8px; }
+.category.veil { padding-bottom:0; }
+@media (min-width:48rem) {
+  #studio-view .workroom { padding-top:16px; }
+}

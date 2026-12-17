@@ -1,0 +1,19 @@
+nav {z-index:5}
+nav button {line-height:1.15;padding-block:6px}
+.phone:not(.landing) {padding-bottom:calc(var(--bottom) + 30px)}
+.studio .actions {padding-top:14px}
+.studio .actions p {margin-bottom:10px}
+.studio .actions .link {margin-top:0}
+.studio .title h1 {font-size:clamp(1.9rem,8vw,2.4rem)}
+.title span {max-width:32%}
+dialog h3 {font:500 1.4rem Baskervville,serif;margin:16px 0 6px;overflow-wrap:anywhere}
+dialog textarea {display:block;width:100%;resize:vertical;padding:12px;border:1px solid var(--line);background:white;color:inherit;font:inherit;border-radius:8px}
+.row[data-do=apply] {text-align:left}
+.row[data-do=apply] .avatar {margin-left:0}
+.row[data-do=inspect] span:nth-child(2) {flex:1}
+.row[data-do=inspect] small {margin-top:4px}
+.phone:not(.landing) .actions:has([data-do=review]) {display:grid;grid-template-columns:1fr 1fr}
+.actions:has([data-do=review]) :is(p,.primary) {grid-column:1/-1}
+@media(min-width:760px) {
+  .phone:not(.landing),.phone:not(.landing) nav {max-width:560px}
+}

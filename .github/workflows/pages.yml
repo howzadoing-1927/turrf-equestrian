@@ -23,8 +23,13 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - name: Assemble public site without local tests or screenshots
+        working-directory: Owner Preview
+        run: |
+          mkdir ../_site
+          cp -R index.html *.css *.js assets generated ../_site/
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: dist
+          path: _site
       - id: deployment
         uses: actions/deploy-pages@v4
