@@ -1,0 +1,13 @@
+/assets/*
+!/assets/lettering/
+!/assets/rugs/
+!/assets/rug-*
+!/assets/leg-*.webp
+!/assets/bell-*.webp
+!/assets/set-bell.webp
+/generated/
+/screens/
+/__pycache__/
+/index.html
+/proof.css
+/site-config.js

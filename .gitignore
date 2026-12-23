@@ -1,2 +1,8 @@
 ._*
 .DS_Store
+backend/
+docs/
+render.yaml
+Owner Preview/check_checkout.py
+Owner Preview/check_staff.py
+*.log

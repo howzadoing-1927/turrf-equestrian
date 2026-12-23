@@ -1,11 +1,12 @@
-import {shapes, trims, threads, fonts, materials, materialNotes, quilts, edges, edgeTrims, trimColours, MATCH_PAD, bindingHex, trimLabel, edgeName, edgeHex, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel, palette, baseHex, pickBase, veilLabel, horseCoats} from './catalog.js';
+import {fontPicker} from '../lettering.js';
+import {rememberOriginal} from '../artwork.js';
+import {shapes, trims, threads, fonts, materials, materialNotes, quilts, edges, edgeTrims, trimColours, MATCH_PAD, bindingHex, trimLabel, edgeName, edgeHex, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel, palette, baseHex, pickBase, veilLabel, horseCoats, heartMotifs, heartColours} from './catalog.js';
 import {miniCut, motifSVG, padSVG, renderPad, fitItem, quiltSampleSVG, edgeSampleSVG, padAnchors, padView} from './pad.js';
 import {cropLogo} from './logo.js';
 import {clearSaddle, horsePoint, horseStage, renderHorse, updateHorseItems} from './horse-pad.js';
 
 const $ = selector => document.querySelector(selector);
 const setStep=6;
-const zones = ['Spine','Body','Girth strap'];
 const nudges = {Left:[-2,0],Right:[2,0],Up:[0,-2],Down:[0,2]};
 const glyphs = {Left:'←',Right:'→',Up:'↑',Down:'↓'};
 function checked(yes) { return yes?'checked':''; }
@@ -18,7 +19,7 @@ function choiceGroup(name,label,values,current,graphic,extra='') {
 function swatches(name,label,colours,current,opts={}) {
   const compact=!!opts.compact;
   const guide=opts.guide?`<p class="hint colour-guide">Colours on screen are a guide; shades may differ slightly from the fabric.</p>`:'';
-  return `<fieldset class="field"><legend>${label} <small>· ${escapeHTML(current)}</small></legend>${guide}<div class="colour-grid${compact?' colour-grid--base':''}">${Object.entries(colours).map(([v,c])=>`<label class="tone"${compact?` title="${escapeHTML(v)}"`:''}><input type="radio" name="${name}" value="${escapeHTML(v)}" ${checked(v===current)} aria-label="${escapeHTML(v)}"><span class="disc" style="--tone:${c}"></span>${compact?`<span class="tone-name">${escapeHTML(v)}</span>`:`<span>${escapeHTML(v)}</span>`}</label>`).join('')}</div></fieldset>`;
+  return `<fieldset class="field"><legend>${label} <small>· ${escapeHTML(opts.selectedLabel ?? current)}</small></legend>${guide}<div class="colour-grid${compact?' colour-grid--base':''}">${Object.entries(colours).map(([v,c])=>`<label class="tone"${compact?` title="${escapeHTML(v)}"`:''}><input type="radio" name="${name}" value="${escapeHTML(v)}" ${checked(v===current)} aria-label="${escapeHTML(v)}"><span class="disc" style="--tone:${c}"></span>${compact?`<span class="tone-name">${escapeHTML(v)}</span>`:`<span>${escapeHTML(v)}</span>`}</label>`).join('')}</div></fieldset>`;
 }
 function fabricSlug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
 const fabricAlts = {
@@ -170,11 +171,10 @@ export function initStudio(dialog,openDialog,session) {
   function embroidery() {
     const item=design.items[selected];
     const buttons=`<div class="add-items"><button data-action="motifs" aria-expanded="${showMotifs}">Add motif</button><label class="upload">Upload logo<input id="logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label><button data-action="name">Add name</button></div>`;
-    const library=showMotifs?`<div class="motif-list">${motifs.map(m=>`<button data-motif="${m}"><svg viewBox="0 0 60 40" aria-hidden="true">${motifSVG(m)}</svg>${m}</button>`).join('')}</div>`:'';
+    const library=showMotifs?`<div class="motif-list" style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr))">${motifs.map(m=>`<button data-motif="${m}"><svg viewBox="0 0 60 40" aria-hidden="true">${motifSVG(m)}</svg>${m==='Indian flag'?'Waving Indian flag':m}</button>`).join('')}</div>`:'';
     const items=design.items.map((a,i)=>`<button data-select-item="${i}" aria-pressed="${i===selected}">${escapeHTML(itemLabel(a))}</button>`).join('');
-    const nameFields=item?.kind==='name'?`<label class="text-field">Name or text<input id="name-text" type="text" maxlength="32" value="${escapeHTML(item.text)}" placeholder="Enter a name"></label><div class="two-fields">${selectList('font','Font',Object.keys(fonts),item.font)}${selectList('thread','Thread colour',Object.keys(threads),item.thread)}</div>`:'';
-    const editor=!item?'':`<div class="item-editor"><div class="item-heading"><strong>Edit <span id="editing-label">${escapeHTML(itemLabel(item))}</span></strong><button class="subtle" data-action="remove-item">Remove</button></div>${nameFields}<label class="size-field">Size<input type="range" min="12" max="135" name="size" value="${item.size}" aria-label="Embroidery size"></label>
-    <fieldset class="field"><legend>Placement</legend><div class="zones">${zones.map(z=>`<button data-zone="${z}">${z}</button>`).join('')}</div></fieldset>
+    const nameFields=item?.kind==='name'?`<label class="text-field">Name or text<input id="name-text" type="text" maxlength="32" value="${escapeHTML(item.text)}" placeholder="Enter a name"></label>${fontPicker(item,escapeHTML)}<div class="two-fields">${selectList('thread','Thread colour',Object.keys(threads),item.thread)}</div>`:'';
+    const editor=!item?'':`<div class="item-editor"><div class="item-heading"><strong>Edit <span id="editing-label">${escapeHTML(itemLabel(item))}</span></strong><button class="subtle" data-action="remove-item">Remove</button></div>${nameFields}${heartMotifs.includes(item.motif)?swatches('motifColour','Heart colour',heartColours,item.motifColour):''}<label class="size-field">Size<input type="range" min="12" max="135" name="size" value="${item.size}" aria-label="Embroidery size"></label>
     <div class="nudge"><span>Nudge</span>${Object.keys(nudges).map(n=>`<button data-nudge="${n}" aria-label="Nudge ${n.toLowerCase()}">${glyphs[n]}</button>`).join('')}</div></div>`;
     return `<p class="hint">${item?'Tap the pad or drag to place your embroidery.':'Personalise one side, or continue with a plain pad.'} Coverage varies by saddle.</p>${buttons}${library}${items?`<div class="item-list" aria-label="Embroidery items">${items}</div>`:''}${editor}`;
   }
@@ -182,7 +182,7 @@ export function initStudio(dialog,openDialog,session) {
     const bindingColours={[MATCH_PAD]:bindingHex({...design,trim:MATCH_PAD}),...trims};
     const edge=design.edge==='None'||edgeTrims[design.edge]?.colour?'':swatches('edgeColour','Trim colour',trimColours,design.edgeColour);
     return `<p class="hint">The binding and edge trim run along the front, bottom and back. The top is the fold over the horse’s spine, so it has no binding.</p>`+
-      swatches('trim','Binding colour',bindingColours,design.trim)+
+      swatches('trim','Binding colour',bindingColours,design.trim,{selectedLabel:design.trim===MATCH_PAD?`${design.base} (matches pad)`:design.trim})+
       choiceGroup('edge','Edge trim',edges,design.edge,edgeSampleSVG,'trim-grid')+edge;
   }
   function body() {
@@ -191,7 +191,7 @@ export function initStudio(dialog,openDialog,session) {
       case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>`;
       case 2: return swatches('base','Pad colour',palette(design.material),design.base,{compact:true,guide:true});
       case 3: return embroidery();
-      case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSampleSVG);
+      case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSampleSVG,'quilt-grid');
       case 5: return bindingAndTrim();
     }
   }
@@ -256,15 +256,19 @@ export function initStudio(dialog,openDialog,session) {
     if(!button)return;
     const data=button.dataset;
     const item=design.items[selected];
-    if(data.motif){addItem({kind:'motif',motif:data.motif});return;}
+    if(data.motif){
+      const motif={kind:'motif',motif:data.motif};
+      if(heartMotifs.includes(data.motif)) motif.motifColour='Red';
+      addItem(motif);return;
+    }
     if(data.selectItem!==undefined){selected=Number(data.selectItem);render();return;}
-    if(item && (data.nudge||data.zone)) {
-      const [x,y]=data.zone?padAnchors(design)[data.zone]:[item.x+nudges[data.nudge][0],item.y+nudges[data.nudge][1]];
+    if(item && data.nudge) {
+      const [x,y]=[item.x+nudges[data.nudge][0],item.y+nudges[data.nudge][1]];
       fitItem(design,item,x,y);preview();return;
     }
     switch(data.action){
       case 'motifs':showMotifs=!showMotifs;render();break;
-      case 'name':addItem({kind:'name',text:'',font:'Serif',thread:'Ivory'});break;
+      case 'name':addItem({kind:'name',text:'',font:'The Classic',thread:'Ivory'});break;
       case 'remove-item':design.items.splice(selected,1);selected=Math.min(selected,design.items.length-1);render();break;
       case 'large':enlarge();break;
     }
@@ -284,8 +288,16 @@ export function initStudio(dialog,openDialog,session) {
     const input=event.target, key=input.name;
     if(input.id==='logo-file'){
       const file=input.files[0];if(!file)return;
-      try {await cropLogo(file,dialog,openDialog,addItem);}catch{message('This image could not be opened. Try a PNG, JPEG, or WebP image.');}
+      try {await cropLogo(file,dialog,openDialog,logo=>{rememberOriginal(logo.src,file);addItem(logo);});}catch{message('This image could not be opened. Try a PNG, JPEG, or WebP image.');}
       input.value='';return;
+    }
+    if(key==='motifColour'){
+      const item=design.items[selected];
+      if(!heartMotifs.includes(item?.motif)||!Object.hasOwn(heartColours,input.value))return;
+      item.motifColour=input.value;
+      render();
+      content.querySelector('[name="motifColour"]:checked')?.focus({preventScroll:true});
+      return;
     }
     if(['shape','material','base','quilt','trim','edge','edgeColour'].includes(key)){
       let notice='';
@@ -306,6 +318,12 @@ export function initStudio(dialog,openDialog,session) {
       target?.focus({preventScroll:true});
       message(notice);
     } else if(key==='font'||key==='thread'){
+      if(key==='font'){
+        const picker=input.closest('details');
+        picker.querySelector('strong').textContent=input.value;
+        picker.open=false;
+        picker.querySelector('summary').focus();
+      }
       const item=design.items[selected];item[key]=input.value;fitItem(design,item,item.x,item.y);preview();
     }
   });
@@ -313,7 +331,9 @@ export function initStudio(dialog,openDialog,session) {
     const item=design.items[selected];if(!item)return;
     const input=event.target;
     if(input.id==='name-text'){
-      item.text=input.value;$('#editing-label').textContent=itemLabel(item);
+      item.text=input.value;
+      content.querySelectorAll('.lettering b').forEach(el=>el.textContent=item.text||'Name');
+      $('#editing-label').textContent=itemLabel(item);
       content.querySelector('[data-select-item="'+selected+'"]').textContent=itemLabel(item);
     }else if(input.name==='size'){item.size=Number(input.value);}else return;
     fitItem(design,item,item.x,item.y);preview();

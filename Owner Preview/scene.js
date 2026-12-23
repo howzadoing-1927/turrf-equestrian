@@ -1,5 +1,7 @@
+import {loadLettering} from './lettering.js';
 import {baseHex} from './generated/catalog.js';
-import {veilColour} from './stable.js';
+import {veilColour} from './stable.js?v=acc1';
+import {bootLayer} from './boots.js?v=acc1';
 
 export function coatUrl(coat) {
   return coat==='Dark bay'?'assets/bella.webp':`assets/horse-${coat.toLowerCase().replaceAll(' ','-')}.webp`;
@@ -103,8 +105,10 @@ async function padLayers(design) {
 
 export async function paintLook(layers,horse) {
   const tasks=[];
-  if(horse.pad)tasks.push(padLayers(horse.pad));
+  if(horse.pad)tasks.push(loadLettering(horse.pad.items).then(()=>padLayers(horse.pad)));
   if(horse.choices[1]==='designed')tasks.push(veilLayer(horse));
+  if(horse.choices[3]==='designed')tasks.push(bootLayer(3,horse.boots,horse.pad));
+  if(horse.choices[2]==='designed')tasks.push(bootLayer(2,horse.bell,horse.pad));
   layers.setAttribute('aria-busy','true');
   try {
     const products=await Promise.all(tasks);

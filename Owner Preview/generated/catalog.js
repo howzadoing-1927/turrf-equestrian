@@ -1,3 +1,4 @@
+import {families} from '../lettering.js';
 // Traced from the reference photos in 'PadForShape Reference' (AP1-3, DR1-3, IceLandic, Jump); front (withers) on the left.
 // Each path starts at the front-top corner and runs along the top (spine) edge to point topEnd, the back-top corner.
 export const shapes = {
@@ -18,7 +19,7 @@ const legacyShapes = {
 };
 export const trims = {Forest:'#405c48', Cream:'#e6dec5', Chestnut:'#795a46', Navy:'#394d65', Black:'#292c2a', Burgundy:'#804352'};
 export const threads = {Ivory:'#fff8dd', Gold:'#d8b969', Navy:'#283c55', Black:'#282725', Rose:'#cf8188', White:'#ffffff'};
-export const fonts = {Serif:"Baskervville, Georgia, serif", Sans:"Mulish, Arial, sans-serif", Italic:"Baskervville, Georgia, serif"};
+export const fonts = {...families, Serif:"Baskervville, Georgia, serif", Sans:"Mulish, Arial, sans-serif", Italic:"Baskervville, Georgia, serif"};
 export const materials = ['Satin','Velvet','Sport Mesh','Polyester Drill','Soft Shimmer','Light Sparkle'];
 export const materialNotes = {
   'Satin':'Smooth, glossy finish that catches the light.',
@@ -190,10 +191,12 @@ export function pickBase(material, name, hexHint) {
 // Each stitch pattern is one tile (w x h, in pad outline units) that repeats across the pad.
 // The preview raises the fabric between stitch lines, so a new design only needs its stitch path.
 // depth: how full the puff is (1 = default); soften: puff spread, defaults to a third of the smaller tile side.
+import {photoQuilts} from '../quilting.js';
 export const quiltDesigns = {
   Diamond: {path:'M-3 -2.4 15 12 33 -2.4M-3 26.4 15 12 33 26.4', w:30, h:24, depth:1, note:'Criss-cross diamonds'},
   Channel: {path:'M-2 6H32', w:30, h:12, depth:.8, note:'Straight lines'},
-  Wave: {path:'M-14 7Q-7 -.7 0 7T14 7T28 7T42 7', w:28, h:12, depth:.8, note:'Soft waves'}
+  Wave: {path:'M-14 7Q-7 -.7 0 7T14 7T28 7T42 7', w:28, h:12, depth:.8, note:'Soft waves'},
+  ...photoQuilts
 };
 export const quilts = Object.keys(quiltDesigns);
 // How light behaves on each fabric. shade/lift: darkening and lightening from the puff; gloss/shine:
@@ -252,19 +255,18 @@ export function trimLabel(d) {
   const binding = (d.trim === MATCH_PAD ? 'Self-coloured' : d.trim) + ' binding';
   return d.edge && d.edge !== 'None' ? `${binding} · ${edgeName(d)}` : binding;
 }
-// A self-coloured binding reads a touch darker than the panel it wraps.
 export function bindingHex(d) {
-  if (d.trim !== MATCH_PAD) return trims[d.trim] || trims.Chestnut;
-  const rgb = parseHex(baseHex(d.material, d.base)) || [128,128,128];
-  return '#' + rgb.map(v => Math.round(v * .86).toString(16).padStart(2,'0')).join('');
+  return d.trim === MATCH_PAD ? baseHex(d.material, d.base) : trims[d.trim] || trims.Chestnut;
 }
-export const motifs = ['Indian flag','Horseshoe','Star'];
+export const heartMotifs = ['Filled heart','Outline heart'];
+export const heartColours = {Red:'#c62838','Blush pink':'#f4b6c2',Ivory:'#fff8dd'};
+export const motifs = ['Indian flag','Straight Indian flag','Horseshoe','Star',...heartMotifs];
 export const steps = ['Shape','Material','Base colour','Embroidery','Quilting','Binding & trim','Complete your set','Review your pad'];
 // Optional matching pieces, in the order they appear in the 'Complete your set' step.
 export const setPieces = ['bonnet','bellBoots','boots','rug'];
 export function freshSet() { return {bonnet:false, bellBoots:false, boots:false, rug:false}; }
 export function freshDesign() {
-  return {version:3, shape:'Dressage 1', horseCoat:'Dark bay', material:'Satin', base:'Petrol Blue', quilt:'Diamond', trim:'Cream', edge:'Twisted cord', edgeColour:'Gold', items:[], set:freshSet()};
+  return {version:3, shape:'Dressage 1', horseCoat:'Dark bay', material:'Satin', base:'Petrol Blue', quilt:'Diamond', trim:MATCH_PAD, edge:'Twisted cord', edgeColour:'Gold', items:[], set:freshSet()};
 }
 // Placeholder wording for every photo slot still waiting on a picture. Edit the text here only;
 // the curator will send exact wording per spot. Keys are referenced from app.js and studio.js.
@@ -322,7 +324,14 @@ export function normalise(value) {
     const copy = {kind:item.kind,x:item.x,y:item.y,size:item.size};
     if (item.kind === 'name' && typeof item.text === 'string' && Object.hasOwn(fonts,item.font) && Object.hasOwn(threads,item.thread)) {
       Object.assign(copy,{text:item.text.slice(0,32),font:item.font,thread:item.thread});
-    } else if (item.kind === 'motif' && motifs.includes(item.motif)) copy.motif = item.motif;
+    } else if (item.kind === 'motif' && motifs.includes(item.motif)) {
+      copy.motif = item.motif;
+      if (heartMotifs.includes(item.motif)) {
+        const colour = item.motifColour ?? 'Red';
+        if (typeof colour !== 'string' || !Object.hasOwn(heartColours,colour)) return null;
+        copy.motifColour = colour;
+      }
+    }
     else if (item.kind === 'logo' && typeof item.src === 'string' && /^data:image\/png;base64,[a-zA-Z0-9+/=]+$/.test(item.src) && Number.isFinite(item.ratio) && item.ratio > 0) {
       Object.assign(copy,{src:item.src,ratio:item.ratio});
     } else return null;

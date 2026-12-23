@@ -3,7 +3,7 @@ import {freshDesign, normalise, horseCoats} from './generated/catalog.js';
 const storageKey='turrf.owner.stable.v1';
 const id=()=>Array.from(crypto.getRandomValues(new Uint32Array(4)),n=>n.toString(16).padStart(8,'0')).join('');
 export function newHorse(name,coat) {
-  return {id:id(),name,coat,choices:[null,null,null,null],focus:0,pad:null,veil:null,drafts:[null,null]};
+  return {id:id(),name,coat,choices:[null,null,null,null],focus:0,pad:null,veil:null,bell:null,boots:null,drafts:[null,null,null,null]};
 }
 export function shade(pad) {
   const {material,base}=pad;
@@ -13,8 +13,8 @@ export function veilColour(horse) {
   return horse.veil || shade(horse.pad || freshDesign());
 }
 export function snapshot(horse) {
-  const {id,name,coat,choices,pad,veil}=horse;
-  return structuredClone({id,name,coat,choices,pad,veil});
+  const {id,name,coat,choices,pad,veil,bell,boots}=horse;
+  return structuredClone({id,name,coat,choices,pad,veil,bell,boots});
 }
 function warn(text) {
   const notice=document.getElementById('storage-note');
@@ -31,6 +31,9 @@ function load() {
       for(const horse of [...data.horses,...data.saved]) {
         if(!Object.hasOwn(horseCoats,horse.coat)||horse.choices?.length!==4)throw Error('Invalid horse');
         if(horse.pad)horse.pad=normalise(horse.pad);
+        horse.bell ??= null;
+        horse.boots ??= null;
+        if(horse.drafts)while(horse.drafts.length<4)horse.drafts.push(null);
       }
       return data;
     }
@@ -40,6 +43,10 @@ function load() {
   return state;
 }
 export const stable=load();
+// Initialised lazily for existing stable profiles. Riding snapshots never include rugs.
+export function wardrobe(horse) {
+  return horse.rugs ??= {type:null,step:'choose',size:null,drafts:{},saved:[]};
+}
 export function activeHorse() {
   return stable.horses.find(h=>h.id===stable.active);
 }
@@ -68,12 +75,16 @@ export function decide(horse,i,value) {
     // Keep the last visible shade if a matching pad is removed.
     if(!value && horse.pad) {
       if(horse.choices[1]==='designed'&&!horse.veil)horse.veil=shade(horse.pad);
-      if(horse.drafts[1]&&!horse.drafts[1].choice)horse.drafts[1].choice=shade(horse.pad);
+      for(const item of [horse.bell,horse.boots,...horse.drafts.slice(1)]) {
+        if(item&&!item.choice)item.choice=shade(horse.pad);
+      }
     }
     horse.pad=value || null;
   }
   if(i===1)horse.veil=value?.choice || null;
-  if(i<2)horse.drafts[i]=null;
+  if(i===2)horse.bell=value;
+  if(i===3)horse.boots=value;
+  horse.drafts[i]=null;
   horse.choices[i]=value?'designed':'skipped';
   horse.focus=horse.choices.indexOf(null);
   remember();

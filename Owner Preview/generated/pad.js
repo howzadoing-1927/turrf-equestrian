@@ -1,4 +1,5 @@
-import {shapes, threads, fonts, escapeHTML, itemLabel, baseHex, resolveMaterial, kidsShapes, kidsOutline, isKidsShape, stickers, quiltDesigns, materialLook, edgeTrims, trimColours, bindingHex, trimLabel, edgeHex} from './catalog.js';
+import {families,nameBox} from '../lettering.js';
+import {shapes, threads, fonts, escapeHTML, itemLabel, baseHex, resolveMaterial, kidsShapes, kidsOutline, isKidsShape, stickers, quiltDesigns, materialLook, edgeTrims, trimColours, bindingHex, trimLabel, edgeHex, heartMotifs, heartColours} from './catalog.js';
 
 const measure = document.createElement('canvas').getContext('2d');
 
@@ -27,7 +28,9 @@ export function padAnchors(d) {
     'Girth strap':[g.strap.x+g.strap.w/2,g.strap.y-2]};
 }
 
+import {photoQuilts,quiltIcon} from '../quilting.js';
 export function quiltSampleSVG(name) {
+  if(Object.hasOwn(photoQuilts,name))return quiltIcon(photoQuilts[name]);
   const q = quiltDesigns[name] || quiltDesigns.Diamond, id = 'quilt-sample-' + String(name).replace(/\W+/g,'-');
   return `<svg viewBox="0 0 56 21" aria-hidden="true"><defs><pattern id="${id}" width="${q.w}" height="${q.h}" patternUnits="userSpaceOnUse" patternTransform="scale(.6)"><path d="${q.path}" fill="none" stroke="#63795e" stroke-width="2.3" stroke-linecap="round"/></pattern></defs><rect width="56" height="21" rx="4" fill="#a7b69c"/><rect width="56" height="21" rx="4" fill="url(#${id})"/></svg>`;
 }
@@ -75,8 +78,18 @@ export function stickerSVG(name) {
   return s || stickerSVG('Star');
 }
 
-export function motifSVG(name) {
+export function motifSVG(name, colour='Red') {
+  if(heartMotifs.includes(name)) {
+    const thread = Object.hasOwn(heartColours,colour) ? heartColours[colour] : heartColours.Red;
+    return `<path d="M30 36C25 32 11 23 11 14C11 3 24 0 30 10C36 0 49 3 49 14C49 23 35 32 30 36Z" fill="${name==='Filled heart'?thread:'none'}" stroke="${thread}" stroke-width="3.5" stroke-linejoin="round"/>`;
+  }
   if(name === 'Indian flag') {
+    const band = (y,h,fill)=>`<path fill="${fill}" d="M5 ${y}c17 -11 33 11 50 0v${h}c-17 11 -33 -11 -50 0Z"/>`;
+    const spokes = Array.from({length:24},(_,i)=>`<path d="M30 20v-4.8" transform="rotate(${i*15} 30 20)"/>`).join('');
+    return band(3.5,33,'#FFFFFF')+band(3.5,11,'#FF9933')+band(25.5,11,'#138808')+
+      `<g stroke="#000080"><circle cx="30" cy="20" r="4.8" fill="none" stroke-width=".65"/><g stroke-width=".34">${spokes}</g><circle cx="30" cy="20" r=".8" fill="#000080" stroke="none"/></g>`;
+  }
+  if(name === 'Straight Indian flag') {
     const spokes = Array.from({length:24},(_,i)=>`<path d="M30 20v-5.8" transform="rotate(${i*15} 30 20)"/>`).join('');
     return `<rect width="60" height="40" rx="1" fill="#fff"/><path fill="#f39444" d="M0 0h60v13.33H0z"/><path fill="#17844b" d="M0 26.67h60V40H0z"/><circle cx="30" cy="20" r="5.9" fill="none" stroke="#192f75" stroke-width=".8"/><g stroke="#192f75" stroke-width=".45">${spokes}</g>`;
   }
@@ -87,6 +100,7 @@ export function motifSVG(name) {
 }
 export function itemBox(item) {
   if(item.kind==='name') {
+    if(Object.hasOwn(families,item.font))return nameBox(measure,item);
     const fontSize = item.size * .42;
     measure.font = (item.font==='Italic'?'italic ':'') + fontSize+'px '+fonts[item.font];
     const width = Math.min(175, Math.max(12,measure.measureText(item.text || 'Name').width));
@@ -144,16 +158,19 @@ function art(item,i,selected,upp,id) {
   const {w,h}=itemBox(item);
   let graphic;
   if(item.kind==='name') {
-    graphic=`<text text-anchor="middle" dominant-baseline="central" font-family="${fonts[item.font]}" font-style="${item.font==='Italic'?'italic':'normal'}" font-size="${item.size*.42}" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="${threads[item.thread]}">${escapeHTML(item.text||'Name')}</text>`;
+    if(Object.hasOwn(families,item.font)) {
+      const box=nameBox(measure,item);
+      graphic=`<text x="${box.x}" y="${box.y}" font-family="${box.family}" font-weight="${box.weight}" font-size="${box.size}" fill="${threads[item.thread]}" xml:space="preserve">${escapeHTML(item.text||'Name')}</text>`;
+    } else graphic=`<text text-anchor="middle" dominant-baseline="central" font-family="${fonts[item.font]}" font-style="${item.font==='Italic'?'italic':'normal'}" font-size="${item.size*.42}" textLength="${w}" lengthAdjust="spacingAndGlyphs" fill="${threads[item.thread]}">${escapeHTML(item.text||'Name')}</text>`;
   } else {
     graphic=item.kind==='logo' ? `<image href="${item.src}" x="${-w/2}" y="${-h/2}" width="${w}" height="${h}"/>` :
-      `<svg x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" viewBox="0 0 60 40">${motifSVG(item.motif)}</svg>`;
+      `<svg x="${-w/2}" y="${-h/2}" width="${w}" height="${h}" viewBox="0 0 60 40">${motifSVG(item.motif,item.motifColour)}</svg>`;
   }
   return `<g data-item="${i}" transform="translate(${item.x} ${item.y})"><title>${escapeHTML(itemLabel(item))}</title><g filter="url(#${id}-thread)">${graphic}</g><rect x="${-w/2-3}" y="${-h/2-3}" width="${w+6}" height="${h+6}" fill="transparent"/>${selected?marker(item,w,h,upp):''}</g>`;
 }
 // A grown-up pad is drawn as one half folded over the spine: the top edge (point 0 to point topEnd) is
 // the fold, and the binding and edge trim run only from the back-top corner round to the front-top corner.
-const BIND_W=20, SEAM_INSET=6, QUILT_SCALE=1.6;
+const BIND_W=14, SEAM_INSET=6, QUILT_SCALE=1.6;
 const frames=new Map();
 function edgeFrame(shape) {
   if(frames.has(shape)) return frames.get(shape);
@@ -283,7 +300,7 @@ function boxPass(src,dst,count,len,step,lineStep,r) {
     for(;x<len;x++) { dst[o+x*step]=acc*inv; acc+=end-src[o+Math.max(0,x-r)*step]; }
   }
 }
-function blur(src,W,H,sigma) {
+export function blur(src,W,H,sigma) {
   if(sigma<.4) return src.slice();
   const a=src.slice(), b=new Float32Array(a.length);
   for(const size of boxSizes(sigma)) {
@@ -368,7 +385,7 @@ function quiltStage(g,q,view,scale,W,H,paint,shape) {
   const stitches=(width,dash)=>c=>{
     c.clip(outline); c.lineWidth=width/QUILT_SCALE; if(dash) c.setLineDash(dash.map(v=>v/QUILT_SCALE));
     for(let tx=Math.floor(view.x/qw)-1;tx<=Math.ceil((view.x+view.w)/qw)+1;tx++)
-      for(let ty=Math.floor(view.y/qh)-1;ty<=Math.ceil((view.y+view.h)/qh)+1;ty++) { units(); c.translate(tx*qw,ty*qh); c.scale(QUILT_SCALE,QUILT_SCALE); c.stroke(stitch); }
+      for(let ty=Math.floor(view.y/qh)-2;ty<=Math.ceil((view.y+view.h)/qh)+1;ty++) { units(); c.translate(tx*qw,ty*qh); c.scale(QUILT_SCALE,QUILT_SCALE); c.stroke(stitch); }
   };
   const lines=mask(stitches(1.5)), thread=mask(stitches(.5,[1.3,1.5]));
   // Puffed cells: a broad dome across each cell and a tight crease at the stitch, rolling off at the pad edge.

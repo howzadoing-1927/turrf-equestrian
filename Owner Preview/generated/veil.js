@@ -55,7 +55,7 @@ function dyeCurves(hex) {
   };
 }
 
-async function preparePortrait(canvas, needHair=true) {
+export async function preparePortrait(canvas, needHair=true) {
   const layers = ['portrait','fabric'];
   if (needHair) layers.push('hair');
   const [photo, fabric, hair] = await Promise.all(layers.map(async name => {

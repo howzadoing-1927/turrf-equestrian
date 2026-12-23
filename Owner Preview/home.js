@@ -4,8 +4,9 @@ import {orderEmail, instagramHandle, instagramUrl, phone, phoneIsPlaceholder} fr
 const products = [
   ['Saddle pads','set-pad-1x1-444','Design a pad'],
   ['Fly veils','set-bonnet-1x1-706','Choose a colour'],
-  ['Bell boots',null,'Coming soon'],
-  ['Boots','set-boots-1x1-706','Coming soon']
+  ['Bell boots','set-bell','Choose colour and fur'],
+  ['Boots','set-boots-1x1-706','Choose colour and fur'],
+  ['Rugs','rug-collection','Design a rug']
 ];
 const riders = [
   ['ridden-1-720','ridden-1-887','Pale pink & white','A rider on a dark bay wearing a pink quilted pad and white bandages'],
@@ -34,7 +35,7 @@ function meet(look,photo,icon,coats) {
       <div class="hm-copy">
         <p class="hm-label">My stable</p>
         <h2>Back to <em>${escapeHTML(look.name)}</em></h2>
-        <p>${look.coat} · ${look.drafts.some(Boolean)?'Draft in progress':'Current look'}</p>
+        <p>${look.coat} · ${look.rugMode?'Rugs':look.drafts.some(Boolean)?'Draft in progress':'Current look'}</p>
       </div>
       ${photo(look)}
       <button class="primary" data-do="studio">Continue designing ${icon('arrow')}</button>
@@ -108,7 +109,7 @@ function contact() {
     '<p>Contact details will be available at launch. This preview doesn’t send enquiries.</p>'}`;
 }
 
-export function initHome({look,paintLook,coatUrl,sheet}) {
+export function initHome({look,paintLook,coatUrl,sheet,paintCurrent}) {
   const root = document.querySelector('main .hm');
   const find = selector=>root.querySelector(selector);
   function showCoat(coat) {
@@ -117,7 +118,7 @@ export function initHome({look,paintLook,coatUrl,sheet}) {
     portrait.setAttribute('aria-label',`${coat} horse`);
     find('[data-do="add"]').dataset.coat = coat;
   }
-  if (look) paintLook(find('.hm-meet .layers'),look);
+  if (look) (paintCurrent||paintLook)(find('.hm-meet .layers'),look);
   else showCoat('Dark bay');
 
   root.addEventListener('click',event=>{

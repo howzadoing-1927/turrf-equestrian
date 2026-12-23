@@ -1,3 +1,4 @@
+import {loadLettering} from './lettering.js';
 // The frame is same-origin, short-lived and owns the studio's document selectors.
 const session = parent.studioSession;
 const $ = selector => document.querySelector(selector);
@@ -7,7 +8,7 @@ async function start() {
   $('#return').onclick = back;
   $('#coat').textContent = `${name} · ${coat}`;
   if (session.piece === 0) {
-    const {initStudio} = await import('./generated/studio.js');
+    const [{initStudio}] = await Promise.all([import('./generated/studio.js'),loadLettering()]);
     const dialog = $('#detail');
     $('.close').onclick = () => dialog.close();
     $('#studio-view').hidden = false;
@@ -16,9 +17,9 @@ async function start() {
       if (!dialog.open) dialog.showModal();
     }, session);
   } else {
-    const {renderVeil} = await import('./generated/veil.js');
+    const {renderAccessory} = await import('./accessories.js?v=acc1');
     $('#veil-view').hidden = false;
-    renderVeil($('#veil-view'), session);
+    renderAccessory($('#veil-view'), session);
   }
   const preview = session.piece === 0 ? $('#horse-pad') : $('.veil-preview canvas');
   if (preview.hasAttribute('aria-busy')) {

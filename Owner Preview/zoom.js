@@ -1,12 +1,20 @@
 import {freshDesign,normalise} from './generated/catalog.js';
-import {queueDraft,remember,decide,shade} from './stable.js';
+import {queueDraft,remember,decide,shade} from './stable.js?v=acc1';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+export function frameRug(layers,view) {
+  const target={body:[1.35,55,47],edge:[1.8,60,63],art:[1.85,69,48],neck:[1.65,31,30]};
+  const [scale,x,y]=target[view]||[1,50,50];
+  layers.style.transition=reduced()?'none':'transform .35s ease';
+  layers.style.transformOrigin=`${x}% ${y}%`;
+  layers.style.transform=`scale(${scale})`;
+}
 function moveCamera(piece,returning=false) {
   if(reduced())return Promise.resolve();
   const layers=document.querySelector('main .layers');
-  const target=piece===0?'scale(2.8) translate(-1%,12%)':'scale(4.3) translate(30%,36%)';
+  const target=['scale(2.8) translate(-1%,12%)','scale(4.3) translate(30%,36%)',
+    'scale(5) translate(10%,-36%)','scale(4) translate(9%,-29%)'][piece];
   const animation=layers.animate([{transform:'none'},{transform:target}],{
     duration:460,fill:'both',easing:'cubic-bezier(.4,0,.2,1)',direction:returning?'reverse':'normal'
   });
@@ -17,30 +25,27 @@ export function openEditor(horse,piece,redraw) {
   if(window.studioSession)return;
   const phone=document.querySelector('.phone');
   const frame=document.createElement('iframe');
-  frame.title=piece===0?'Saddle pad studio':'Fly veil studio';
+  frame.title=['Saddle pad','Fly veil','Bell boots','Boots'][piece]+' studio';
   frame.src='generated/editor.html';
   const draft=horse.drafts[piece];
   const design=structuredClone((piece===0 && draft?.design)||horse.pad||freshDesign());
   design.horseCoat=horse.coat;
-  const choice=draft?draft.choice:horse.veil;
+  const saved=piece===1?{choice:horse.veil}:piece===2?horse.bell:horse.boots;
   let closing=false, timer, shown=false;
   const camera=moveCamera(piece);
   // The host owns all state. The isolated frame receives only a working copy.
   const session={
     frame, piece, name:horse.name, coat:horse.coat, design,
     step:piece===0?draft?.step||0:0,
-    hasPad:!!horse.pad, family:draft?.family,
-    veilOptions:()=>({
-      ...shade(design),horseCoat:horse.coat,
-      veil:horse.pad?choice:choice||shade(design)
-    }),
+    pad:horse.pad?shade(horse.pad):null,
+    accessory:structuredClone(draft||saved||{choice:null,fur:true}),
     draft(value) {
       if(closing)return;
       horse.drafts[piece]=value;
       queueDraft();
     },
     finish:pad=>{if(pad)close(normalise(pad));},
-    applyVeil:value=>close({choice:structuredClone(value)}),
+    applyAccessory:value=>close(structuredClone(value)),
     back:()=>close(),
     async ready() {
       clearTimeout(timer);

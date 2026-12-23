@@ -5,9 +5,17 @@ body { padding-bottom:16px; }
 .return button { min-height:46px; padding:0; font-weight:750; }
 #coat { font-size:.84rem; color:var(--muted); max-width:54%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
 #studio-view .workroom { padding-block:0 12px; }
-.veil-actions { position:sticky; bottom:0; z-index:1; }
+.veil-actions { position:sticky; bottom:0; z-index:1; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+.veil-match:disabled { color:var(--muted); cursor:not-allowed; }
+.boot-fur { border:0; padding:0; margin:0; display:flex; gap:8px; }
+.boot-fur legend { padding:0 0 6px; font-weight:650; }
+.boot-fur label { display:flex; flex:1; justify-content:center; align-items:center; gap:6px; min-height:44px; border:1px solid var(--line); border-radius:10px; font-size:.9rem; }
+.boot-fur label:has(:checked) { background:var(--sage); border-color:var(--green); }
+.boot-fur input { accent-color:var(--green); }
+.veil-colours { grid-template-columns:repeat(3,minmax(0,1fr)); }
 .veil-actions .button { flex:1; padding-inline:8px; }
 .category.veil { padding-bottom:0; }
 @media (min-width:48rem) {
+  .veil-colours { grid-template-columns:repeat(auto-fit,minmax(5rem,1fr)); }
   #studio-view .workroom { padding-top:16px; }
 }

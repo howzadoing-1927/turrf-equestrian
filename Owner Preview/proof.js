@@ -1,8 +1,10 @@
-import {horseCoats, escapeHTML as escapeText, veilLabel} from './generated/catalog.js';
-import {welcome,initHome} from './home.js';
-import {stable, activeHorse, newHorse, remember, snapshot, decide, veilColour} from './stable.js';
-import {coatUrl, paintLook} from './scene.js';
-import {openEditor} from './zoom.js';
+import {horseCoats, escapeHTML as escapeText} from './generated/catalog.js';
+import {welcome,initHome} from './home.js?v=acc1';
+import {stable, activeHorse, newHorse, remember, snapshot, decide, veilColour} from './stable.js?v=acc1';
+import {coatUrl, paintLook} from './scene.js?v=acc1';
+import {openEditor} from './zoom.js?v=acc1';
+import {mountRugs,paintCurrent,rugRows,openRugCopy} from './rug-studio.js?v=acc1';
+import {addRidingLook,bagButton,bindBag,clearPurchasedBag,loadStorefront,quoteBag,renderBag,renderCheckout,renderResult,simulatePay,submitCheckout} from './checkout.js?v=chk1';
 const $ = s => document.querySelector(s);
 const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
 const nav = {home:'Home',studio:'Dress my horse',stable:'My Stable'};
@@ -18,7 +20,7 @@ const button = (action,label,cls='primary') => `<button class="${cls}" data-do="
 const avatar = horse => `<span class="avatar" style="background-image:url('${coatUrl(horse.coat)}')"></span>`;
 function photo(horse,interactive=false) {
   const focus=interactive?horse.focus:-1;
-  const wearing = pieces.filter((_,i)=>horse.choices[i]==='designed');
+  const wearing = horse.rugMode?[]:pieces.filter((_,i)=>horse.choices[i]==='designed');
   const alt = `${horse.coat} horse ${escapeText(horse.name)}${wearing.length?' wearing '+wearing.join(' and ').toLowerCase():' without tack'}`;
   const cue = focus<0 ? '' : `<button data-do="design" class="cue cue${focus}" aria-label="Open ${pieces[focus]}"><span>${icon('arrow')}</span></button>`;
   return `<div class="scene">
@@ -49,19 +51,26 @@ function selector() {
   }).join('')}</div>`;
 }
 function prompt(i) {
-  const labels=['Design your saddle pad',look.choices[0]==='designed'?'Match a fly veil':'Design a fly veil','Enquire about bell boots','Enquire about boots'];
+  const labels=['Design your saddle pad',look.choices[0]==='designed'?'Match a fly veil':'Design a fly veil','Design bell boots','Design boots'];
   const hints=['Choose a cut, fabric and colour.',look.pad?`Match ${look.pad.base} or pick another shade.`:'Choose a shade for your fly veil.',
-    'Bell boots are coming soon.','Boots are coming soon.'];
+    'Choose a colour and a fur collar or plain edge.','Choose a colour and boots with or without fur.'];
   const chosen = look.choices[i]==='designed';
   return `<div class="actions">
     <p>${look.drafts[i]?'Unfinished design · saved as a draft':chosen?describe(look,i):hints[i]}</p>
     ${button('design',`${look.drafts[i]?'Resume '+pieces[i].toLowerCase():chosen?'Edit '+pieces[i].toLowerCase():labels[i]} ${icon('arrow')}`)}
     ${button('skip',chosen?'Remove from look':'Skip for now','link')}
-    ${i>1 && describe(look)?button('review','Review my look','link'):''}
+    ${describe(look)?button('review','Review my look','link'):''}
   </div>`;
 }
+function accessoryDetails(horse,i) {
+  const item=i===2?horse.bell:horse.boots;
+  const colour=i===1?veilColour(horse):item.choice||horse.pad;
+  const matched=i===1?!horse.veil:!item.choice;
+  return colour.base+(matched?' (matches pad)':'')+(i===1?'':item.fur?', with fur':', without fur');
+}
 function describe(horse,index) {
-  const labels=[horse.pad&&`${horse.pad.base} ${horse.pad.shape}`,horse.choices[1]==='designed'&&`${veilLabel(veilColour(horse))} fly veil`];
+  const labels=[horse.pad&&`${horse.pad.base} ${horse.pad.shape}`];
+  for(const i of [1,2,3])if(horse.choices[i]==='designed')labels[i]=`${pieces[i]}: ${escapeText(accessoryDetails(horse,i))}`;
   return index===undefined?labels.filter(Boolean).join(' · '):labels[index];
 }
 function summary() {
@@ -71,7 +80,9 @@ function summary() {
   return `<div class="actions">
     <p>${chosen||'Tap any piece above to try it on.'}</p>
     ${chosen.length?button(already?'saved':'save',already?`${icon('tick')} View saved look`:`${icon('saved')} Save this look`):button('restart','Start again')}
+    ${chosen.length?button('add-bag','Add to bag'):''}
     ${chosen.length?button('enquire','Review enquiry','link'):button('collection','Browse collection','link')}
+    ${bagButton()}
   </div>`;
 }
 function studio() {
@@ -79,7 +90,7 @@ function studio() {
   return `<section class="studio">
     <div class="title">
       <h1 tabindex="-1">${done?`<em>${name()}’s</em> look`:`Dress <em>${name()}</em>`}</h1>
-      <span>${done?'Full look':i>1?'Coming soon':pieces[i]}</span>
+      <span>${done?'Full look':pieces[i]}</span>
     </div>
     ${photo(look,true)}
     ${selector()}
@@ -101,11 +112,18 @@ function render(next=screen,restoring=false) {
   $('.phone').classList.toggle('landing',screen==='home');
   $('.profile').innerHTML=look?`${avatar(look)}<span>${name()}</span>${icon('down')}`:`${icon('stable')} My Stable`;
   $('nav').innerHTML=Object.entries(nav).map(([id,label])=>`<button data-do="${id}" ${id===(screen==='add'?'stable':screen)?'aria-current="page"':''}>${icon(id)}${label}</button>`).join('');
-  main.innerHTML=screen==='home'?welcome({look,photo,button,icon,coats}):screen==='add'?addHorse():studio();
-  main.querySelector('h1').focus({preventScroll:true});
+  const switcher=`<div class="wardrobe-switch" role="group" aria-label="Dress your horse">
+    <button data-do="riding" aria-pressed="${!look?.rugMode}">Riding set</button>
+    <button data-do="rugs" aria-pressed="${!!look?.rugMode}">Rugs</button></div>`;
+  main.innerHTML=screen==='home'?welcome({look,photo,button,icon,coats}):screen==='add'?addHorse():
+    screen==='bag'||screen==='checkout'||screen==='result'?'<section class="checkout-host"></section>':
+    switcher+(look.rugMode?'<section class="rug-studio"></section>':studio());
+  if(screen==='studio'&&look.rugMode)mountRugs($('.rug-studio'),look,showStable);
+  if(screen==='bag'||screen==='checkout'||screen==='result')mountCheckout(screen);
+  main.querySelector('h1')?.focus({preventScroll:true});
   window.scrollTo(0,0);
-  if(screen==='home')return initHome({look,paintLook,coatUrl,sheet});
-  if(screen==='studio')return paintLook(main.querySelector('.layers'),look);
+  if(screen==='home')return initHome({look,paintLook,paintCurrent,coatUrl,sheet});
+  if(screen==='studio'&&!look.rugMode)return paintLook(main.querySelector('.layers'),look);
 }
 function sheet(title,body) {
   if(!dialog.open) previousFocus=document.activeElement;
@@ -115,15 +133,12 @@ function sheet(title,body) {
   dialog.scrollTop=0;
 }
 function detail(i) {
-  if(i>1) {
-    enquiry(i);
-    return;
-  }
   look.focus=i;
   openEditor(look,i,()=>render('studio'));
 }
 function openPiece(i) {
   if(!look) {formFor(null,i,$('.hm-meet [data-do=add]')?.dataset.coat);return;}
+  look.rugMode=false;
   look.focus=i;
   remember();
   render('studio');
@@ -145,7 +160,7 @@ function showStable() {
   if(!look) {formFor(null);return;}
   sheet('My Stable',`<div class="list">${stable.horses.map((h,i)=>`<div class="horse">
     <button data-do="switch" data-id="${i}" aria-pressed="${h===look}">${avatar(h)}<span>${escapeText(h.name)}<small>${h.coat}${h.drafts.some(Boolean)?' · Draft in progress':''}</small></span>${h===look?icon('tick'):''}</button>
-    <button data-do="edit" data-id="${i}" class="link">Edit</button></div>`).join('')}</div>
+    <button data-do="edit" data-id="${i}" class="link">Edit</button></div>${rugRows(h,i)}`).join('')}</div>
     ${button('saved',`${icon('saved')} Saved looks (${stable.saved.length})`,'link')}
     ${button('add',`${icon('plus')} Add another horse`)}`);
 }
@@ -169,15 +184,19 @@ function inspect(index) {
 }
 // Store the previous working copy before applying a saved look.
 function applyLook(horse,source) {
+  if(source.rugCopy){
+    if(openRugCopy(horse,source.rugCopy,source.owner!==horse.id))chooseHorse(horse);
+    return;
+  }
   const before=structuredClone(horse);
   const previous=snapshot(horse);
   if(horse.drafts.some(Boolean))Object.assign(previous,{drafts:before.drafts,focus:horse.focus});
   const backup=(previous.drafts||describe(horse)) &&
     !stable.saved.some(item=>JSON.stringify(item)===JSON.stringify(previous));
   if(backup)stable.saved.unshift(previous);
-  const {choices,pad,veil,drafts=[null,null],focus=-1}=structuredClone(source);
+  const {choices,pad,veil,bell,boots,drafts=[null,null,null,null],focus=-1}=structuredClone(source);
   for(const design of [pad,drafts[0]?.design])if(design)design.horseCoat=horse.coat;
-  Object.assign(horse,{choices,pad,veil,drafts,focus});
+  Object.assign(horse,{choices,pad,veil,bell,boots,drafts,focus,rugMode:false});
   if(!remember()) {
     Object.assign(horse,before);
     if(backup)stable.saved.shift();
@@ -193,19 +212,58 @@ function tryLook(source,exclude=null) {
     ${stable.horses.map((h,i)=>h.id===exclude?'':`<button class="row" data-do="apply" data-id="${i}">${avatar(h)} ${escapeText(h.name)} · ${h.coat}${icon('arrow')}</button>`).join('')}
     ${button('try-new','Add another horse')}`);
 }
-function enquiry(piece) {
+let checkoutStore=null, checkoutQuote=null, checkoutOrder=null, checkoutPaid=false, checkoutError='';
+async function mountCheckout(which) {
+  const host=$('.checkout-host');
+  checkoutStore=checkoutStore||await loadStorefront();
+  if(which==='bag') {
+    host.innerHTML=renderBag(checkoutStore);
+    bindBag(host,()=>render('bag'));
+  } else if(which==='checkout') {
+    host.innerHTML=renderCheckout(checkoutStore,checkoutQuote,checkoutError);
+    host.querySelector('#checkout-form').onsubmit=async event=>{
+      event.preventDefault();
+      const button=event.target.querySelector('button');
+      button.disabled=true;
+      try {
+        checkoutOrder=await submitCheckout(event.target,checkoutQuote);
+        const paid=await simulatePay(checkoutOrder.order_id,'success');
+        checkoutPaid=paid.payment_status==='paid';
+        if(checkoutPaid)clearPurchasedBag();
+        render('result');
+      } catch(error) {
+        checkoutError=error.message;
+        button.disabled=false;
+        mountCheckout('checkout');
+      }
+    };
+  } else {
+    host.innerHTML=renderResult(checkoutOrder,checkoutStore,checkoutPaid);
+    host.querySelector('[data-do=retry-pay]')?.addEventListener('click',async()=>{
+      const paid=await simulatePay(checkoutOrder.order_id,'success');
+      checkoutPaid=paid.payment_status==='paid';
+      if(checkoutPaid)clearPurchasedBag();
+      render('result');
+    });
+  }
+}
+function enquiry() {
   const pad=look?.pad;
-  const lines=['Hello Turrf, I’d like to enquire about '+(pieces[piece]||'this set')+'.'];
+  const lines=['Hello Turrf, I’d like to enquire about this set.'];
   if(look)lines.push(`${look.name} · ${look.coat}`);
-  if(piece===undefined) {
+  if(look) {
     if(pad){
       lines.push([pad.shape,pad.material,pad.base,pad.quilt,`Binding: ${pad.trim}`,pad.edge,pad.edgeColour].filter(Boolean).join(' · '));
-      for(const item of pad.items)lines.push(`Personalisation: ${item.text||item.type||'artwork'}`);
+      for(const item of pad.items){
+        const details=item.kind==='name' ? [item.text,item.font,item.thread] :
+          item.kind==='motif' ? [item.motif,item.motifColour] : ['Custom logo'];
+        lines.push(`Personalisation: ${details.filter(Boolean).join(' · ')}`);
+      }
     }
-    if(look.choices[1]==='designed')lines.push(`Fly veil: ${veilLabel(veilColour(look))}`);
+    for(const i of [1,2,3])if(look.choices[i]==='designed')lines.push(`${pieces[i]}: ${accessoryDetails(look,i)}`);
   }
   lines.push('Please confirm sizing, availability and price.');
-  sheet(pieces[piece]||'Your enquiry',`<p>${piece!==undefined?'Coming soon. ':''}Copy this message to share with Turrf. Nothing is sent automatically.</p>
+  sheet('Your enquiry',`<p>Copy this message to share with Turrf. Nothing is sent automatically.</p>
     <textarea aria-label="Enquiry message" rows="7">${escapeText(lines.join('\n'))}</textarea>
     ${button('copy','Copy enquiry')}<p role="status"></p>`);
 }
@@ -234,6 +292,19 @@ document.addEventListener('click',e=>{
     case 'home':
       if(screen==='home')history.replaceState({screen:'home'},'');
       render('home');break;
+    case 'rugs':
+    case 'riding':
+      look.rugMode=action==='rugs';remember();render('studio');break;
+    case 'rug-resume':
+    case 'rug-open':
+    case 'rug-transfer':{
+      const h=stable.horses[el.dataset.horse];
+      const rugCopy=h.rugs.saved[el.dataset.id];
+      if(action==='rug-transfer')tryLook({rugCopy,owner:h.id},h.id);
+      else if(action==='rug-open')applyLook(h,{rugCopy,owner:h.id});
+      else {h.rugMode=true;chooseHorse(h);}
+      break;
+    }
     case 'add':formFor(null,0,el.dataset.coat);break;
     case 'try-new':formFor(null,0,'Dark bay',pending);break;
     case 'apply':applyLook(stable.horses[el.dataset.id],pending);break;
@@ -243,6 +314,13 @@ document.addEventListener('click',e=>{
       break;
     }
     case 'enquire':enquiry();break;
+    case 'add-bag':
+      addRidingLook(look).then(()=>{$('#notice').textContent='Added to bag.';render('bag');}).catch(error=>{$('#notice').textContent=error.message;});
+      break;
+    case 'bag':render('bag');break;
+    case 'checkout':
+      quoteBag().then(quote=>{checkoutQuote=quote;checkoutError='';render('checkout');}).catch(error=>{checkoutError=error.message;render('bag');$('#notice').textContent=error.message;});
+      break;
     case 'review':look.focus=-1;remember();render();break;
     case 'studio':if(look)render('studio');else if(screen!=='add')formFor(null,0,$('.hm-meet [data-do=add]')?.dataset.coat);break;
     case 'coat':
@@ -256,10 +334,13 @@ document.addEventListener('click',e=>{
     case 'edit':formFor(stable.horses[el.dataset.id]);break;
     case 'collection':collection();break;
     case 'browse':
-      if(+el.dataset.id>1)enquiry(+el.dataset.id);
+      if(el.dataset.id==='4'){
+        if(!look)formFor(null,4,$('.hm-meet [data-do=add]')?.dataset.coat);
+        else {look.rugMode=true;remember();render('studio');}
+      }
       else {
         openPiece(+el.dataset.id);
-        if(look && +el.dataset.id<2)detail(+el.dataset.id);
+        if(look)detail(+el.dataset.id);
       }
       break;
     case 'piece':openPiece(+el.dataset.id);break;
@@ -283,10 +364,12 @@ document.addEventListener('click',e=>{
   }
 });
 main.addEventListener('input',e=>{
+  if(screen!=='add')return;
   if($('#given'))$('#given').textContent=e.target.value.trim() || 'my horse';
   e.target.setCustomValidity('');
 });
 main.addEventListener('submit',e=>{
+  if(screen!=='add')return;
   e.preventDefault();
   const input=$('#horse');
   if(!input.value.trim()) {
@@ -297,7 +380,8 @@ main.addEventListener('submit',e=>{
   const horse=editing||newHorse(input.value.trim(),coat);
   if(!editing) {
     stable.horses.push(horse);
-    horse.focus=startPiece;
+    horse.rugMode=startPiece===4;
+    horse.focus=horse.rugMode?0:startPiece;
     if(pending)return applyLook(horse,pending);
   } else {
     horse.name=input.value.trim();

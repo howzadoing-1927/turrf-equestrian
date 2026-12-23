@@ -1,3 +1,5 @@
+import {quiltLight} from '../quilting.js';
+import {blur} from './pad.js';
 import {baseHex, bindingHex, edgeHex, horseCoats} from './catalog.js';
 import {fabricLook, fitItem, itemBox, padFold, padLabel, padView, projectedItems, textureImage} from './pad.js';
 import {hairCurve, lightCurve} from './veil.js';
@@ -113,12 +115,13 @@ function paintPad(data,zones,light,trim,d) {
   const texture=look.texture&&textureImage(look.texture);
   const size=texture&&Math.round(texture.width*look.textureScale*1.8);
   const weave=texture&&pixels(texture,size,size), channel=quiltChannel[d.quilt];
+  const extra=channel===undefined ? quiltLight(d,width,height,horsePoint,blur) : null;
   for(let y=0;y<height;y++) for(let x=0;x<width;x++) {
     const i=(y*width+x)*4;
     if(!zones[i]) continue;
     // Zones: silhouette coverage, cloth/keeper/binding, distance to open edge.
     const alpha=zones[i]/255, region=zones[i+1], depth=zones[i+2]/5;
-    const value=light[i+channel], dye=region===1?strap:cloth;
+    const value=extra ? (region ? light[i] : extra(i/4,x,y,depth)) : light[i+channel], dye=region===1?strap:cloth;
     let grain=0, sheen=0;
     if(!region&&weave) {
       grain=(weave[4*((y%size)*size+x%size)]-128)*look.textureTone;

@@ -1,0 +1,75 @@
+.hm-products [data-id="4"] {grid-column:1/-1}
+.hm-products [data-id="4"] span {aspect-ratio:2.1}
+.hm-products [data-id="4"] img {object-position:50% 35%}
+.wardrobe-switch {display:flex;margin:10px var(--gutter) 0;background:#ecece3;border-radius:10px;padding:3px}
+.wardrobe-switch button {flex:1;font-size:.94rem;border-radius:8px}
+.wardrobe-switch [aria-pressed=true] {background:var(--green);color:white}
+.rug-head,.rug-heading,.rug-nav,.rug-pair {display:flex;align-items:center;justify-content:space-between;gap:12px}
+.rug-head {padding:6px var(--gutter)}
+.rug-head h1 {font-size:1.85rem}
+.rug-head button {font-size:.87rem;flex-shrink:0;text-decoration:underline;text-underline-offset:4px}
+.rug-head button[hidden] {display:none}
+.rug-scene {position:sticky;top:env(safe-area-inset-top);z-index:1}
+.rug-scene .layers {pointer-events:auto}
+.rug-scene .layers>img {object-fit:cover}
+.rug-scene .rug-art {overflow:visible}
+.rug-controls [hidden] {display:none}
+.rug-controls .art-size {white-space:nowrap}
+.rug-controls .art-size input {flex:1;min-width:0;width:auto;padding:0;margin:0}
+.rug-controls .lettering input {width:16px;height:16px;min-height:16px;padding:0}
+.rug-controls .rug-fit details {overflow-x:auto}
+.rug-controls {padding:16px var(--gutter) 0;overflow-wrap:anywhere}
+.rug-heading {margin-bottom:14px}
+.rug-heading h2 {font-size:1.7rem}
+.rug-heading small {color:var(--muted);font-weight:700;white-space:nowrap}
+.rug-types,.rug-options>div,.rug-presets,.rug-families,.rug-swatches {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+.rug-types button,.rug-options button,.rug-presets button,.rug-pair button,.rug-nav [data-rug=stable],.rug-rows button {
+  padding:9px;border-radius:9px;border:1px solid var(--line);background:#fffefa;font-size:.92rem;
+}
+.rug-types button {text-align:left;display:block;padding:12px 10px}
+.rug-types strong,.rug-types small,.rug-rows small {display:block}
+.rug-types strong {font-size:.98rem;line-height:1.18}
+.rug-types small,.rug-rows small {font-size:.83rem;color:var(--muted);font-weight:500;line-height:1.3;margin-top:5px}
+.rug-controls :is(.rug-types,.rug-options,.rug-presets) [aria-pressed=true] {border-color:var(--green);background:var(--sage);box-shadow:inset 0 0 0 1px var(--green)}
+.rug-start h3 {font:400 1.4rem Baskervville,serif;margin:18px 0 12px}
+.rug-start,.rug-controls :is(button,input,select,summary) {scroll-margin-top:calc(min(75vw,42svh) + 12px);scroll-margin-bottom:12px}
+.rug-start .primary,.rug-nav,.rug-pair,.rug-status {margin-top:14px}
+.rug-options,.rug-colours {margin:14px 0}
+.rug-controls legend {margin-bottom:8px}
+.rug-options button {min-height:44px;line-height:1.25}
+.rug-options-wide>div {grid-template-columns:1fr}
+.rug-help,.rug-owner-note {margin:8px 0 12px;font-size:.87rem}
+.rug-owner-note {color:#70532d;font-weight:700}
+.rug-controls p {text-wrap:pretty}
+.rug-controls .rug-fit-prompt {padding:0}
+.rug-presets button:only-child {grid-column:1/-1}
+.rug-families {grid-template-columns:repeat(4,minmax(0,1fr));font-size:.84rem;gap:2px;margin:4px 0 10px;border-bottom:1px solid var(--line)}
+.rug-families [aria-pressed=true] {box-shadow:inset 0 -3px var(--green)}
+.rug-swatches {grid-template-columns:repeat(auto-fit,minmax(3.8rem,1fr));gap:8px 2px}
+.rug-swatches button {flex-direction:column;font-size:.78rem;font-weight:550;justify-content:start;padding-top:4px}
+.rug-swatches span {width:36px;height:36px;border:1px solid #0002;border-radius:50%}
+.rug-swatches [aria-pressed=true] span {outline:2px solid var(--green);outline-offset:2px}
+.rug-nav .link {margin:0}
+.rug-nav .primary,.rug-pair button {flex:1}
+.rug-spec>div {display:grid;grid-template-columns:1fr auto;align-items:center;border-top:1px solid var(--line);padding:4px 0 12px}
+.rug-spec p {grid-column:1/-1}
+.rug-spec button {text-decoration:underline;font-size:.87rem}
+.rug-status {text-align:center}
+.rug-rows {padding-bottom:10px}
+.rug-rows>button {width:100%;background:var(--sage)}
+.rug-rows>div {display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:6px;margin-top:6px}
+.rug-rows>div button {display:block;text-align:left;font-size:.85rem}
+.rug-rows>div button:last-child {text-align:center}
+@media (min-width:48rem) {
+  .hm-products [data-id="4"] span {aspect-ratio:3.5}
+  .rug-types {gap:12px}
+  .rug-types button {padding:15px}
+}
+@media (max-height:650px),(min-width:480px) {
+  .rug-scene {max-height:42svh;aspect-ratio:auto;height:min(75vw,42svh)}
+  .rug-scene .layers {width:min(100%,56svh);margin:auto}
+  .rug-scene {background:#ebe1d2}
+}
+@media (hover:hover) {
+  .rug-controls button:not(.primary):hover,.wardrobe-switch button[aria-pressed=false]:hover {background:#edf1e6}
+}
