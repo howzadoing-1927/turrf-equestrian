@@ -104,15 +104,38 @@ diamond = 144+1.54*(navy-64)
 safe = smooth((448-y)/6)*smooth((840-x)/7)*smooth((x-329)/9+10*smooth((309-y)/10))
 safe *= 1-blur(np.maximum(edging(15),cv2.dilate(hardware,np.ones((11,11),np.uint8))),2)
 diamond = smooth_light+(diamond-smooth_light)*safe
-phase = np.abs((v%25)-12.5)
-channel = smooth_light + 8-25*np.exp(-phase/3)-29*np.exp(-phase**2)
-channel += 6*np.sin(u*2.4)*np.exp(-phase**2)
+# Horizontal quilting: padded bands about 6 inches apart. Each band has a
+# recessed stitch, a raised crown, and light from above so it reads as quilting.
+period = 48
+across = np.mod(v, period)
+to_stitch = np.minimum(across, period-across)
+stitch = np.exp(-(to_stitch**2)/(2*1.9**2))
+puff = np.sin(np.pi*across/period)**1.15
+slope = np.sin(2*np.pi*across/period)
+quilted = smooth_light + 16*puff + 30*slope - 48*stitch
+channel = smooth_light + (quilted-smooth_light)*safe
 inside = blur(outer,1.2)
 # Rounded binding and running thread along both sides of the tape.
 thread = (edging(6)-edging(4))*(14+11*np.sin(2.2*(x+y)))
 tape = 109 + grain*4 + thread + cord*36 + (base-186)*.60
 save('cloth', *((layer+(tape-layer)*binding)*inside
                 for layer in [smooth_light,diamond,channel]))
+
+# Show rug: soft nap over the photographed folds, a turned-back collar
+# with a rolled lip, and a clean rear edge that exposes the horse's tail.
+lip = [(484,207),(470,232),(447,260),(420,285),(392,301),(368,309)]
+turn = polygon(seam[:8]+lip[::-1])
+shade = blur(smooth_light,1.6)
+nap = shade + .22*np.maximum(shade-145,0) + grain*4
+nap += turn*(19+9*np.sin((x+y)*.14)) - 47*blur(stroke(lip,5),2)
+nap += 31*stroke([(a-2,b-3) for a,b in lip],2)
+rear = smooth((np.interp(y,[260,288,330,382],[844,850,853,851])-x)/1.5)
+# Isolate bright buckle faces so webbing can take the selected body dye.
+buckles = ((abs(x-327)<10) & (y>332)) | ((abs(x-574)<91) & (abs(y-417)<11))
+# Shadow the farther strap where the two bands cross below the hem.
+near = stroke([(529,450),(552,463),(580,473),(603,476),(619,474),(634,467)],12)
+cross_shadow = under*(1-near)*blur(near,4)
+save('show', nap*body+cross_shadow*255, buckles*hardware*255, rear*255)
 
 # Reuse real zebra stripes in their original panel; repeat a clean swatch for
 # straight cuts extending beyond that panel. Use local yarn contrast for fly.

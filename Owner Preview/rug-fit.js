@@ -50,9 +50,9 @@ export function fitControls(d, horse) {
         <tbody>${rugSizes.map(s => `<tr${s.inches === d.size ? ' aria-current="true"' : ''}><th scope="row">${s.feet}</th><td>${s.cm}</td><td>${s.hh}</td><td>${s.backSeamCm}</td></tr>`).join('')}</tbody>
       </table>
     </details>
-    <button type="button" class="rug-fit-neck" role="switch" aria-checked="${!!d.neck}">Add neck cover</button>
+    ${d.type==='show'?'':`<button type="button" class="rug-fit-neck" role="switch" aria-checked="${!!d.neck}">Add neck cover</button>
     <p>Matches the upper fabric, colour and binding.</p>
-    ${soundButton()}
+    ${soundButton()}`}
   </div>`;
 }
 
@@ -62,6 +62,7 @@ export function bindFit(root, d, horse, changed) {
     d.size = Number(event.target.value) || null;
     changed(true);
   };
+  if (d.type === 'show') return;
   fit.querySelector('.rug-fit-neck').onclick = event => {
     d.neck = !d.neck;
     event.currentTarget.setAttribute('aria-checked', d.neck);

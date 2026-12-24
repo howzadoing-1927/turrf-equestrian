@@ -159,17 +159,29 @@ def journey(browser, width, height):
         shot("reopened")
         tap('[data-do=rugs]')
         tap('[data-rug=type][data-value=stable]')
+        assert page.locator('[data-rug=preset]').count()==2
+        assert page.inner_text('.rug-presets').split()==['Diamond','Horizontal','quilting']
+        tap('[data-rug=preset][data-value="1"]')
         tap('[data-rug=begin]')
+        assert page.locator('[data-key=fabric]').count()==0
+        assert 'Polyester drill' not in page.inner_text('.rug-controls')
+        assert 'Nylon' in page.inner_text('.rug-controls') and 'Swiss Cotton' in page.inner_text('.rug-controls')
+        tap('[data-key=lining][data-value="Fleece"]')
         tap('.rug-fit-neck')
         tap('[data-rug=next]')
         tap('[data-key=fill][data-value="200"]')
         tap('[data-rug=next]')
+        assert page.inner_text('.rug-heading h2')=='Colours'
+        assert page.locator('[data-key=pattern]').count()==0
         tap('[data-rug=shade]:has-text("Match saddle pad")')
         tap('[data-rug=next]')
         tap('[data-art=pad]')
         expect(page.locator('[data-art-select]')).to_have_count(len(saved["pad"]["items"]))
         tap('[data-rug=next]')
-        assert '200 g (Medium)' in page.input_value('.rug-controls textarea')
+        text=page.input_value('.rug-controls textarea')
+        assert '200 g (Medium)' in text
+        assert 'Horizontal quilting' in text and 'Fleece' in text
+        assert 'Polyester drill' not in text and 'Style:' not in text
         tap('[data-do=riding]')
         overview()
         assert state()['horses'][0]['pad']==saved['pad']

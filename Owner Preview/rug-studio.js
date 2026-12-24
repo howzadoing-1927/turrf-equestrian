@@ -3,11 +3,11 @@ import {wardrobe,remember,queueDraft} from './stable.js?v=acc1';
 import {coatUrl,paintLook} from './scene.js?v=acc1';
 import {frameRug} from './zoom.js?v=acc1';
 import {loadLettering} from './lettering.js';
-import {categories,steps,labels,makeRug,ensureRug,specifications,shades,shadeName,padShade,hasLower,denierName,fillName,ownerNote} from './rug-catalog.js?v=edu1';
-import {fitControls,bindFit,neckPrompt,bindPrompt,nicker} from './rug-fit.js?v=edu1';
-import {paintRug} from './rug-render.js';
-import {artControls,bindArt,drawArt,artSummary,fitArt} from './rug-art.js';
-import {addRug} from './checkout.js?v=chk1';
+import {categories,steps,labels,makeRug,ensureRug,specifications,shades,shadeName,padShade,hasLower,denierName,fillName,ownerNote,shadeNote} from './rug-catalog.js?v=show2';
+import {fitControls,bindFit,neckPrompt,bindPrompt,nicker} from './rug-fit.js?v=show2';
+import {paintRug} from './rug-render.js?v=show2';
+import {artControls,bindArt,drawArt,artSummary,fitArt,artMaskReady} from './rug-art.js?v=fly2';
+import {addRug} from './checkout.js?v=show2';
 
 const btn=(action,label,value='',cls='')=>`<button type="button" class="${cls}" data-rug="${action}" data-value="${esc(String(value))}">${label}</button>`;
 const options=(key,title,values,current,format=String,wide=false)=>`<fieldset class="rug-options${wide?' rug-options-wide':''}">
@@ -15,7 +15,12 @@ const options=(key,title,values,current,format=String,wide=false)=>`<fieldset cl
     data-value="${esc(String(value))}" aria-pressed="${value===current}">${esc(format(value))}</button>`).join('')}</div></fieldset>`;
 const ownerChoices=d=>(categories[d.type].choices||[]).map(choice=>
   `${options(choice.key,choice.title,choice.values,d[choice.key],String,true)}
-   <p class="rug-owner-note">${esc(ownerNote)}</p>`).join('');
+   ${choice.owner?`<p class="rug-owner-note">${esc(ownerNote)}</p>`:''}`).join('');
+function stepTitle(type,step){
+  if(type==='show')return {fit:'Rug size',colour:'Colour',art:'Personalisation'}[step]||labels[step];
+  return step==='colour'&&(type==='fly'||categories[type]?.colours||(categories[type]?.prints||[]).length<2)?'Colours':labels[step];
+}
+const lookIndex=(type,draft)=>type==='stable'?(draft.quilt==='Channel'?1:0):draft.pattern==='Zebra'?1:0;
 
 function layers(horse){
   return `<img src="${coatUrl(horse.coat)}" width="1024" height="768" alt="">
@@ -26,7 +31,8 @@ async function paint(target,horse,d,editing=false){
   const canvas=target.querySelector('canvas');
   target.setAttribute('aria-busy','true');
   try {
-    await Promise.all([paintRug(canvas,d),loadLettering(d.items)]);
+    await Promise.all([paintRug(canvas,d),loadLettering(d.items),artMaskReady()]);
+    fitArt(d);
     if(canvas.isConnected)drawArt(target.querySelector('.rug-art'),d,editing);
   } catch(error) {
     console.error(error);
@@ -40,15 +46,24 @@ export function paintCurrent(target,horse){
   if(d)return paint(target,horse,d);
 }
 
+function startIndex(w,type){
+  const draft=w.drafts[type];
+  if(!draft)return 0;
+  if(categories[type].plainStart===false)return lookIndex(type,draft);
+  return -2;
+}
 function choices(w,type,index){
   const c=categories[type];
   const previous=w.drafts[w.type];
-  const carry=previous&&type!==w.type?[[-3,'Keep my colours & artwork']]:[];
+  const looksOnly=c?.plainStart===false;
+  const carry=!looksOnly&&previous&&type!==w.type?[[-3,'Keep my colours & artwork']]:[];
+  const presets=!c?[]:looksOnly?c.looks.map(([name],i)=>[i,name]):
+    [...(w.drafts[type]?[[-2,'Your draft']]:[]),...carry,...c.looks.map(([name],i)=>[i,name]),[-1,'Start plain']];
   return `<div class="rug-types">${Object.entries(categories).map(([key,val])=>`
     <button data-rug="type" data-value="${key}" aria-pressed="${type===key}">
       <strong>${val.name}</strong><small>${val.use}</small></button>`).join('')}</div>
-    ${c?`<div class="rug-start"><h3>${c.name}</h3>
-      <div class="rug-presets">${[...(w.drafts[type]?[[-2,'Your draft']]:[]),...carry,...c.looks.map(([name],i)=>[i,name]),[-1,'Start plain']]
+    ${c&&!c.skipStart?`<div class="rug-start"><h3>${c.name}</h3>
+      <div class="rug-presets">${presets
         .map(([i,label])=>`<button data-rug="preset" data-value="${i}" aria-pressed="${index===i}">${label}</button>`).join('')}</div>
       ${btn('begin',index===-2?'Resume design':'Customise this rug',null,'primary')}</div>`:''}`;
 }
@@ -72,13 +87,19 @@ function palette(d,horse,key,title,group){
     <div class="rug-swatches">${row.map(([name,value])=>`<button data-rug="shade" data-value="${value}" aria-pressed="${hex===value}">
       <span style="background:${value}"></span>${name}</button>`).join('')}</div></fieldset>`;
 }
+function fixedPalette(d){
+  return `<fieldset class="rug-colours"><legend>Colour · ${esc(shadeName(d.body))}</legend>
+    <div class="rug-swatches${d.type==='show'?' show-swatches':''}">${Object.entries(categories[d.type].colours).map(([name,value])=>`<button data-rug="shade" data-value="${value}" aria-pressed="${d.body===value}">
+      <span style="background:${value}"></span>${name}</button>`).join('')}</div>
+    <p class="rug-help">${esc(shadeNote)}</p></fieldset>`;
+}
 
 function review(d,horse){
   const spec=specifications(d,horse,artSummary(d));
-  const lines=Object.entries(spec).map(([key,values])=>`${labels[key]}: ${values.join('; ')}`);
+  const lines=Object.entries(spec).map(([key,values])=>`${stepTitle(d.type,key)}: ${values.join('; ')}`);
   const message=`Turrf rug enquiry · ${horse.name} (${horse.coat})\n${lines.join('\n')}\nPlease confirm the materials, fit, availability and price.`;
   return `<div class="rug-spec">${Object.entries(spec).map(([key,values])=>`
-    <div><strong>${labels[key]}</strong>${steps(d.type).includes(key)?btn('edit','Edit',key):''}
+    <div><strong>${stepTitle(d.type,key)}</strong>${steps(d.type,d).includes(key)?btn('edit','Edit',key):''}
       ${values.map(value=>`<p>${esc(value)}</p>`).join('')}</div>`).join('')}</div>
     ${btn('save','Save rug to My Stable','','primary')}
     ${btn('add-bag','Add to bag')}
@@ -89,16 +110,19 @@ function review(d,horse){
 
 export function mountRugs(root,horse,showStable){
   const w=wardrobe(horse);
-  let type=w.type, index=w.drafts[type]?-2:0,step=w.step,asking=false;
+  let type=w.type, step=w.step,asking=false;
+  if(type&&!categories[type]){step=w.step='choose';type=w.type=null;}
+  let index=w.drafts[type]&&step&&step!=='choose'?-2:startIndex(w,type);
   if(type&&w.drafts[type])ensureRug(w.drafts[type]);
-  if(type&&step&&step!=='choose'&&!steps(type).includes(step))step=w.step=categories[type].binding?'finish':'art';
+  if(type&&step&&step!=='choose'&&!steps(type,w.drafts[type]).includes(step))step=w.step=categories[type].binding?'finish':'art';
   const camera=()=>({finish:'edge',art:'art',colour:'body'}[step]||'full');
   let field=step==='finish'?'binding':'body',family='Blues',view=camera(),returnToReview=false;
   function current(){
+    if(!type)return null;
     if(index===-2)return ensureRug(w.drafts[type]);
     const d=makeRug(type,index,w.size),prior=w.drafts[w.type];
     if(prior&&prior.type!==type){
-      d.neck=prior.neck;
+      d.neck=type!=='show'&&prior.neck;
       if(categories[type].weights)d.fill=prior.fill;
       if(index===-3){
         for(const k of ['body','binding','lower','items'])d[k]=structuredClone(prior[k]);
@@ -115,7 +139,7 @@ export function mountRugs(root,horse,showStable){
   const scene=root.querySelector('.layers'),zoom=root.querySelector('[data-rug=zoom]');
   function render(reset=true){
     const d=type?current():null;
-    const flow=type?steps(type):[],at=flow.indexOf(step);
+    const flow=type?steps(type,d):[],at=flow.indexOf(step);
     const prevScroll=window.scrollY;
     const selected=field==='lower'&&!hasLower(d||{})?'body':field;
     let html='';
@@ -126,7 +150,8 @@ export function mountRugs(root,horse,showStable){
       case 'fill':html=`${options('fill','Filling weight',categories[type].weights,d.fill,fillName)}
         <p class="rug-help">Fill is the insulation inside the rug, measured in grams (g). More grams means more warmth. 0 g has no added fill. Sample weights · To confirm.</p>${btn('unset','Confirm later','','link')}`;break;
       case 'colour':
-        html=options('pattern','Style',categories[type].prints,d.pattern)+
+        html=categories[type].colours?fixedPalette(d):
+          ((categories[type].prints||[]).length>1&&type!=='fly'?options('pattern','Style',categories[type].prints,d.pattern):'')+
           (hasLower(d)?options('field','Colour area',['body','lower'],selected,v=>v==='body'?'Upper body':'Lower panel'):'')+
           palette(d,horse,selected,selected==='lower'?'Lower panel':'Body',family);break;
       case 'finish':
@@ -139,7 +164,7 @@ export function mountRugs(root,horse,showStable){
     zoom.hidden=!d||asking;
     zoom.textContent=view==='full'?'Zoom in':'Full horse';
     root.querySelector('.rug-controls').innerHTML=`
-      ${asking?'':`<div class="rug-heading"><h2>${labels[step]}</h2>${step!=='choose'?`<small>${at+1} of ${flow.length}</small>`:''}</div>`}
+      ${asking?'':`<div class="rug-heading"><h2>${stepTitle(type,step)}</h2>${step!=='choose'?`<small>${at+1} of ${flow.length}</small>`:''}</div>`}
       ${html}
       ${step==='choose'||asking?'':`<div class="rug-nav">${btn('back','Back','','link')}${step==='review'?btn('stable','My Stable'):btn('next',next,'','primary')}</div>`}
       `;
@@ -157,6 +182,7 @@ export function mountRugs(root,horse,showStable){
   }
   function changed(redraw=false){
     const d=current();
+    if(d)fitArt(d);
     if(step==='fit')w.size=d.size;
     if(redraw){remember();render(false);}
     else {queueDraft();drawArt(root.querySelector('.rug-art'),d,true);}
@@ -174,22 +200,31 @@ export function mountRugs(root,horse,showStable){
     const button=event.target.closest('[data-rug]');
     if(!button)return;
     const {rug:action,value,key}=button.dataset;
-    const d=type?current():null,flow=type?steps(type):[],at=flow.indexOf(step);
+    const d=type?current():null,flow=type?steps(type,d):[],at=flow.indexOf(step);
     const advance=()=>changeStep(returnToReview?'review':flow[at+1]);
     switch(action){
       case 'type':
-        type=value;index=w.drafts[type]?-2:0;view='full';render(false);
+        type=value;view='full';
+        if(categories[type].skipStart){
+          if(w.drafts[type])ensureRug(w.drafts[type]);
+          else w.drafts[type]=makeRug(type,0,w.size);
+          index=-2;w.type=type;changeStep('fit');return;
+        }
+        index=startIndex(w,type);render(false);
         root.querySelector('.rug-start').scrollIntoView({block:'nearest'});return;
       case 'preset':index=Number(value);render(false);return;
       case 'begin':{
-        if(index!==-2){
-          if(w.drafts[type])archive(w,w.drafts[type]);
+        const draft=w.drafts[type];
+        const resume=draft&&categories[type].plainStart===false&&index===lookIndex(type,draft);
+        if(resume)index=-2;
+        else if(index!==-2){
+          if(draft)archive(w,draft);
           w.drafts[type]=d;index=-2;
         }
         w.type=type;changeStep('fit');return;
       }
       case 'zoom':
-        view=view!=='full'?'full':step==='finish'?'edge':step==='art'?'art':step==='fit'?'neck':'body';
+        view=view!=='full'?'full':step==='finish'?'edge':step==='art'?'art':step==='fit'&&type!=='show'?'neck':'body';
         frameRug(root.querySelector('.layers'),view);
         button.textContent=view==='full'?'Zoom in':'Full horse';return;
       case 'set':
@@ -208,7 +243,7 @@ export function mountRugs(root,horse,showStable){
       case 'unset':d.fill=null;advance();return;
       case 'back':changeStep(returnToReview?'review':flow[at-1]);return;
       case 'next':
-        if(step==='fit'&&!d.neck&&!d.asked){
+        if(step==='fit'&&type!=='show'&&!d.neck&&!d.asked){
           asking=true;d.asked=true;view='full';remember();nicker();render();return;
         }
         advance();return;

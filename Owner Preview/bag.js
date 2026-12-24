@@ -1,3 +1,5 @@
+import {shadeName,rugSizeCm} from './rug-catalog.js?v=show2';
+
 const KEY = 'turrf.owner.bag.v1';
 
 export function readBag() {
@@ -71,11 +73,18 @@ export function rugLine(horse, design, sizes) {
     line_id: id(), set_id: id(), product_type: 'rug', quantity: 1,
     horse_label: horse.name, coat: horse.coat, size_code: design.size ? String(design.size) : '',
     configuration: {
-      type: design.type, size_inches: design.size, size_cm: design.size ? Math.round(design.size * 2.54) : null,
-      denier: design.denier, lining: design.lining, fabric: design.fabric, fleeceType: design.fleeceType,
-      mesh: design.mesh, combo: design.combo, rainFabric: design.rainFabric, fill_g: design.fill,
-      neck: !!design.neck, body: design.body, pattern: design.pattern, lower: design.lower,
-      panel: design.panel, binding: design.binding, items: structuredClone(design.items || []),
+      type: design.type, size_inches: design.size, size_cm: rugSizeCm(design.type,design.size),
+      body: design.body, pattern: design.pattern, items: structuredClone(design.items || []),
+      ...(design.type === 'show' ? {
+        shade: shadeName(design.body, horse), neck: false, collar: 'Short folded',
+        belly_straps: 'Crossed', tail_cord: 'Under-tail', binding: design.body,
+        strap_colour: design.body, cord_colour: design.body, piping: 'Tonal',
+      } : {
+        denier: design.denier, lining: design.lining, fabric: design.fabric,
+        mesh: design.mesh, combo: design.combo, rainFabric: design.rainFabric, fill_g: design.fill,
+        quilt: design.quilt, neck: !!design.neck, lower: design.lower,
+        panel: design.panel, binding: design.binding,
+      }),
     },
   };
 }

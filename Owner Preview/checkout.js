@@ -1,5 +1,6 @@
 import {escapeHTML} from './generated/catalog.js';
-import {addLines, bagCount, readBag, ridingLines, rugLine, writeBag} from './bag.js';
+import {rugSizeCm} from './rug-catalog.js?v=show2';
+import {addLines, bagCount, readBag, ridingLines, rugLine, writeBag} from './bag.js?v=show2';
 import {originalFor} from './artwork.js';
 
 const money = (minor, currency) => currency ? `${currency} ${(minor / 100).toFixed(2)}` : 'Price to confirm';
@@ -58,7 +59,8 @@ export function renderBag(store) {
   return `<section class="checkout">
     <h1 tabindex="-1">Bag</h1>
     ${bag.lines.map((line, index) => `<article class="line">
-      <strong>${escapeHTML(line.horse_label)} · ${escapeHTML(line.product_type.replace('_', ' '))}</strong>
+      <strong>${escapeHTML(line.horse_label)} · ${line.product_type==='rug'&&line.configuration.type==='show'
+        ? `Show Rug · ${escapeHTML(line.configuration.shade)}` : escapeHTML(line.product_type.replace('_', ' '))}</strong>
       <label>Size
         <select data-bag-size="${index}">
           <option value="">Confirm size</option>
@@ -79,7 +81,9 @@ export function bindBag(root, redraw) {
       const bag = readBag();
       bag.lines[+select.dataset.bagSize].size_code = select.value;
       if (bag.lines[+select.dataset.bagSize].product_type === 'rug') {
-        bag.lines[+select.dataset.bagSize].configuration.size_inches = select.value ? +select.value : null;
+        const config = bag.lines[+select.dataset.bagSize].configuration;
+        config.size_inches = select.value ? +select.value : null;
+        config.size_cm = rugSizeCm(config.type,config.size_inches);
       }
       writeBag(bag);
     };

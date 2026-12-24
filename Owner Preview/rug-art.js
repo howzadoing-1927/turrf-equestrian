@@ -9,13 +9,71 @@ const selected = d => Math.min(selection.get(d) ?? 0,d.items.length-1);
 const clamp = (n,lo,hi) => Math.max(lo,Math.min(n,hi));
 const label = item => item.motif==='Indian flag' ? 'Waving Indian flag' : itemLabel(item);
 
-// Proof coordinates: last strap ends at x698, tail binding turns inward near
-// x827, first hem cord at y448. Keep the whole patch below the panel seam.
-const left=708, right=818, bottom=435, gap=3;
-function top(d) {
-  if(d.type==='combo'||['Two-tone','Zebra'].includes(d.pattern))
-    return d.panel==='Straight' ? 370 : 380;
-  return 302;
+// Artwork may sit anywhere on the rug cloth. The neck is included only when
+// the neck cover is on. The cut map is the same 672 × 432 crop used to paint.
+const crop={left:224,top:56,width:672,height:432};
+const gap=3, maxSize=180;
+let cutData=null, fitData=null;
+const cutReady=loadMaps();
+function loadMaps() {
+  const load=name=>{
+    const image=new Image();
+    image.src=new URL(`./assets/rugs/${name}.webp`,import.meta.url);
+    return image.decode().then(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=crop.width;
+      canvas.height=crop.height;
+      const ctx=canvas.getContext('2d');
+      ctx.drawImage(image,0,0,crop.width,crop.height);
+      return ctx.getImageData(0,0,crop.width,crop.height).data;
+    });
+  };
+  return Promise.all([load('cut'),load('fittings')]).then(([cut,fittings])=>{
+    cutData=cut;fitData=fittings;
+  }).catch(()=>{cutData=null;fitData=null;});
+}
+function area(d) {
+  if(d.type==='fly')return {left:469,right:695,top:365,bottom:469};
+  return d.neck?{left:236,right:878,top:84,bottom:462}:{left:316,right:878,top:200,bottom:462};
+}
+function onStrap(x,y) {
+  if(y<365||x<450)return false;
+  if(!fitData)return true;
+  const px=Math.round(x-crop.left), py=Math.round(y-crop.top);
+  if(px<0||py<0||px>=crop.width||py>=crop.height)return false;
+  return fitData[(py*crop.width+px)*4+3]>80;
+}
+function maxArt(d) {
+  return d.type==='fly'?22:maxSize;
+}
+function readable(angle) {
+  while(angle>90)angle-=180;
+  while(angle<=-90)angle+=180;
+  return angle;
+}
+function strapAngle(x,y) {
+  if(!fitData)return readable(x<580?54:-50);
+  const pts=[];
+  for(let py=Math.max(0,Math.round(y-crop.top)-16);py<=Math.min(crop.height-1,Math.round(y-crop.top)+16);py++)
+    for(let px=Math.max(0,Math.round(x-crop.left)-16);px<=Math.min(crop.width-1,Math.round(x-crop.left)+16);px++)
+      if(fitData[(py*crop.width+px)*4+3]>80)pts.push([px+crop.left,py+crop.top]);
+  if(pts.length<8)return readable(x<580?54:-50);
+  const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length, cy=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+  let xx=0,xy=0,yy=0;
+  for(const [px,py] of pts){const dx=px-cx, dy=py-cy; xx+=dx*dx; xy+=dx*dy; yy+=dy*dy;}
+  return readable(0.5*Math.atan2(2*xy, xx-yy)*180/Math.PI);
+}
+function covered(d,x,y) {
+  if(!cutData)return true;
+  const px=Math.round(x-crop.left), py=Math.round(y-crop.top);
+  if(px<0||py<0||px>=crop.width||py>=crop.height)return false;
+  return cutData[(py*crop.width+px)*4+(d.neck?1:0)]>80;
+}
+function onRug(d,x,y,w,h) {
+  if(d.type==='fly')return onStrap(x,y);
+  const inset=2;
+  return [[x,y],[x-w/2+inset,y-h/2+inset],[x+w/2-inset,y-h/2+inset],
+    [x-w/2+inset,y+h/2-inset],[x+w/2-inset,y+h/2-inset]].every(([px,py])=>covered(d,px,py));
 }
 
 // Reserve a stable lettering envelope even as the rider types or fonts load.
@@ -28,8 +86,8 @@ function box(item) {
 // The closest legal centre is either the requested point, or lies along a
 // boundary of the hip or another patch. Test their intersections too.
 function place(d,item,x,y,items) {
-  const {w,h}=box(item);
-  const x0=left+w/2, x1=right-w/2, y0=top(d)+h/2, y1=bottom-h/2;
+  const {w,h}=box(item), bounds=area(d);
+  const x0=bounds.left+w/2, x1=bounds.right-w/2, y0=bounds.top+h/2, y1=bounds.bottom-h/2;
   if(x0>x1||y0>y1)return false;
   const xs=[clamp(x,x0,x1)], ys=[clamp(y,y0,y1)];
   const others=items.filter(a=>a!==item).map(a=>{
@@ -40,17 +98,27 @@ function place(d,item,x,y,items) {
   });
   let best=Infinity;
   for(const cx of xs)for(const cy of ys) {
-    if(cx<x0||cx>x1||cy<y0||cy>y1)continue;
+    if(cx<x0||cx>x1||cy<y0||cy>y1||!onRug(d,cx,cy,w,h))continue;
     const dist=(cx-x)**2+(cy-y)**2;
     if(dist>=best||others.some(a=>Math.abs(cx-a.x)<a.dx&&Math.abs(cy-a.y)<a.dy))continue;
     item.x=cx;item.y=cy;best=dist;
+  }
+  if(best===Infinity){
+    for(let cy=y0;cy<=y1;cy+=8)for(let cx=x0;cx<=x1;cx+=8){
+      if(!onRug(d,cx,cy,w,h)||others.some(a=>Math.abs(cx-a.x)<a.dx&&Math.abs(cy-a.y)<a.dy))continue;
+      const dist=(cx-x)**2+(cy-y)**2;
+      if(dist>=best)continue;
+      item.x=cx;item.y=cy;best=dist;
+    }
   }
   return best<Infinity;
 }
 
 function fit(d,item,items) {
-  const x=Number.isFinite(item.x)?item.x:763, y=Number.isFinite(item.y)?item.y:403;
-  const requested=clamp(Math.round(item.size||40),12,right-left);
+  const bounds=area(d);
+  const x=Number.isFinite(item.x)?item.x:Math.round((bounds.left+bounds.right)/2);
+  const y=Number.isFinite(item.y)?item.y:Math.round((bounds.top+bounds.bottom)/2);
+  const requested=clamp(Math.round(item.size||40),12,maxArt(d));
   for(item.size=requested;item.size>=12;item.size--)
     if(place(d,item,x,y,items))return true;
   item.size=requested;
@@ -58,22 +126,23 @@ function fit(d,item,items) {
 }
 
 export function fitArt(d) {
-  const placed=[];
+  const placed=[], bounds=area(d);
   for(const item of d.items) {
     if(!fit(d,item,placed)) {
-      // A seam change can leave no free rectangle. Repack instead of losing
-      // embroidery. Use the same layout when a saved design is reopened.
-      const cols=Math.ceil(Math.sqrt(d.items.length*(right-left)/(bottom-top(d))));
-      const cw=(right-left)/cols, ch=(bottom-top(d))/Math.ceil(d.items.length/cols);
+      const cols=Math.ceil(Math.sqrt(d.items.length*(bounds.right-bounds.left)/(bounds.bottom-bounds.top)));
+      const cw=(bounds.right-bounds.left)/cols, ch=(bounds.bottom-bounds.top)/Math.ceil(d.items.length/cols);
       d.items.forEach((a,i)=>{
         a.size=Math.min(a.size,Math.floor(Math.min(cw,ch)-gap));
-        a.x=left+(i%cols+.5)*cw;
-        a.y=top(d)+(Math.floor(i/cols)+.5)*ch;
+        a.x=bounds.left+(i%cols+.5)*cw;
+        a.y=bounds.top+(Math.floor(i/cols)+.5)*ch;
       });
       return;
     }
     placed.push(item);
   }
+}
+export function artMaskReady() {
+  return cutReady;
 }
 
 function valid(item) {
@@ -91,7 +160,8 @@ export function drawArt(svg,d,editing=false) {
     svg.innerHTML=projectedItems({items},item=>{
       const target=targets[i++], source=itemBox(item);
       const scale=Math.min(target.w/source.w,target.h/source.h);
-      return `translate(${item.x} ${item.y}) scale(${scale})`;
+      const turn=d.type==='fly'?` rotate(${strapAngle(item.x,item.y)})`:'';
+      return `translate(${item.x} ${item.y})${turn} scale(${scale})`;
     });
     // The site's icon rule otherwise overrides nested SVG dimensions.
     for(const icon of svg.querySelectorAll('svg')) {
@@ -101,7 +171,8 @@ export function drawArt(svg,d,editing=false) {
     if(!editing)return;
     svg.insertAdjacentHTML('beforeend',items.map((item,index)=>{
       const {w,h}=targets[index];
-      return `<rect data-art-index="${index}" x="${item.x-w/2-2}" y="${item.y-h/2-2}" width="${w+4}" height="${h+4}" rx="3" fill="transparent" vector-effect="non-scaling-stroke" class="${selected(d)===index?'art-selected':''}"/>`;
+      const turn=d.type==='fly'?` transform="rotate(${strapAngle(item.x,item.y)} ${item.x} ${item.y})"`:'';
+      return `<rect data-art-index="${index}" x="${item.x-w/2-2}" y="${item.y-h/2-2}" width="${w+4}" height="${h+4}" rx="3" fill="transparent" vector-effect="non-scaling-stroke"${turn} class="${selected(d)===index?'art-selected':''}"/>`;
     }).join(''));
   }
   // A saved draft may be opened directly in review, before its fonts load.
@@ -115,7 +186,7 @@ export function drawArt(svg,d,editing=false) {
 
 export function artSummary(d) {
   if(!d.items.length)return 'None';
-  return 'Lower hip (1024 × 768 preview) · '+d.items.map(a=>{
+  return (d.type==='fly'?'Belly straps · ':'Rug preview · ')+d.items.map(a=>{
     const spec=a.kind==='name'?`“${a.text.trim()||'Name to confirm'}” · ${a.font} · ${a.thread} thread`:
       a.kind==='logo'?'Custom logo (file to supply)':[label(a),a.motifColour].filter(Boolean).join(' · ');
     return `${spec} (preview size ${a.size}, centre ${Math.round(a.x)}, ${Math.round(a.y)})`;
@@ -139,9 +210,10 @@ export function artControls(d,horse) {
     </div>
     <div class="art-library" hidden>${motifs.map(m=>`<button data-art="motif" value="${m}"><svg aria-hidden="true" viewBox="0 0 60 40">${motifSVG(m)}</svg>${label({kind:'motif',motif:m})}</button>`).join('')}</div>
     <p role="status"></p>
-    ${!a?'':`<p>Drag on the hip or use the arrows. Leave space between pieces and seams.</p>
+    ${d.type==='fly'?'<p>Personalisation is only possible on the straps.</p>':''}
+    ${!a?'':`<p>${d.type==='fly'?'Drag along the belly straps':`Drag anywhere on the rug${d.neck?' or neck':''}`}, or use the arrows. Leave a little space between pieces.</p>
       <div class="art-row">${d.items.map((item,i)=>`<button data-art-select="${i}" aria-pressed="${i===index}">${esc(label(item))}</button>`).join('')}<button data-art="remove">Remove</button></div>
-      <label class="art-size">Size<input type="range" min="12" max="${right-left}" value="${a.size}" aria-label="Artwork size"></label>
+      <label class="art-size">Size<input type="range" min="12" max="${maxArt(d)}" value="${a.size}" aria-label="Artwork size"></label>
       <div class="art-row">${['left','up','down','right'].map((dir,i)=>`<button data-art-move="${i}" aria-label="Move ${dir}">${'←↑↓→'[i]}</button>`).join('')}</div>
       ${a.kind==='name'?`<label>Name<input type="text" value="${esc(a.text)}" maxlength="32" placeholder="Horse or rider name"></label>
         ${fontPicker(a,esc)}${colours('thread','Thread',threads,a.thread)}`:''}
@@ -165,7 +237,10 @@ export function bindArt(root,d,horse,changed) {
     if(all.length+items.length>21)return note('Remove a piece first to leave room for panel changes.');
     for(const source of items) {
       const name=source.kind==='name';
-      const item={...source,x:763,y:name?395:410,size:name?72:40};
+      const bounds=area(d);
+      const item={...source,x:d.type==='fly'?500:Math.round((bounds.left+bounds.right)/2),
+        y:d.type==='fly'?420:Math.round((bounds.top+bounds.bottom)/2)+(name?-8:8),
+        size:d.type==='fly'?(name?20:16):(name?72:40)};
       if(!valid(item))return note('This artwork cannot be used on the rug.');
       if(!fit(d,item,all))return note('Not enough room. Reduce or remove a piece first.');
       all.push(item);

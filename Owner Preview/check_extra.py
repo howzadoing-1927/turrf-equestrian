@@ -153,28 +153,33 @@ def extras(browser, width, height):
     assert state()['active']==state()['horses'][0]['id']
     click('[data-do=rugs]')
     click('[data-rug=type][data-value=fleece]')
-    click('[data-rug=begin]')
+    assert page.locator('[data-rug=preset]').count()==0
+    assert page.locator('[data-key=fleeceType]').count()==0
     click('.rug-fit-neck')
     click('[data-rug=next]')
-    click('[data-key=pattern][data-value=Checks]')
+    assert page.inner_text('.rug-heading h2')=='Colours'
+    assert page.locator('[data-key=pattern]').count()==0
     click('[data-rug=next]')
+    assert page.inner_text('.rug-heading h2')=='Personalise'
     assert page.locator('[data-key=collar]').count()==0
-    assert page.locator('[data-key=binding], .rug-colours').count()>=1
+    assert page.locator('[data-key=binding]').count()==0
     click('nav [data-do=stable]')
     click('[data-do=switch][data-id="1"]')
     assert not state()['horses'][1].get('rugs')
     click('nav [data-do=stable]')
     click('[data-do=switch][data-id="0"]')
-    assert page.inner_text('.rug-heading h2')=='Finishing'
+    assert page.inner_text('.rug-heading h2')=='Personalise'
     assert state()['horses'][0]['drafts'][0]==draft
     for _ in range(3):
         click('[data-rug=back]')
-    click('[data-rug=type][data-value=rain]')
-    click('[data-rug=preset][data-value="-3"]')
-    click('[data-rug=begin]')
+    assert page.locator('[data-rug=type][data-value=rain]').count()==0
+    assert page.locator('[data-rug=type][data-value=combo]').count()==0
+    click('[data-rug=type][data-value=show]')
+    assert page.inner_text('.rug-heading h2')=='Rug size'
+    assert not page.locator('.rug-fit-neck').count()
+    assert not state()['horses'][0]['rugs']['drafts']['show']['neck']
     click('[data-rug=next]')
-    assert page.inner_text('.rug-heading h2')=='Colours and prints'
-    assert state()['horses'][0]['rugs']['drafts']['rain']['pattern']=='Checks'
+    assert page.inner_text('.rug-heading h2')=='Colour'
     click('[data-do=riding]')
     page.evaluate("document.documentElement.style.fontSize='20px'")
     assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

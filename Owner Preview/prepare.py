@@ -33,10 +33,10 @@ def adapt(path, changes, imports=''):
 
 out = root / 'generated'
 adapt(root/'index.html', [
-    ('src="proof.js"', 'src="proof.js?v=chk1"'),
+    ('src="proof.js"', 'src="proof.js?v=show2"'),
     ('</head>', '''<link rel="stylesheet" href="assets/lettering/fonts.css">
   <link rel="stylesheet" href="lettering.css">
-  <link rel="stylesheet" href="rug.css?v=edu1">
+  <link rel="stylesheet" href="rug.css?v=show2">
   <link rel="stylesheet" href="rug-fit.css?v=edu1">
   <link rel="stylesheet" href="rug-art.css">
   <link rel="stylesheet" href="checkout.css?v=chk1">

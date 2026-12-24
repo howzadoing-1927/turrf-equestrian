@@ -2,11 +2,11 @@
 // channels are independent masks, not display colours (see rug_layers.py).
 const left=224, top=56, width=672, height=432;
 const latest=new WeakMap();
-let maps;
+let maps,showMap;
 
 async function load(name) {
   const image=new Image();
-  image.src=new URL(`./assets/rugs/${name}.webp`,import.meta.url);
+  image.src=new URL(`./assets/rugs/${name}.webp?v=fly1`,import.meta.url);
   await image.decode();
   const canvas=document.createElement('canvas');
   canvas.width=width;
@@ -23,12 +23,47 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const mix=(a,b,t)=>a+(b-a)*t;
 const rest=()=>globalThis.scheduler?.yield?.() ?? new Promise(resolve=>setTimeout(resolve,0));
 
+// The near-side webbing tab and ring sit on the fabric. The cord disappears
+// behind the horse's tail at the rear binding, in the same camera coordinates.
+function tailCord(ctx,colour) {
+  ctx.save();
+  ctx.lineCap='round';
+  ctx.shadowColor='rgba(0,0,0,.55)';
+  ctx.shadowBlur=3;
+  ctx.shadowOffsetY=2;
+  ctx.beginPath();
+  ctx.moveTo(806,342);
+  ctx.lineTo(820,351);
+  ctx.lineWidth=12;
+  ctx.strokeStyle=colour;
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(828,357);
+  ctx.quadraticCurveTo(836,373,851,375);
+  for(const [width,dye] of [[7,'#161312'],[5,colour],[1.5,'rgba(255,255,255,.4)']]){
+    ctx.lineWidth=width;
+    ctx.strokeStyle=dye;
+    ctx.stroke();
+    ctx.shadowColor='transparent';
+  }
+  ctx.beginPath();
+  ctx.ellipse(824,354,6,5,.6,0,2*Math.PI);
+  ctx.lineWidth=3.5;
+  ctx.strokeStyle='#373435';
+  ctx.stroke();
+  ctx.lineWidth=2;
+  ctx.strokeStyle='#ddd9cf';
+  ctx.stroke();
+  ctx.restore();
+}
+
 export async function paintRug(canvas,design) {
   const d={...design};
   latest.set(canvas,d);
   maps??=Promise.all(['cut','cloth','trim','weave','prints','fittings'].map(load))
     .catch(error=>{maps=null;throw error;});
   const [cut,cloth,trim,weave,prints,fittings]=await maps;
+  const show=d.type==='show'?await (showMap??=load('show').catch(error=>{showMap=null;throw error;})):null;
   if(latest.get(canvas)!==d)return;
   const body=rgb(d.body), lower=rgb(d.lower||d.body), binding=rgb(d.binding||d.body);
   const piping=d.piping&&rgb(d.piping), cream=[252,239,205];
@@ -36,7 +71,8 @@ export async function paintRug(canvas,design) {
   const fly=d.type==='fly', combo=d.type==='combo', fleece=d.type==='fleece';
   const quilt=d.type==='stable'?({Diamond:1,Channel:2}[d.quilt]||0):0;
   const zebra=d.pattern==='Zebra', twoTone=d.pattern==='Two-tone';
-  const panelled=combo||zebra||twoTone;
+  const flyZebra=fly&&zebra;
+  const panelled=combo||(zebra&&!fly)||twoTone;
   const frame=new ImageData(width,height), out=frame.data;
   let start=performance.now();
   for(let row=0;row<height;row++) {
@@ -48,10 +84,11 @@ export async function paintRug(canvas,design) {
     }
     const y=row+top;
     for(let col=0,i=4*row*width;col<width;col++,i+=4) {
-      const coverage=cut[d.neck?i+1:i]/255;
+      const rear=show?show[i+2]/255:1;
+      const coverage=cut[d.neck?i+1:i]/255*rear;
       const hardware=!d.neck&&y<300?0:fittings[i+3]/255;
       if(!coverage && !hardware) {
-        out[i+3]=cut[i+2];
+        out[i+3]=cut[i+2]*rear;
         continue;
       }
       const x=col+left;
@@ -66,13 +103,14 @@ export async function paintRug(canvas,design) {
       const print=d.pattern==='Stars'?prints[i+1]/300:d.pattern==='Checks'?prints[i+2]/285:
         d.pattern==='Stripes'?(.58*yarn):0;
       let light=(cloth[i+quilt]-144)/127;
+      if(show)light=mix((show[i]-144)/127,light,edge);
       if(fleece)light=.84*light+grain/220;
       if(d.type==='rain')light=1.16*light+((x%5===0||y%5===0) ? .032 : -.015);
       light+=sheer*((yarn-.5)*.14+grain/380);
       if(panelled)light-=.54*panel*(1-panel);
       for(let c=0;c<3;c++) {
         const insert=zebra?mix(28,246,prints[i]/255):twoTone?lower[c]:body[c];
-        let dye=mix(mix(body[c],insert,panel),contrast[c],print);
+        let dye=flyZebra?insert:mix(mix(body[c],insert,panel),contrast[c],print);
         dye=mix(dye,binding[c]*.91,edge);
         if(piping)dye=mix(dye,piping[c],cord);
         dye=mix(dye,cream[c]+grain,collar);
@@ -80,7 +118,13 @@ export async function paintRug(canvas,design) {
         // remain visible on deep navy without clipping pale colours to white.
         const gain=light<0?dye*.86+13:45+dye*.66-dye*dye*.0026;
         const value=dye+light*gain*(1-.66*collar-.54*cord)+(piping?0:cord*14);
-        out[i+c]=(value*clothAlpha+fittings[i+c]*hardware)/alpha;
+        let fitting=fittings[i+c];
+        if(show&&hardware){
+          const crossing=y>465?show[i]/255:0;
+          const webbing=body[c]*(.57+fittings[i]/180-.7*crossing)+fittings[i]*.15;
+          fitting=mix(webbing,fitting,show[i+1]/255);
+        }
+        out[i+c]=(value*clothAlpha+fitting*hardware)/alpha;
       }
       out[i+3]=255*alpha;
     }
@@ -88,4 +132,5 @@ export async function paintRug(canvas,design) {
   canvas.width=1024;
   canvas.height=768;
   canvas.getContext('2d').putImageData(frame,left,top);
+  if(show)tailCord(canvas.getContext('2d'),d.body);
 }
