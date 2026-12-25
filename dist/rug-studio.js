@@ -1,672 +1,325 @@
-import {
-  trims, threads, fonts, quilts, motifs, materials, materialNotes, placeholders, stickers, stickerGroups,
-  escapeHTML, baseHex, normalise, normaliseKids, nearestColour, trimLabel,
-  rugTypes, rugTypeOrder, rugSizes, kidsRugSizes, rugBodyColours, rugBodyHex, rugZones, rugBindings,
-  rugSteps, kidsRugSteps, rugNecks, kidsRugNecks, rugSizeByInches, formatRugSize, defaultRugFabric,
-  freshRug, freshKidsRug, normaliseRug, rugLine, rugNameLimit
-} from './catalog.js';
-import { motifSVG, stickerSVG, padSVG, quiltSampleSVG } from './pad.js';
-import { rugSVG, rugThumbSVG, measureDiagram, hexLuminance } from './rug.js';
-import { cropLogo } from './logo.js';
-import { openEnquiry } from './enquiry.js';
-import { updateCartCounts } from './library.js';
+import {escapeHTML as esc} from './generated/catalog.js';
+import {prices,money,priceRow,unitPrice,embroidered} from './pricing.js';
+import {wardrobe,remember,queueDraft} from './stable.js?v=acc1';
+import {coatUrl,paintLook} from './scene.js?v=acc1';
+import {frameRug} from './zoom.js?v=prices1';
+import {loadLettering} from './lettering.js';
+import {categories,steps,labels,makeRug,ensureRug,specifications,shades,shadeName,padShade,hasLower,denierName,fillName,ownerNote,shadeNote} from './rug-catalog.js?v=show4';
+import {fitControls,bindFit,neckPrompt,bindPrompt,nicker} from './rug-fit.js?v=prices1';
+import {paintRug} from './rug-render.js?v=show4';
+import {artControls,bindArt,drawArt,artSummary,fitArt,artMaskReady} from './rug-art.js?v=fly2';
+import {addRug} from './checkout.js?v=prices1';
 
-const $ = (sel, root=document) => root.querySelector(sel);
-const storage = {
-  adult: {saved:'turrf.rug-designs.v1', cart:'turrf.rug-cart.v1'},
-  kids:  {saved:'turrf.kids-rug-designs.v1', cart:'turrf.kids-rug-cart.v1'}
-};
-const UNIT_KEY = 'turrf.rug-unit.v1';
-const HANDOFF_KEY = 'turrf.rug-handoff.v1';
-const fabricAlts = {
-  satin:'Close-up of smooth taupe satin fabric with a soft sheen',
-  velvet:'Close-up of grey-violet crushed velvet with a soft pile',
-  'sport-mesh':'Close-up of light grey athletic mesh fabric with an open, airy hole pattern',
-  'polyester-drill':'Close-up of teal twill fabric showing a clear diagonal drill weave',
-  'soft-shimmer':'Close-up of pale pink glitter tulle with scattered sparkle',
-  'light-sparkle':'Close-up of gold metallic woven fabric with a sparkling finish'
-};
-function fabricSlug(name) { return name.toLowerCase().replace(/[^a-z0-9]+/g,'-'); }
-function fabricSwatch(name, className, sizes) {
-  const slug=fabricSlug(name);
-  const alt=fabricAlts[slug]||`${name} fabric`;
-  return `<img class="${className}" src="assets/fabric-${slug}-strip-4x1-360.webp" srcset="assets/fabric-${slug}-strip-4x1-360.webp 360w, assets/fabric-${slug}-strip-4x1-720.webp 720w" sizes="${sizes}" width="720" height="180" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">`;
+const btn=(action,label,value='',cls='')=>`<button type="button" class="${cls}" data-rug="${action}" data-value="${esc(String(value))}">${label}</button>`;
+const options=(key,title,values,current,format=String,wide=false)=>`<fieldset class="rug-options${wide?' rug-options-wide':''}">
+  <legend>${title}</legend><div>${values.map(value=>`<button type="button" data-rug="set" data-key="${key}"
+    data-value="${esc(String(value))}" aria-pressed="${value===current}">${esc(format(value))}</button>`).join('')}</div></fieldset>`;
+const ownerChoices=d=>(categories[d.type].choices||[]).map(choice=>
+  `${options(choice.key,choice.title,choice.values,d[choice.key],String,true)}
+   ${choice.owner?`<p class="rug-owner-note">${esc(ownerNote)}</p>`:''}`).join('');
+function stepTitle(type,step){
+  if(type==='show')return {fit:'Rug size',colour:'Colour',art:'Personalisation'}[step]||labels[step];
+  return step==='colour'&&(type==='fly'||categories[type]?.colours||(categories[type]?.prints||[]).length<2)?'Colours':labels[step];
 }
-function checked(yes) { return yes?'checked':''; }
-function same(a,b) { return JSON.stringify(a)===JSON.stringify(b); }
-function records(key, kids) {
-  const raw = JSON.parse(localStorage.getItem(key) || '[]');
-  if (!Array.isArray(raw)) throw new Error('Invalid collection');
-  return raw.map(v => normaliseRug(v, {kids})).filter(Boolean);
-}
-function write(key, rows) { localStorage.setItem(key, JSON.stringify(rows)); }
-function readUnit() {
-  try { const u = localStorage.getItem(UNIT_KEY); if (u==='cm'||u==='feet') return u; } catch {}
-  return 'feet';
-}
-function writeUnit(u) { try { localStorage.setItem(UNIT_KEY, u); } catch {} }
-function clampDesign(d) {
-  const type = rugTypes[d.type];
-  if (!type.necks.includes(d.neck)) d.neck = type.necks[0];
-  if (type.fills.length) {
-    if (!type.fills.includes(Number(d.fill))) d.fill = type.fills.includes(200)?200:type.fills[0];
-  } else d.fill = null;
-  if (!type.fabrics.includes(d.fabric)) d.fabric = defaultRugFabric(d.type);
-  if (!type.quilt) d.quilt = 'Diamond';
-  d.items = (d.items||[]).filter(item => item.zone!=='Neck' || d.neck!=='none');
-  return d;
-}
-function uniquePads(list) {
-  const seen=new Set(), out=[];
-  for (const d of list) {
-    const k=JSON.stringify(d);
-    if (seen.has(k)) continue;
-    seen.add(k); out.push(d);
-  }
-  return out;
-}
-function parseHands(value) {
-  const t=String(value||'').trim().toLowerCase().replace(/hands?/,'').replace(/hh/,'').trim();
-  if (!t) return null;
-  if (/^\d+(\.\d+)?$/.test(t)) return Number(t);
-  const m=t.match(/^(\d+)\s*[.\-]\s*(\d)$/);
-  if (m) return Number(m[1]) + Number(m[2])/10;
-  return null;
-}
-function hhToNumber(label) {
-  // "16.0–16.2" or "16.2–17"
-  const m=String(label).match(/(\d+(?:\.\d+)?)/g);
-  return m ? m.map(Number) : [];
-}
-function suggestSize(input, sizes) {
-  const asCm = /cm/i.test(input) || (!/hh|hand/i.test(input) && Number(input)>25);
-  if (asCm) {
-    const cm = Number(String(input).replace(/[^\d.]/g,''));
-    if (!cm) return null;
-    let best=sizes[0], bestD=Infinity;
-    for (const s of sizes) {
-      const d=Math.abs(s.cm-cm);
-      if (d<bestD) { bestD=d; best=s; }
-    }
-    return best;
-  }
-  const hh = parseHands(input);
-  if (hh==null) return null;
-  for (const s of sizes) {
-    const range = hhToNumber(s.hh);
-    if (range.length>=2 && hh+1e-6 >= range[0] && hh-1e-6 <= range[1]) return s;
-  }
-  let best=sizes[0], bestD=Infinity;
-  for (const s of sizes) {
-    const range = hhToNumber(s.hh);
-    const mid = range.length>=2 ? (range[0]+range[1])/2 : range[0]||0;
-    const d=Math.abs(mid-hh);
-    if (d<bestD) { bestD=d; best=s; }
-  }
-  return best;
-}
-function padSummary(pad) {
-  return `${pad.base} ${pad.shape} pad · ${pad.material} · ${trimLabel(pad)}`;
-}
-function padPiped(pad) {
-  return pad.binding==='Piped binding' || pad.binding==='Piped' || (!!pad.edge && pad.edge!=='None');
-}
-function nearestBody(pad) {
-  const hex = baseHex(pad.material, pad.base);
-  const palette = Object.fromEntries(Object.entries(rugBodyColours).map(([k,v])=>[k,v.hex]));
-  return { name: nearestColour(hex, palette), from: pad.base, hex };
-}
-const fillLabels = {0:'Rain sheet',100:'Light',200:'Medium',300:'Heavy'};
-const kidsFillLabels = {0:'Light',100:'Cosy',200:'Warm',300:'Toasty'};
-const setCards = {
-  pad:{title:'Matching saddle pad', line:'We’ll design a pad in this rug’s colours and confirm it with you.', short:'matching saddle pad'},
-  bonnet:{title:'Matching ear bonnet', line:'A crocheted ear bonnet with satin-lined ears, matched to this rug.', short:'ear bonnet',
-    thumb:{src:'assets/ear-bonnet-1x1-353.webp', srcset:'assets/ear-bonnet-1x1-180.webp 180w, assets/ear-bonnet-1x1-353.webp 353w', w:1075, h:1075}},
-  boots:{title:'Boots in your rug colours', line:'Brushing or tendon and fetlock boots for the lower leg.', short:'boots',
-    thumb:{src:'assets/product-tendon-fetlock-353.webp', w:353, h:353}}
-};
+const lookIndex=(type,draft)=>type==='stable'?(draft.quilt==='Channel'?1:0):draft.pattern==='Zebra'?1:0;
 
-export function initRugStudio(dialog, openDialog, {kids=false}={}) {
-  const root = document.getElementById(kids ? 'kids-rug-studio-view' : 'rug-studio-view');
-  if (!root) return {show(){}, hide(){}, openDesign(){ return false; }};
-  const $r = sel => root.querySelector(sel);
-  const keys = kids ? storage.kids : storage.adult;
-  const steps = kids ? kidsRugSteps : rugSteps;
-  const last = steps.length-1;
-  const sizes = () => kids ? kidsRugSizes() : rugSizes;
-  let design = clampDesign(kids ? freshKidsRug() : freshRug());
-  let step = 0, selected = -1, editingReview = false, showMotifs = false, parentMode = false;
-  let unit = readUnit();
-  let handedPad = null;
-  let matchPad = null;
-  let matchTicks = {trim:true, binding:true, body:true, items:true, quilt:true};
-  let showPadList = false;
-  let finderNote = '';
-  const content = $r('[data-rug-content]');
-  const live = $r('[data-rug-live]');
-  const status = $r('[data-rug-status]');
-  function message(text) { if (status) status.textContent = text||''; }
-  function typeInfo() { return rugTypes[design.type]; }
-  function sizeRow() { return rugSizeByInches(design.size, sizes()); }
-  function pale() { return hexLuminance(rugBodyHex(design.body)) >= 0.33; }
-  function applyStage() {
-    $r('[data-rug-stage]')?.classList.toggle('is-dark', pale());
-  }
-  function stepTitle(i) {
-    if (kids) {
-      if (i===2) {
-        const t=typeInfo();
-        if (t.fills.length) return 'Cosy level';
-        if (!t.fabricFixed) return 'Pick a fabric';
-        return 'Neck cover';
-      }
-      return steps[i];
-    }
-    if (i===2) {
-      const t=typeInfo();
-      const hasFill=t.fills.length, hasNeck=t.necks.some(n=>n!=='none'), hasFab=!t.fabricFixed;
-      if (hasFill) return 'Warmth & neck';
-      if (hasFab && hasNeck) return 'Fabric & neck';
-      if (hasFab) return 'Fabric';
-      return 'Neck cover';
-    }
-    return steps[i];
-  }
-  function preview() {
-    applyStage();
-    if (live) live.innerHTML = rugSVG(design, {kids});
-    const cut = $r('[data-rug-cut]');
-    const col = $r('[data-rug-colour]');
-    const type = typeInfo();
-    const size = sizeRow();
-    if (cut) cut.textContent = (kids?type.kidLabel:type.label) + ' · ' + size.feet;
-    if (col) {
-      col.textContent = design.body;
-      col.style.setProperty('--tone', rugBodyHex(design.body));
-    }
-  }
-  function findPads() {
-    const list = [];
-    if (handedPad) list.push(handedPad);
-    if (kids) {
-      try {
-        const raw = JSON.parse(localStorage.getItem('turrf.kids-pad-designs.v1')||'[]');
-        if (Array.isArray(raw)) raw.map(normaliseKids).filter(Boolean).forEach(d=>list.push(d));
-      } catch {}
-    } else {
-      for (const key of ['turrf.pad-designs.v1','turrf.pad-cart.v1']) {
-        try {
-          const raw = JSON.parse(localStorage.getItem(key)||'[]');
-          if (Array.isArray(raw)) raw.map(normalise).filter(Boolean).forEach(d=>list.push(d));
-        } catch {}
+function layers(horse){
+  return `<img src="${coatUrl(horse.coat)}" width="1024" height="768" alt="">
+    <canvas width="1024" height="768"></canvas><svg class="rug-art" viewBox="0 0 1024 768"></svg>`;
+}
+async function paint(target,horse,d,editing=false){
+  target.setAttribute('aria-label',`${horse.name}, ${horse.coat} · ${categories[d.type].name}${d.neck?' with neck cover':''}`);
+  const canvas=target.querySelector('canvas');
+  target.setAttribute('aria-busy','true');
+  try {
+    await Promise.all([paintRug(canvas,d),loadLettering(d.items),artMaskReady()]);
+    fitArt(d);
+    if(canvas.isConnected)drawArt(target.querySelector('.rug-art'),d,editing);
+  } catch(error) {
+    console.error(error);
+    if(canvas.isConnected)target.insertAdjacentHTML('afterend','<p class="unavailable" role="alert">Rug preview unavailable. Reload to retry.</p>');
+  } finally {if(canvas.isConnected)target.removeAttribute('aria-busy');}
+}
+export function paintCurrent(target,horse){
+  if(!horse.rugMode)return paintLook(target,horse);
+  const w=wardrobe(horse),d=w.drafts[w.type]&&ensureRug(w.drafts[w.type]);
+  target.innerHTML=layers(horse);
+  if(d)return paint(target,horse,d);
+}
+
+function startIndex(w,type){
+  const draft=w.drafts[type];
+  if(!draft)return 0;
+  if(categories[type].plainStart===false)return lookIndex(type,draft);
+  return -2;
+}
+function choices(w,type,index){
+  const c=categories[type];
+  const previous=w.drafts[w.type];
+  const looksOnly=c?.plainStart===false;
+  const carry=!looksOnly&&previous&&type!==w.type?[[-3,'Keep my colours & artwork']]:[];
+  const presets=!c?[]:looksOnly?c.looks.map(([name],i)=>[i,name]):
+    [...(w.drafts[type]?[[-2,'Your draft']]:[]),...carry,...c.looks.map(([name],i)=>[i,name]),[-1,'Start plain']];
+  return `<div class="rug-types">${Object.entries(categories).map(([key,val])=>`
+    <button data-rug="type" data-value="${key}" aria-pressed="${type===key}">
+      <strong>${val.name}</strong><small>${money(prices.rug[key])}</small><small>${val.use}</small></button>`).join('')}</div>
+    ${c&&!c.skipStart?`<div class="rug-start"><h3>${c.name}</h3>
+      <div class="rug-presets">${presets
+        .map(([i,label])=>`<button data-rug="preset" data-value="${i}" aria-pressed="${index===i}">${label}</button>`).join('')}</div>
+      ${btn('begin',index===-2?'Resume design':'Customise this rug',null,'primary')}</div>`:''}`;
+}
+
+function construction(d,horse){
+  const c=categories[d.type];
+  return `${c.deniers?`${options('denier','Outer fabric',c.deniers,d.denier,denierName)}
+    <p class="rug-help">Denier (D) is the toughness of the outer cloth. A higher number is thicker and harder-wearing.</p>`:''}
+    ${ownerChoices(d)}
+    ${c.panels?options('panel','Mesh panel placement',c.panels,d.panel):''}
+    ${fitControls(d,horse)}`;
+}
+function palette(d,horse,key,title,group){
+  const hex=d[key],match=padShade(horse);
+  const row=Object.entries(shades[group]);
+  return `<fieldset class="rug-colours"><legend>${title} · ${esc(hex?shadeName(hex,horse):key==='binding'?'Match body':'None')}</legend>
+    <div class="rug-presets">
+    ${key==='binding'?btn('shade','Match body','','reset'):''}
+    ${match&&key==='body'?btn('shade',`Match saddle pad · ${esc(horse.pad.base)}`,match):''}</div>
+    <div class="rug-families">${Object.keys(shades).map(name=>`<button data-rug="family" data-value="${name}" aria-pressed="${name===group}">${name}</button>`).join('')}</div>
+    <div class="rug-swatches">${row.map(([name,value])=>`<button data-rug="shade" data-value="${value}" aria-pressed="${hex===value}">
+      <span style="background:${value}"></span>${name}</button>`).join('')}</div></fieldset>`;
+}
+function fixedPalette(d){
+  return `<fieldset class="rug-colours"><legend>Colour · ${esc(shadeName(d.body))}</legend>
+    <div class="rug-swatches${d.type==='show'?' show-swatches':''}">${Object.entries(categories[d.type].colours).map(([name,value])=>`<button data-rug="shade" data-value="${value}" aria-pressed="${d.body===value}">
+      <span style="background:${value}"></span>${name}</button>`).join('')}</div>
+    <p class="rug-help">${esc(shadeNote)}</p></fieldset>`;
+}
+
+function review(d,horse,editing){
+  const spec=specifications(d,horse,artSummary(d));
+  const lines=Object.entries(spec).map(([key,values])=>`${stepTitle(d.type,key)}: ${values.join('; ')}`);
+  const message=`Turrf rug enquiry · ${horse.name} (${horse.coat})\n${lines.join('\n')}\n${money(unitPrice({product_type:'rug',configuration:d}))} before GST · Free delivery in India\nPlease confirm the materials, fit and availability.`;
+  return `<div class="rug-spec">${Object.entries(spec).map(([key,values])=>`
+    <div><strong>${stepTitle(d.type,key)}</strong>${steps(d.type,d).includes(key)&&!(editing&&key==='choose')?btn('edit','Edit',key):''}
+      ${values.map(value=>`<p>${esc(value)}</p>`).join('')}</div>`).join('')}</div>
+    ${editing?btn('update-bag','Update bag','','primary'):btn('save','Save rug to My Stable','','primary')+btn('add-bag','Add to bag')}
+    <div class="rug-pair">${btn('copy','Copy request')}${btn('share','Share request')}</div>
+    <textarea aria-label="Rug request" readonly hidden>${esc(message)}</textarea>
+    <p role="status" class="rug-status">Nothing is sent automatically.</p>`;
+}
+
+export function mountRugs(root,horse,showStable,edit=null){
+  const w=wardrobe(horse);
+  let type=w.type, step=w.step,asking=false;
+  if(type&&!categories[type]){step=w.step='choose';type=w.type=null;}
+  let index=w.drafts[type]&&step&&step!=='choose'?-2:startIndex(w,type);
+  if(type&&w.drafts[type])ensureRug(w.drafts[type]);
+  if(type&&step&&step!=='choose'&&!steps(type,w.drafts[type]).includes(step))step=w.step=categories[type].binding?'finish':'art';
+  const camera=()=>({finish:'edge',art:'art',colour:'body'}[step]||'full');
+  let field=step==='finish'?'binding':'body',family='Blues',view=camera(),returnToReview=false;
+  function current(){
+    if(!type)return null;
+    if(index===-2)return ensureRug(w.drafts[type]);
+    const d=makeRug(type,index,w.size),prior=w.drafts[w.type];
+    if(prior&&prior.type!==type){
+      d.neck=type!=='show'&&prior.neck;
+      if(categories[type].weights)d.fill=prior.fill;
+      if(index===-3){
+        for(const k of ['body','binding','lower','items'])d[k]=structuredClone(prior[k]);
+        if(categories[type].prints.includes(prior.pattern))d.pattern=prior.pattern;
+        if(d.pattern==='Zebra')d.panel='Curved';
+        fitArt(d);
       }
     }
-    return uniquePads(list);
+    return d;
   }
-  function proposedMatch(pad) {
-    const taken = Object.keys(matchTicks).filter(k=>matchTicks[k]);
-    const next = structuredClone(design);
-    const notes = [];
-    if (taken.includes('trim') && trims[pad.trim]) next.trim = pad.trim;
-    if (taken.includes('binding')) next.binding = padPiped(pad) ? 'Piped' : 'Classic';
-    if (taken.includes('body')) {
-      const near = nearestBody(pad);
-      next.body = near.name;
-      notes.push(`Your pad’s ${pad.base} is closest to ${near.name}`);
+  root.innerHTML=`<div class="rug-head"><h1 tabindex="-1">${esc(horse.name)}’s <em>rug</em></h1>${btn('zoom','Zoom in')}</div>
+      <div class="rug-preview"><div class="scene rug-scene"><div class="layers" role="img" aria-label="${esc(horse.name)}">${layers(horse)}</div></div>
+      <div class="rug-price" aria-live="polite"></div></div>
+      <div class="rug-controls"></div>`;
+  const scene=root.querySelector('.layers'),zoom=root.querySelector('[data-rug=zoom]');
+  function updatePrice(d){
+    const host=root.querySelector('.rug-price');
+    const line={product_type:'rug',configuration:d,quantity:1};
+    const html=d&&step!=='choose'?priceRow(line,[line],edit?.line):'';
+    if(host.dataset.price!==html){
+      const expanded=host.firstElementChild?.open;
+      host.innerHTML=html;
+      host.dataset.price=html;
+      if(expanded&&host.firstElementChild)host.firstElementChild.open=true;
     }
-    if (taken.includes('quilt')) {
-      if (typeInfo().quilt) next.quilt = pad.quilt;
-      else notes.push('Quilting is used on stable rugs only');
+    const fee=root.querySelector('.rug-embroidery');
+    if(fee)fee.textContent=embroidered(d)?`Embroidery · ${money(prices.embroidery)} included`:`Embroidery +${money(prices.embroidery)} once per rug`;
+  }
+  function render(reset=true){
+    const d=type?current():null;
+    const flow=type?steps(type,d):[],at=flow.indexOf(step);
+    const prevScroll=window.scrollY;
+    const selected=field==='lower'&&!hasLower(d||{})?'body':field;
+    let html='';
+    if(asking)html=neckPrompt(horse,type);
+    else switch(step){
+      case 'choose':html=choices(w,type,index);break;
+      case 'fit':html=construction(d,horse);break;
+      case 'fill':html=`${options('fill','Filling weight',categories[type].weights,d.fill,fillName)}
+        <p class="rug-help">Fill is the insulation inside the rug, measured in grams (g). More grams means more warmth. 0 g has no added fill. Sample weights · To confirm.</p>${btn('unset','Confirm later','','link')}`;break;
+      case 'colour':
+        html=categories[type].colours?fixedPalette(d):
+          ((categories[type].prints||[]).length>1&&type!=='fly'?options('pattern','Style',categories[type].prints,d.pattern):'')+
+          (hasLower(d)?options('field','Colour area',['body','lower'],selected,v=>v==='body'?'Upper body':'Lower panel'):'')+
+          palette(d,horse,selected,selected==='lower'?'Lower panel':'Body',family);break;
+      case 'finish':
+        html=palette(d,horse,'binding','Binding',family)+
+          '<p>Fastenings, straps and tail details are fixed for this design.</p>';break;
+      case 'art':html='<p class="rug-embroidery"></p>'+artControls(d,horse);break;
+      case 'review':html=review(d,horse,edit);break;
     }
-    if (taken.includes('items')) {
-      const items = [];
-      for (const item of pad.items||[]) {
-        if (item.kind==='name' && item.text) {
-          items.push({kind:'name', text:String(item.text).slice(0,rugNameLimit()), font:item.font||'Serif', thread:item.thread||'Ivory', zone:'Hip'});
-        } else if (item.kind==='motif') {
-          const name = item.motif;
-          if (motifs.includes(name)) items.push({kind:'motif', motif:name, zone:'Shoulder'});
-          else items.push({kind:'sticker', sticker:name, zone:'Shoulder'});
-        } else if (item.kind==='logo' && item.src) {
-          items.push({kind:'logo', src:item.src, ratio:item.ratio||1, zone: items.some(i=>i.zone==='Hip')?'Shoulder':'Hip'});
+    const next=returnToReview||step==='art'?'Review rug':'Continue';
+    zoom.hidden=!d||asking;
+    zoom.textContent=view==='full'?'Zoom in':'Full horse';
+    root.querySelector('.rug-controls').innerHTML=`
+      ${asking?'':`<div class="rug-heading"><h2>${stepTitle(type,step)}</h2>${step!=='choose'?`<small>${at+1} of ${flow.length}</small>`:''}</div>`}
+      ${html}
+      ${step==='choose'||asking?'':`<div class="rug-nav">${btn('back',edit&&step==='review'?'Cancel':'Back','','link')}${step==='review'?btn('stable',edit?'Back to bag':'My Stable'):btn('next',next,'','primary')}</div>`}
+      `;
+    updatePrice(d);
+    const svg=scene.querySelector('svg');
+    svg.onpointerdown=svg.onpointermove=svg.onpointerup=svg.onpointercancel=svg.onlostpointercapture=null;
+    frameRug(scene,view);
+    if(d)paint(scene,horse,d,step==='art');
+    if(asking)bindPrompt(root);
+    else if(step==='fit')bindFit(root,d,horse,changed);
+    else if(step==='art')bindArt(root,d,horse,changed);
+    if(reset){
+      root.querySelector('h1').focus({preventScroll:true});
+      window.scrollTo(0,0);
+    }else window.scrollTo(0,prevScroll);
+  }
+  function changed(redraw=false){
+    const d=current();
+    if(d)fitArt(d);
+    if(step==='fit')w.size=d.size;
+    if(redraw){remember();render(false);}
+    else {updatePrice(d);queueDraft();drawArt(root.querySelector('.rug-art'),d,true);}
+  }
+  function changeStep(next){
+    step=w.step=next;
+    asking=false;
+    field=step==='finish'?'binding':'body';
+    if(step==='choose'||step==='review')returnToReview=false;
+    family=Object.keys(shades).find(k=>Object.values(shades[k]).includes(current()?.body))||'Blues';
+    view=camera();
+    remember();render();
+  }
+  root.onclick=async event=>{
+    const button=event.target.closest('[data-rug]');
+    if(!button)return;
+    const {rug:action,value,key}=button.dataset;
+    const d=type?current():null,flow=type?steps(type,d):[],at=flow.indexOf(step);
+    const advance=()=>changeStep(returnToReview?'review':flow[at+1]);
+    switch(action){
+      case 'type':
+        type=value;view='full';
+        if(categories[type].skipStart){
+          if(w.drafts[type])ensureRug(w.drafts[type]);
+          else w.drafts[type]=makeRug(type,0,w.size);
+          index=-2;w.type=type;changeStep('fit');return;
+        }
+        index=startIndex(w,type);render(false);
+        root.querySelector('.rug-start').scrollIntoView({block:'nearest'});return;
+      case 'preset':index=Number(value);render(false);return;
+      case 'begin':{
+        const draft=w.drafts[type];
+        const resume=draft&&categories[type].plainStart===false&&index===lookIndex(type,draft);
+        if(resume)index=-2;
+        else if(index!==-2){
+          if(draft)archive(w,draft);
+          w.drafts[type]=d;index=-2;
+        }
+        w.type=type;changeStep('fit');return;
+      }
+      case 'zoom':
+        view=view!=='full'?'full':step==='finish'?'edge':step==='art'?'art':step==='fit'&&type!=='show'?'neck':'body';
+        frameRug(root.querySelector('.layers'),view);
+        button.textContent=view==='full'?'Zoom in':'Full horse';return;
+      case 'set':
+        if(key==='field')field=value;
+        else {
+          d[key]=key==='fill'||key==='denier'?Number(value):value;
+          if(key==='pattern'){
+            field='body';
+            if(type!=='combo')d.panel=value==='Zebra'?'Curved':'Straight';
+          }
+          if(key==='panel'||key==='pattern')fitArt(d);
+        }
+        changed(true);return;
+      case 'family':family=value;render(false);return;
+      case 'shade':d[field]=value||null;changed(true);return;
+      case 'unset':d.fill=null;advance();return;
+      case 'back':if(edit&&step==='review')return showStable();changeStep(returnToReview?'review':flow[at-1]);return;
+      case 'next':
+        if(step==='fit'&&type!=='show'&&!d.neck&&!d.asked){
+          asking=true;d.asked=true;view='full';remember();nicker();render();return;
+        }
+        advance();return;
+      case 'neck-yes':case 'neck-no':d.neck=action==='neck-yes';advance();return;
+      case 'edit':returnToReview=true;changeStep(value);return;
+      case 'stable':showStable();return;
+      case 'update-bag':edit.save(d);return;
+      case 'add-bag':
+        button.disabled=true;
+        addRug(horse,d).then(()=>{
+          root.querySelector('.rug-status').textContent='Added to bag.';
+          button.outerHTML='<button type="button" data-do="bag">View bag</button>';
+          root.querySelector('.rug-price small').textContent='In your bag · GST extra';
+        }).catch(error=>{root.querySelector('.rug-status').textContent=error.message;})
+          .finally(()=>{button.disabled=false;});
+        return;
+      case 'save':{
+        const count=w.saved.length;
+        archive(w,d);
+        if(remember())root.querySelector('.rug-status').textContent=`Saved under ${horse.name} on this device.`;
+        else if(w.saved.length>count)w.saved.shift();
+        return;
+      }
+      case 'copy':case 'share':{
+        const area=root.querySelector('textarea'),status=root.querySelector('.rug-status');
+        try{
+          if(action==='share'&&navigator.share){
+            await navigator.share({title:'Turrf rug enquiry',text:area.value});
+            status.textContent='Shared.';return;
+          }
+          await navigator.clipboard.writeText(area.value);
+          status.textContent='Request copied. Paste it into your preferred messaging app.';
+        }catch(error){
+          if(error.name==='AbortError')return;
+          area.hidden=false;area.select();status.textContent='Select and copy the request to share it.';
         }
       }
-      next.items = items;
-    }
-    return {next, notes};
-  }
-  function applyMatch(pad) {
-    const {next, notes} = proposedMatch(pad);
-    design = clampDesign(next);
-    design.matched = {padSummary: padSummary(pad), padSnapshot: structuredClone(pad), taken: Object.keys(matchTicks).filter(k=>matchTicks[k])};
-    matchPad = pad;
-    message(notes.join('. ') || 'Matched to your saddle pad. You can still change any of these.');
-  }
-  function typeStep() {
-    return `<fieldset class="field"><legend>${kids?"Pick a rug":"Choose a rug type"}</legend>
-      <div class="rug-type-list">${rugTypeOrder.map(id=>{
-        const t=rugTypes[id];
-        return `<label class="rug-type${design.type===id?' is-on':''}"><input type="radio" name="type" value="${id}" ${checked(design.type===id)}>
-          ${rugThumbSVG(id, rugBodyHex(design.body), trims[design.trim], design.neck)}
-          <span><strong>${escapeHTML(kids?t.kidLabel:t.label)}</strong><small>${escapeHTML(kids?t.kidBlurb:t.blurb)}</small></span>
-        </label>`;
-      }).join('')}</div>
-    </fieldset>`;
-  }
-  function sizeStep() {
-    const list = sizes();
-    const cur = sizeRow();
-    const unitLabel = unit==='cm' ? `${cur.cm} cm` : cur.feet;
-    const chips = list.map(s=>`<button type="button" class="${s.inches===design.size?'is-on':''}" data-size="${s.inches}">
-      ${unit==='cm'?`<strong>${s.cm}</strong><small>${s.feet}${kids&&s.kidLabel?` · ${escapeHTML(s.kidLabel)}`:''}</small>`:`<strong>${s.feet}</strong><small>${s.cm} cm${kids&&s.kidLabel?` · ${escapeHTML(s.kidLabel)}`:''}</small>`}
-    </button>`).join('');
-    const chartRows = list.map(s=>`<tr class="${s.inches===design.size?'is-on':''}" data-size-row="${s.inches}"><td>${s.feet}</td><td>${s.cm} cm</td><td>${s.hh} hh</td><td>${s.backSeamCm} cm</td>${kids?`<td>${escapeHTML(s.kidLabel||'')}</td>`:''}</tr>`).join('');
-    const tip = design.neck!=='none' ? `<p class="hint">If you add a neck cover, consider going up 3 inches from the measured size.</p>` : '';
-    return `<div class="rug-unit" role="group" aria-label="Size units">
-        <button type="button" data-unit="feet" class="${unit==='feet'?'on':''}">Feet &amp; inches</button>
-        <button type="button" data-unit="cm" class="${unit==='cm'?'on':''}">Centimetres</button>
-      </div>
-      <div class="rug-readout"><div><div class="big">${escapeHTML(unitLabel)}</div>
-        <div class="sub">${unit==='cm'?cur.feet:cur.cm+' cm'} · typically ${cur.hh} hh · EU back seam ${cur.backSeamCm} cm</div></div></div>
-      <div class="rug-chips">${chips}</div>
-      <div class="rug-finder">
-        <label>Find a size by horse height
-          <input id="rug-finder" type="text" inputmode="decimal" placeholder="${kids?'e.g. 10.2 hh or 107 cm':'e.g. 16.2 hh or 165 cm'}" aria-label="Horse height">
-        </label>
-        <button type="button" class="button secondary" data-action="find-size">Suggest a size</button>
-        ${finderNote?`<p class="hint">${escapeHTML(finderNote)}</p>`:''}
-      </div>
-      <div class="rug-measure">
-        <h3>How to measure</h3>
-        ${measureDiagram(kids?280:330)}
-        <ol>
-          <li>Stand the horse square, on level ground.</li>
-          <li>Measure from the centre of the chest, along the side, to the back of the tail.</li>
-          <li>If you are between sizes, choose the larger one. We’ll confirm the size before anything is made.</li>
-        </ol>
-      </div>
-      ${tip}
-      <details class="rug-chart-wrap"${kids?' open':''}>
-        <summary>Full size chart</summary>
-        <table class="rug-chart">
-          <thead><tr><th>Rug size</th><th>cm</th><th>Typical height</th><th>EU back seam</th>${kids?'<th>For</th>':''}</tr></thead>
-          <tbody>${chartRows}</tbody>
-        </table>
-        <p class="hint">The centimetre number is the usual rounded label; the exact conversion is kept for the order request. 6'5" / 195 cm is not on this 3-inch chart.</p>
-      </details>`;
-  }
-  function warmthStep() {
-    const t = typeInfo();
-    const necks = (kids?kidsRugNecks:rugNecks);
-    let html = '';
-    if (t.fills.length) {
-      const labels = kids ? kidsFillLabels : fillLabels;
-      html += `<fieldset class="field"><legend>${kids?'How cosy?':'Fill weight'} <small>· ${design.fill} g</small></legend>
-        <div class="option-grid">${t.fills.map(g=>`<label class="option"><input type="radio" name="fill" value="${g}" ${checked(Number(design.fill)===g)}><span><strong>${kids?labels[g]+` · ${g} g`:g+' g'}</strong><small>${fillLabels[g]}</small></span></label>`).join('')}</div>
-        <p class="hint">0 g is a rain sheet with no fill. 100 g is light, 200 g medium, 300 g heavy. We’ll confirm the weight with you.</p>
-      </fieldset>`;
-    }
-    if (t.necks.some(n=>n!=='none') || t.necks.length>1) {
-      html += `<fieldset class="field"><legend>Neck cover</legend>
-        <div class="option-grid">${t.necks.map(n=>`<label class="option"><input type="radio" name="neck" value="${n}" ${checked(design.neck===n)}><span>${escapeHTML(necks[n])}</span></label>`).join('')}</div>
-        ${design.neck!=='none'?'<p class="hint">A neck cover often needs a size 3 inches larger than the measured length.</p>':''}
-      </fieldset>`;
-    } else {
-      html += `<p class="hint">An exercise sheet sits over the back and hindquarters, so it has no neck cover.</p>`;
-    }
-    if (t.fabricFixed) {
-      html += `<p class="hint">Outer fabric: ${escapeHTML(t.fabrics[0])} (fixed for this rug type).</p>`;
-    } else {
-      html += `<fieldset class="field"><legend>Fabric <small>· ${escapeHTML(design.fabric)}</small></legend>
-        <div class="fabric-grid">${t.fabrics.map(m=>`<label class="fabric"><input type="radio" name="fabric" value="${escapeHTML(m)}" ${checked(m===design.fabric)}><span class="fabric-card">${materials.includes(m)?fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw'):''}<strong>${escapeHTML(m)}</strong>${materialNotes[m]?`<small>${materialNotes[m]}</small>`:''}</span></label>`).join('')}</div>
-      </fieldset>`;
-    }
-    return html;
-  }
-  function matchCard() {
-    const pads = findPads();
-    if (!pads.length) {
-      return `<div class="rug-match"><h3>Match my saddle pad</h3>
-        <p>Design a saddle pad first and we’ll match your rug to it.</p>
-        <a class="button secondary" href="${kids?'#kids-studio':'#studio'}">${kids?'Design a pony pad':'Design a saddle pad'}</a>
-      </div>`;
-    }
-    if (!matchPad) matchPad = pads[0];
-    const pad = pads.find(p=>same(p,matchPad)) || pads[0];
-    matchPad = pad;
-    const near = nearestBody(pad);
-    const ticks = [
-      // A self-coloured pad binding has no rug trim colour to copy.
-      ...(trims[pad.trim] ? [['trim', `Trim · ${pad.trim}`]] : []),
-      ['binding', `Binding · ${padPiped(pad)?'Piped':'Classic'}`],
-      ['body', `Body colour · closest to ${near.name}`],
-      ['items', 'Name, motif and logo'],
-      ['quilt', typeInfo().quilt ? `Quilt · ${pad.quilt}` : 'Quilt (stable only)']
-    ];
-    const list = showPadList ? `<div class="saved-list rug-pad-list">${pads.map((p,i)=>`<button type="button" data-pick-pad="${i}" class="${same(p,pad)?'is-on':''}"><strong>${escapeHTML(p.base)} ${escapeHTML(p.shape)}</strong><small>${escapeHTML(p.material)} · ${escapeHTML(kids?`${p.trim} trim`:trimLabel(p))}</small></button>`).join('')}</div>` : '';
-    return `<div class="rug-match">
-      <h3>Match my saddle pad <span class="badge">From your pad</span></h3>
-      <div class="rug-match-pad">${padSVG(pad,-1,false,2)}<div><strong>${escapeHTML(pad.base)} ${escapeHTML(pad.shape)}</strong><small>${escapeHTML(padSummary(pad))}</small></div></div>
-      <p class="hint">Your pad’s ${escapeHTML(pad.base)} is closest to ${escapeHTML(near.name)}. We always match to the nearest of the six rug colours — never claimed as exact.</p>
-      <div class="rug-ticks">${ticks.map(([k,label])=>`<button type="button" class="${matchTicks[k]?'is-on':''}${k==='quilt'&&!typeInfo().quilt?' off':''}" data-tick="${k}" ${k==='quilt'&&!typeInfo().quilt?'aria-disabled="true"':''}>${escapeHTML(label)}</button>`).join('')}</div>
-      <div class="rugs-cta" style="margin-top:8px">
-        <button type="button" class="button primary" data-action="apply-match">Use these on my rug</button>
-        <button type="button" class="subtle" data-action="toggle-pads">${showPadList?'Hide pads':'Change pad'}</button>
-        ${design.matched?'<button type="button" class="subtle" data-action="reapply-match">Re-apply pad</button>':''}
-      </div>
-      ${list}
-    </div>`;
-  }
-  function colourStep() {
-    const colours = Object.entries(rugBodyColours).map(([name,info])=>`<button type="button" name="body" class="${design.body===name?'is-on':''}" style="--tone:${info.hex}" data-body="${escapeHTML(name)}" aria-label="${escapeHTML(name)}"><small>${escapeHTML(name)}</small></button>`).join('');
-    return `${matchCard()}
-      <fieldset class="field"><legend>Body colour <small>· ${escapeHTML(design.body)}</small></legend>
-        <div class="rug-colours">${colours}</div>
-        <p class="hint placeholder-note">These six colours are placeholders. The final colours will be confirmed with you. Colours on screen are a guide.</p>
-      </fieldset>`;
-  }
-  function trimStep() {
-    const quilt = typeInfo().quilt
-      ? `<fieldset class="field"><legend>Quilting</legend><div class="option-grid">${quilts.map(q=>`<label class="option"><input type="radio" name="quilt" value="${q}" ${checked(design.quilt===q)}><span>${quiltSampleSVG(q)}${q}</span></label>`).join('')}</div></fieldset>`
-      : `<p class="hint">Quilting is offered on stable rugs only.</p>`;
-    const swatches = Object.entries(trims).map(([name,hex])=>`<label class="tone"><input type="radio" name="trim" value="${escapeHTML(name)}" ${checked(design.trim===name)} aria-label="${escapeHTML(name)}"><span class="disc" style="--tone:${hex}"></span><span>${escapeHTML(name)}</span></label>`).join('');
-    return `<fieldset class="field"><legend>Binding style</legend>
-        <div class="option-grid">${rugBindings.map(b=>`<label class="option"><input type="radio" name="binding" value="${b}" ${checked(design.binding===b)}><span>${b} binding</span></label>`).join('')}</div>
-      </fieldset>
-      <fieldset class="field"><legend>Trim colour <small>· ${escapeHTML(design.trim)}</small></legend>
-        <div class="colour-grid">${swatches}</div>
-      </fieldset>
-      ${quilt}`;
-  }
-  function embroidery() {
-    const item = design.items[selected];
-    const zones = rugZones.filter(z => z!=='Neck' || design.neck!=='none');
-    const buttons = kids
-      ? `<div class="add-items"><button type="button" data-action="name">Add a name</button><button type="button" data-action="motifs" aria-expanded="${showMotifs}">Add a sticker</button></div>`
-      : `<div class="add-items"><button type="button" data-action="name">Add name</button><button type="button" data-action="motifs" aria-expanded="${showMotifs}">Add motif</button><label class="upload">Upload logo<input id="rug-logo-file" type="file" accept="image/png,image/jpeg,image/webp"></label></div>`;
-    const library = !showMotifs ? '' : kids
-      ? stickerGroups.map(g=>`<div class="kids-stickers"><strong>${escapeHTML(g.title)}</strong>${g.items.map(name=>`<button type="button" data-sticker="${escapeHTML(name)}" aria-label="${escapeHTML(name)}"><svg viewBox="0 0 64 64" aria-hidden="true">${name==='Star'||name==='Horseshoe'?motifSVG(name):stickerSVG(name)}</svg>${escapeHTML(name)}</button>`).join('')}</div>`).join('')
-      : `<div class="motif-list">${motifs.map(m=>`<button type="button" data-motif="${m}"><svg viewBox="0 0 60 40" aria-hidden="true">${motifSVG(m)}</svg>${m}</button>`).join('')}</div>`;
-    const items = design.items.map((a,i)=>`<button type="button" data-select-item="${i}" aria-pressed="${i===selected}">${escapeHTML(a.kind==='name'?(a.text||'Name'):a.motif||a.sticker||'Logo')} · ${a.zone}</button>`).join('');
-    const nameFields = item?.kind==='name' ? `<label class="text-field">Name or initials<input id="rug-name-text" type="text" maxlength="${rugNameLimit()}" value="${escapeHTML(item.text||'')}" placeholder="Enter a name"><small>Up to ${rugNameLimit()} characters</small></label>
-      <div class="two-fields"><label class="select-field">Font<select name="font">${Object.keys(fonts).map(v=>`<option ${v===item.font?'selected':''}>${v}</option>`).join('')}</select></label>
-      <label class="select-field">Thread colour<select name="thread">${Object.keys(threads).map(v=>`<option ${v===item.thread?'selected':''}>${v}</option>`).join('')}</select></label></div>` : '';
-    const editor = !item ? '' : `<div class="item-editor"><div class="item-heading"><strong>Edit ${escapeHTML(item.kind==='name'?(item.text||'Name'):item.motif||item.sticker||'Logo')}</strong><button type="button" class="subtle" data-action="remove-item">Remove</button></div>${nameFields}
-      <fieldset class="field"><legend>Zone</legend><div class="rug-zones">${zones.map(z=>`<button type="button" class="${item.zone===z?'is-on':''}" data-zone="${z}">${z}</button>`).join('')}</div></fieldset>
-      <p class="hint">Items sit in a zone on the rug. There is no free drag on this first release.</p></div>`;
-    return `<p class="hint">${kids?'Add your pony’s name and a sticker. A grown-up sends the request.':'Add initials or a short name, a motif, or a logo. We’ll ask you to email the final artwork for a custom logo.'}</p>${buttons}${library}${items?`<div class="item-list" aria-label="Embroidery items">${items}</div>`:''}${editor}`;
-  }
-  function completeSet() {
-    const cards = ['pad','bonnet','boots'].map(k=>{
-      const card=setCards[k], on=!!design.set[k];
-      const thumb=card.thumb?`<img src="${card.thumb.src}"${card.thumb.srcset?` srcset="${card.thumb.srcset}" sizes="80px"`:''} width="${card.thumb.w}" height="${card.thumb.h}" alt="" loading="lazy" decoding="async">`:`<span class="set-thumb-soon">${k==='pad'?'Pad':'Soon'}</span>`;
-      return `<label class="set-card"><input type="checkbox" name="set" value="${k}" ${checked(on)}><span class="set-card-inner"><span class="set-thumb">${thumb}</span><span class="set-text"><strong>${escapeHTML(card.title)}</strong><small>${escapeHTML(card.line)}</small></span><span class="set-toggle" aria-hidden="true"></span></span></label>`;
-    }).join('');
-    return `<p class="hint set-intro">Optional. Add a matching pad, ear bonnet or boots, or skip this step for just the rug. We confirm each piece with you before any payment.</p>
-      <fieldset class="field set-list"><legend class="visually-hidden">Matching pieces</legend>${cards}</fieldset>
-      ${design.set.pad?`<p class="hint"><a class="textlink" href="${kids?'#kids-studio':'#studio'}">Open the ${kids?'kids pad studio':'Pad Studio'} to design the matching pad</a>.</p>`:''}`;
-  }
-  function summary() {
-    const t=typeInfo(), size=sizeRow();
-    const art = design.items.length ? design.items.map(item=>{
-      if (item.kind==='name') return `“${item.text}” (${item.font}, ${item.thread}) on the ${item.zone.toLowerCase()}`;
-      if (item.kind==='motif') return `${item.motif} on the ${item.zone.toLowerCase()}`;
-      if (item.kind==='sticker') return `${item.sticker} on the ${item.zone.toLowerCase()}`;
-      return `custom logo on the ${item.zone.toLowerCase()}`;
-    }).join(' · ') : 'None';
-    const set = ['pad','bonnet','boots'].filter(k=>design.set?.[k]).map(k=>setCards[k].short);
-    const warmth = [
-      t.fills.length ? `${design.fill} g fill` : null,
-      design.neck!=='none' ? (kids?kidsRugNecks:rugNecks)[design.neck] : 'No neck cover',
-      t.fabricFixed ? t.fabrics[0] : design.fabric
-    ].filter(Boolean).join(' · ');
-    return [
-      ['Rug type', kids?t.kidLabel:t.label],
-      ['Horse size', `${size.feet} · ${size.cm} cm (typically ${size.hh} hh)`],
-      [stepTitle(2), warmth],
-      ['Body colour', design.body + (design.matched?' · matched to pad':'') + ' (placeholder)'],
-      ['Binding & trim', `${design.binding} binding · ${design.trim} trim${t.quilt?' · '+design.quilt+' quilting':''}`],
-      ['Embroidery', art],
-      ['Matching set', set.length?set.join(' · ').replace(/^./,c=>c.toUpperCase()):'Rug only']
-    ];
-  }
-  function review() {
-    const rows = summary().map(([k,v],i)=>`<button type="button" data-edit="${i}" aria-label="Edit ${k}"><span><small>${k}</small><strong>${escapeHTML(v)}</strong></span><u>Edit</u></button>`).join('');
-    return `<div class="review-list">${rows}</div>
-      <p class="hint">We confirm size, price and delivery before anything is made. Nothing is charged online.</p>
-      ${design.matched?`<p class="hint">Matched to: ${escapeHTML(design.matched.padSummary)}</p>`:''}
-      <button type="button" class="subtle" data-action="large">View enlarged preview</button>`;
-  }
-  function body() {
-    switch(step) {
-      case 0: return typeStep();
-      case 1: return sizeStep();
-      case 2: return warmthStep();
-      case 3: return colourStep();
-      case 4: return trimStep();
-      case 5: return embroidery();
-      case 6: return completeSet();
-      case 7: return review();
-    }
-  }
-  function render() {
-    root.querySelector('.workroom')?.classList.toggle('rug-compact', step > 0);
-    const count = $r('[data-rug-count]');
-    const prog = $r('[data-rug-progress]');
-    const title = $r('[data-rug-title]');
-    if (count) count.textContent = kids ? `Step ${step+1} of ${steps.length}` : `STEP ${step+1} OF ${steps.length}`;
-    if (prog) prog.innerHTML = steps.map((_,i)=>`<i class="${i<=step?'done':''}"></i>`).join('');
-    if (title) title.textContent = stepTitle(step);
-    if (content) content.innerHTML = body();
-    const prev = $r('[data-rug-prev]');
-    const next = $r('[data-rug-next]');
-    if (prev) prev.hidden = step===0 && !editingReview;
-    if (next) next.textContent = step===last ? 'Add to order request' : (editingReview ? 'Return to review' : (kids?'Next':'Continue'));
-    if (kids && step===last) {
-      // kids review already in body; next still adds to cart / enquiry
-    }
-    preview();
-  }
-  function go(next) {
-    step = next; showMotifs=false; finderNote=''; message(''); render();
-    window.scrollTo(0,0);
-    $r('[data-rug-title]')?.focus({preventScroll:true});
-  }
-  function valid() {
-    const empty = design.items.findIndex(i=>i.kind==='name' && !(i.text||'').trim());
-    if (empty<0) return true;
-    selected=empty; go(5); message('Enter a name or remove the empty embroidery item.');
-    $r('#rug-name-text')?.focus();
-    return false;
-  }
-  function addRecord(keyName) {
-    if (!valid()) return;
-    try {
-      const list = records(keys[keyName], kids);
-      const snapshot = normaliseRug(design, {kids});
-      if (!snapshot) throw new Error('Invalid design');
-      if (keyName==='saved' && list.some(d=>same(d,snapshot))) { message('This design is already saved.'); return; }
-      write(keys[keyName], [snapshot, ...list]);
-      if (keyName==='cart') {
-        updateCartCounts();
-        openEnquiry(dialog, openDialog, {
-          title: kids ? 'Send the order request' : 'Send your order request',
-          intro: kids
-            ? 'A grown-up fills in their details. We confirm size, price and delivery before anything is made. Nothing is paid online.'
-            : 'Check your rug and any matching pieces, add your details, and send the request. We’ll confirm size, price and delivery before anything is made.',
-          items: [rugLine(snapshot)],
-          subject: kids ? 'Turrf kids rug order request' : 'Turrf rug order request',
-          messageLabel:'Notes',
-          messageHint:'Horse size, colours to match, when you need it…'
-        });
-      } else message('Design saved on this device.');
-    } catch {
-      message('Could not store this design on this device. Check browser storage or use a smaller logo.');
-    }
-  }
-  function enlarge() {
-    openDialog(`<h2 id="dialog-title">Your rug</h2><div class="large-preview pad-stage${pale()?' is-dark':''}">${rugSVG(design,{kids})}</div><p>${escapeHTML(typeInfo()[kids?'kidLabel':'label'])} · ${escapeHTML(sizeRow().feet)} · ${escapeHTML(design.body)}</p>`);
-  }
-  function consumeHandoff() {
-    let data=null;
-    try {
-      const raw = sessionStorage.getItem(HANDOFF_KEY);
-      if (!raw) return;
-      sessionStorage.removeItem(HANDOFF_KEY);
-      data = JSON.parse(raw);
-    } catch { return; }
-    if (!data || typeof data!=='object') return;
-    if (data.type && rugTypes[data.type]) { design.type = data.type; clampDesign(design); step=0; editingReview=false; }
-    const pad = data.pad ? (kids ? (normaliseKids(data.pad)||normalise(data.pad)) : (normalise(data.pad)||normaliseKids(data.pad))) : null;
-    if (pad) {
-      handedPad = pad;
-      matchPad = pad;
-      if (data.apply !== false) applyMatch(pad);
-    }
-  }
-  $r('[data-rug-save]')?.addEventListener('click', ()=>addRecord('saved'));
-  $r('[data-rug-enlarge]')?.addEventListener('click', enlarge);
-  $r('[data-rug-toggle]')?.addEventListener('click', ev => {
-    const panel = $r('[data-rug-stage]');
-    const collapsed = panel?.classList.toggle('collapsed');
-    ev.currentTarget.setAttribute('aria-expanded', String(!collapsed));
-    ev.currentTarget.textContent = collapsed ? 'Show preview' : 'Hide preview';
-  });
-  $r('[data-rug-prev]')?.addEventListener('click', ()=>{
-    if (editingReview) { if (!valid()) return; editingReview=false; go(last); }
-    else go(Math.max(0, step-1));
-  });
-  $r('[data-rug-next]')?.addEventListener('click', ()=>{
-    if (!valid()) return;
-    if (step===last) { addRecord('cart'); return; }
-    if (editingReview) { editingReview=false; go(last); }
-    else go(step+1);
-  });
-  content?.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button) return;
-    const data = button.dataset;
-    if (data.unit) { unit=data.unit; writeUnit(unit); render(); return; }
-    if (data.size) { design.size=Number(data.size); render(); return; }
-    if (data.sizeRow) { design.size=Number(data.sizeRow); render(); return; }
-    if (data.body) { design.body=data.body; render(); $r(`[data-body="${data.body}"]`)?.focus({preventScroll:true}); return; }
-    if (data.tick) {
-      if (data.tick==='quilt' && !typeInfo().quilt) return;
-      matchTicks[data.tick] = !matchTicks[data.tick];
-      render(); return;
-    }
-    if (data.pickPad!==undefined) { matchPad = findPads()[Number(data.pickPad)]; showPadList=false; render(); return; }
-    if (data.edit!==undefined) { editingReview=true; go(Number(data.edit)); return; }
-    if (data.selectItem!==undefined) { selected=Number(data.selectItem); render(); return; }
-    if (data.zone) { if (design.items[selected]) design.items[selected].zone=data.zone; render(); return; }
-    if (data.motif) {
-      design.items.push({kind:'motif', motif:data.motif, zone:'Shoulder'});
-      selected=design.items.length-1; showMotifs=false; render(); return;
-    }
-    if (data.sticker) {
-      const name=data.sticker;
-      if (motifs.includes(name)) design.items.push({kind:'motif', motif:name, zone:'Shoulder'});
-      else design.items.push({kind:'sticker', sticker:name, zone:'Shoulder'});
-      selected=design.items.length-1; showMotifs=false; render(); return;
-    }
-    switch(data.action) {
-      case 'find-size': {
-        const input = $r('#rug-finder')?.value||'';
-        const sug = suggestSize(input, sizes());
-        if (!sug) { finderNote='Enter a height such as 16.2 hh or 165 cm.'; render(); return; }
-        design.size=sug.inches;
-        finderNote=`Suggested size: ${sug.feet} · ${sug.cm} cm (typically ${sug.hh} hh). We’ll confirm this before making.`;
-        render(); return;
-      }
-      case 'apply-match':
-      case 'reapply-match':
-        if (matchPad||findPads()[0]) applyMatch(matchPad||findPads()[0]);
-        render(); return;
-      case 'toggle-pads': showPadList=!showPadList; render(); return;
-      case 'motifs': showMotifs=!showMotifs; render(); return;
-      case 'name':
-        design.items.push({kind:'name', text:'', font:'Serif', thread:'Ivory', zone:'Hip'});
-        selected=design.items.length-1; render(); $r('#rug-name-text')?.focus(); return;
-      case 'remove-item':
-        design.items.splice(selected,1); selected=Math.min(selected, design.items.length-1); render(); return;
-      case 'large': enlarge(); return;
-    }
-  });
-  content?.addEventListener('change', async event => {
-    const input=event.target, key=input.name;
-    if (input.id==='rug-logo-file') {
-      const file=input.files[0]; if (!file) return;
-      try {
-        await cropLogo(file, dialog, openDialog, (props)=>{
-          design.items.push({kind:'logo', src:props.src, ratio:props.ratio, zone:'Hip'});
-          selected=design.items.length-1; render();
-        });
-      } catch { message('This image could not be opened. Try a PNG, JPEG, or WebP image.'); }
-      input.value=''; return;
-    }
-    if (key==='set') { design.set[input.value]=input.checked; message(input.checked?setCards[input.value].title+' added.':setCards[input.value].title+' removed.'); render(); return; }
-    if (['type','fill','neck','fabric','binding','trim','quilt'].includes(key)) {
-      design[key] = key==='fill' ? Number(input.value) : input.value;
-      if (key==='type') clampDesign(design);
-      render();
-      content.querySelector(`[name="${key}"][value="${CSS.escape(String(input.value))}"]`)?.focus({preventScroll:true});
-    } else if (key==='font'||key==='thread') {
-      if (design.items[selected]) design.items[selected][key]=input.value;
-      preview();
-    }
-  });
-  content?.addEventListener('input', event => {
-    const input=event.target;
-    if (input.id==='rug-name-text' && design.items[selected]?.kind==='name') {
-      design.items[selected].text=input.value;
-      preview();
-    }
-  });
-  content?.addEventListener('click', event => {
-    const row=event.target.closest('[data-size-row]');
-    if (row) { design.size=Number(row.dataset.sizeRow); render(); }
-  });
-  document.fonts?.ready.then(preview);
-
-  return {
-    show(target) {
-      consumeHandoff();
-      if (target==='size') { step=1; editingReview=false; }
-      render();
-      updateCartCounts();
-    },
-    hide() {},
-    openDesign(value) {
-      const next = normaliseRug(value, {kids});
-      if (!next) return false;
-      design = clampDesign(next);
-      step = last;
-      editingReview=false;
-      selected=-1;
-      message('');
-      location.hash = kids ? 'kids-rug-studio' : 'rug-studio';
-      render();
-      updateCartCounts();
-      return true;
     }
   };
+  render();
 }
 
-export function initRugsLanding() {
-  const root = document.getElementById('rugs-view');
-  if (!root) return;
-  root.addEventListener('click', event => {
-    const typeBtn = event.target.closest('[data-rug-type]');
-    const matchBtn = event.target.closest('[data-rug-match]');
-    if (typeBtn) {
-      try { sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({type: typeBtn.dataset.rugType, apply:false})); } catch {}
-    }
-    if (matchBtn) {
-      try { sessionStorage.setItem(HANDOFF_KEY, JSON.stringify({apply:false})); } catch {}
-    }
-  }, true);
+function archive(w,d){
+  if(!w.saved.some(s=>JSON.stringify(s)===JSON.stringify(d)))w.saved.unshift(structuredClone(d));
 }
-
-export function handoffRug(payload) {
-  try { sessionStorage.setItem(HANDOFF_KEY, JSON.stringify(payload)); } catch {}
+export function openRugCopy(horse,source,transfer){
+  const w=wardrobe(horse),before=structuredClone(w),mode=horse.rugMode;
+  const d=ensureRug(structuredClone(source));
+  if(w.drafts[d.type])archive(w,w.drafts[d.type]);
+  if(transfer){d.size=w.size;d.asked=false;}
+  w.type=d.type;w.drafts[d.type]=d;w.step=transfer?'fit':'review';
+  horse.rugMode=true;
+  if(remember())return true;
+  horse.rugs=before;horse.rugMode=mode;return false;
+}
+export function rugRows(horse,i){
+  const w=horse.rugs;
+  if(!w?.type)return '';
+  return `<div class="rug-rows">
+    <button data-do="rug-resume" data-horse="${i}">Continue · ${categories[w.type].name}</button>
+    ${w.saved.map((d,j)=>`<div><button data-do="rug-open" data-horse="${i}" data-id="${j}">
+      ${categories[d.type].name} · ${esc(shadeName(d.body,horse))} · ${d.pattern}<small>${d.neck?'With neck':'No neck'} · ${d.size?d.size+' in':'Size to confirm'}</small></button>
+      <button data-do="rug-transfer" data-horse="${i}" data-id="${j}">Try on another horse</button></div>`).join('')}</div>`;
 }

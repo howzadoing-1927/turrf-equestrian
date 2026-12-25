@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#fbfaf6">
+  <meta name="robots" content="noindex">
+  <title>Dress your horse · Turrf Studio</title>
+  <link rel="icon" href="assets/logo-green-320.webp">
+  <link rel="stylesheet" href="proof.css">
+  <link rel="preload" as="image" href="assets/bella.webp">
+  <script type="module" src="proof.js"></script>
+</head>
+<body>
+  <svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" aria-hidden="true" style="position:absolute">
+    <symbol id="home" viewBox="0 0 24 24"><path d="M3 11l9-8 9 8m-16-1v11h5v-6h4v6h5V10"/></symbol>
+    <symbol id="collection" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="studio" viewBox="0 0 24 24"><path d="M3 21l1-5L17 3q1-1 2 0l2 2q1 1 0 2L8 20zm11-15 4 4M4 16l4 4"/></symbol>
+    <symbol id="stable" viewBox="0 0 24 24"><path d="M8 21h13c-1-3-1-7-2-10-1-4-4-6-7-6L9 2v4L3 14l2 3 7-3 2-3c1 5-5 6-6 10Z"/><circle cx="10" cy="9" r=".6" fill="currentColor"/></symbol>
+    <symbol id="saved" viewBox="0 0 24 24"><path d="M6 3h12a1 1 0 0 1 1 1v17l-7-5-7 5V4a1 1 0 0 1 1-1Z"/></symbol>
+    <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h17m-7-7 7 7-7 7"/></symbol>
+    <symbol id="plus" viewBox="0 0 24 24"><path d="M4 12h16M12 4v16"/></symbol>
+    <symbol id="tick" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6" stroke-width="2.8"/></symbol>
+    <symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="close" viewBox="0 0 24 24"><path d="M5 5l14 14M19 5 5 19"/></symbol>
+    <symbol id="piece0" viewBox="0 0 36 30">
+      <path d="M7 3q10 4 23 2 4 6 3 18-.5 3-4 3H10Q2 26 3 17 3 10 7 3Z"/>
+      <path d="M8 6q11 3 20 1 3 5 3 14 0 3-4 3H11q-7 0-6-8 0-5 3-10ZM9 9l3 5m-1 8h7"/>
+      <path opacity=".55" stroke-width=".95" d="M15 8l14 14M24 8l6 6M7 11l12 12M7 20 19 8m-5 15L28 9m-6 14 8-8"/>
+    </symbol>
+    <symbol id="piece1" viewBox="0 0 36 30">
+      <path d="M8 15Q4 10 5 2q5 1 8 8 5-2 10 0 3-7 8-8 1 8-3 13l1 4-11 9-11-9Z"/>
+      <path d="M8 15q10-4 20 0M7 18l11 7 11-7M9 13l4-3m10 0 4 3m-13 4 4 3 4-3"/>
+    </symbol>
+    <symbol id="piece2" viewBox="0 0 36 30">
+      <path d="M7 8q11-4 22 0v4l5 11q-16 5-32 0l5-11Zm0 4q11-3 22 0M11 15l-2 7m6-8-1 9m12-8 2 7m-7-8 1 9"/>
+    </symbol>
+    <symbol id="piece3" viewBox="0 0 36 30">
+      <path d="M11 3q6-2 14 1l-2 14q5 6-2 9-9 3-11-3-1-3 2-7ZM12 7h13v4H12Zm0 7h12v4H12Zm4 6q-2 4 3 4"/>
+    </symbol>
+  </svg>
+  <div class="phone">
+    <header>
+      <button data-do="home" aria-label="Turrf home"><img width="98" height="44" src="assets/logo-green-320.webp" alt="Turrf Equestrian"></button>
+      <button data-do="stable" class="profile"></button>
+    </header>
+    <p id="storage-note" role="alert" hidden></p>
+    <main></main>
+    <nav aria-label="Main navigation"></nav>
+  </div>
+  <dialog aria-labelledby="sheet-title"></dialog>
+  <div class="sr" id="notice" role="status"></div>
+</body>
+</html>

@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><title>Turrf designer</title>
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="stylesheet" href="styles.css"><link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="../editor.css?v=prices1">
+<link rel="stylesheet" href="../assets/lettering/fonts.css">
+<link rel="stylesheet" href="../lettering.css">
+<link rel="stylesheet" href="../pricing.css">
+<div class="return"><button type="button" id="return">← Back to horse</button><span id="coat"></span></div>
+<main id="studio-view" hidden>
+<section class="wrap workroom">
+  <div class="workbench">
+    <div class="preview-panel">
+      <div class="preview-heading">
+        <div class="pad-views" role="group" aria-label="Pad preview">
+          <button type="button" id="view-horse" aria-pressed="true">On my horse</button>
+          <button type="button" id="view-flat" aria-pressed="false">Pad only</button>
+        </div>
+        <span id="preview-mode" hidden></span>
+        <button type="button" class="preview-toggle subtle" id="toggle-preview" aria-expanded="true" aria-controls="horse-pad live-pad" aria-label="Hide preview">Hide</button>
+        <button type="button" id="enlarge" aria-label="Enlarge pad preview"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" fill="none" stroke="currentColor" stroke-width="1.7"/></svg></button>
+      </div>
+      <div id="horse-pad" class="horse-stage" role="img" hidden></div>
+      <div id="live-pad"></div>
+      <div class="preview-caption">
+        <button type="button" id="change-horse" aria-haspopup="dialog"><span class="horse-current"></span><u>Change</u></button>
+        <span id="preview-cut"></span><span id="preview-colour"></span>
+      </div>
+      <p id="pad-view-note" role="status" hidden></p>
+      <div id="saddle-warning">
+        <span role="status" aria-atomic="true"></span>
+        <button type="button" id="move-embroidery" hidden>Move to visible area</button>
+      </div>
+    </div>
+    <section class="step-panel" aria-labelledby="step-title">
+      <div class="step-meta"><span id="step-count"></span></div>
+      <div id="progress" aria-hidden="true"></div><h2 id="step-title" tabindex="-1"></h2>
+      <div id="step-content"></div><p class="studio-status" id="studio-status" role="status"></p>
+      <div class="step-actions"><button type="button" class="button secondary" id="previous-step">Back</button><button type="button" class="button primary" id="next-step">Continue</button></div>
+    </section>
+  </div>
+</section></main><main id="veil-view" hidden></main><dialog id="detail"><button class="close" aria-label="Close dialog">×</button><div id="dialog-content"></div></dialog>
+<script type="module" src="../editor.js?v=prices1"></script></html>

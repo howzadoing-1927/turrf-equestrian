@@ -1,0 +1,51 @@
+header .profile {margin-left:auto;min-width:0}
+header .link[data-do=bag] {margin:0 0 0 10px;padding:0 0 0 8px;flex:none;white-space:nowrap}
+header .profile+.link {border-left:1px solid var(--line)}
+.price-row,.collection-offer,.bag-saving {
+  color:#194533;background:#edf1e8;font:600 .94rem/1.4 Mulish,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;text-align:left;overflow-wrap:anywhere
+}
+.price-row {width:100%;border-block:1px solid #d8e0d5;box-sizing:border-box}
+.price-row>summary {
+  list-style:none;position:relative;padding:8px 38px 8px var(--gutter,16px);
+  cursor:pointer;min-height:44px;box-sizing:border-box
+}
+.price-row>summary::-webkit-details-marker {display:none}
+.price-row>summary::after {
+  content:"";position:absolute;right:18px;top:40%;width:7px;height:7px;
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)
+}
+.price-row[open]>summary::after {transform:rotate(225deg)}
+.price-row>summary:hover {background:#e3ebde}
+.price-row>summary:focus-visible {outline:2px solid #896631;outline-offset:-3px}
+.price-row>div {padding:8px var(--gutter,16px) 12px;border-top:1px solid #d2dece;max-height:22svh;overflow:auto}
+.price-row small,.collection-offer small,.bag-saving small {display:block;font-size:.84rem;font-weight:500;margin-top:2px}
+.price-pair {display:flex;justify-content:space-between;gap:12px;line-height:1.6;font-variant-numeric:tabular-nums}
+.price-pair>span:last-child {white-space:nowrap}
+.collection-offer,.bag-saving {padding:12px 14px;border-radius:10px}
+.collection-offer {margin:0 0 18px;font-size:.88rem;text-align:center}
+.hm-products button small {color:var(--green);font-weight:700;font-size:.9rem}
+.rug-embroidery {font-weight:700;color:var(--green);margin-bottom:10px}
+.rug-preview {position:sticky;top:env(safe-area-inset-top);z-index:2}
+.rug-preview .rug-scene {position:relative;top:auto}
+.rug-studio:has(.price-row) .rug-controls :is(button,input,select,summary) {scroll-margin-top:calc(min(75vw,42svh) + 80px)}
+.rug-preview:has(details[open]) {position:relative}
+@media(max-height:650px) {
+  .rug-preview {position:relative}
+  .rug-preview .rug-price {position:static}
+}
+.checkout .line,.checkout .bag-saving {min-width:0;overflow-wrap:anywhere}
+.checkout .line small,.checkout .bag-totals small {font-size:.88rem;color:var(--muted)}
+.checkout .line .price-pair {font-size:.9rem}
+.checkout .line-actions,.checkout .bag-controls {display:flex;gap:12px;align-items:end}
+.checkout .bag-controls label {flex:1;min-width:0;font-size:.88rem}
+.checkout .line-actions {justify-content:space-between}
+.checkout .line-actions button,.checkout .bag-saving button {min-height:44px;text-decoration:underline;text-underline-offset:4px;color:var(--green)}
+.bag-saving strong {display:block}
+.bag-saving strong:not(:only-child) {margin-bottom:5px}
+.bag-totals {border-block:1px solid var(--line);padding:12px 0}
+.bag-totals .discount {color:var(--green);font-weight:750}
+.bag-totals .due {font-weight:800;margin-top:8px}
+.checkout .bag-share {display:grid;gap:8px}
+.checkout .bag-share textarea {min-height:10rem;font-size:1rem}
+.checkout button:disabled {opacity:.55;cursor:default}

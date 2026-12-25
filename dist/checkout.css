@@ -1,0 +1,12 @@
+.bag-count { font-size:.78rem; }
+.checkout { padding:16px var(--gutter) calc(24px + var(--bottom)); display:grid; gap:14px; }
+.checkout h1 { font-size:2rem; }
+.checkout label { display:grid; gap:4px; font-weight:650; }
+.checkout input, .checkout select, .checkout textarea { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
+.checkout .error { color:#8a2b2b; font-size:.88rem; }
+.checkout .line { border:1px solid var(--line); border-radius:12px; padding:12px; display:grid; gap:6px; }
+.checkout .totals { font-weight:750; }
+.checkout .note { font-size:.88rem; }
+.checkout input[type=checkbox] { width:22px; min-width:22px; min-height:22px; }
+.checkout label:has([type=checkbox]) { display:flex; align-items:center; gap:8px; }
+@media (min-width:48rem) { .checkout { max-width:640px; margin:auto; } }

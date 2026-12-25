@@ -1,0 +1,12 @@
+{
+  "version": "inr-v1",
+  "base": {"saddle_pad":699000, "fly_veil":229000, "boots":349000, "bell_boots":129000},
+  "polyester": 599000,
+  "four": {"boots":499000, "bell_boots":189000},
+  "rug": {"turnout":749000, "show":749000, "stable":849000, "fleece":599000, "fly":599000},
+  "neck": {"turnout":199000, "show":199000, "stable":199000, "fleece":99000, "fly":99000},
+  "tail": 99000,
+  "embroidery": 79000,
+  "discount": [0,0,10,15],
+  "inactive": {"bandages":{"pack":4,"base":199000}, "halter":{"base":299000,"embroidery":79000}}
+}

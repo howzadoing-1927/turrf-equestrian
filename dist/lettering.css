@@ -1,0 +1,13 @@
+.lettering {margin:12px 0;border:1px solid var(--line);border-radius:6px;background:#fffef9}
+.lettering summary {padding:12px;cursor:pointer;min-height:46px}
+.lettering summary strong {margin-left:8px}
+.lettering fieldset {min-width:0;margin:0;padding:0 8px 10px;border:0}
+.lettering legend {padding:10px 4px;font-size:.87rem;font-weight:700;color:var(--ink)}
+.lettering label {display:grid;grid-template-columns:auto 6.6rem minmax(0,1fr);align-items:center;gap:6px;min-height:55px;padding:5px;border-top:1px solid var(--line);cursor:pointer;font-size:.86rem}
+.lettering label:has(:checked) {background:#ebf0e4}
+.lettering input {accent-color:var(--ink);width:16px;height:16px;margin:0}
+.lettering b {font-size:1.45rem;line-height:1.45;overflow-wrap:anywhere;text-align:center;font-synthesis:none}
+@media (max-width:23rem) {
+  .lettering label {grid-template-columns:auto minmax(0,1fr)}
+  .lettering b {grid-column:2;text-align:left}
+}

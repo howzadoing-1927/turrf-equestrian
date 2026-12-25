@@ -1,21 +1,20 @@
-"""Assemble only the owner preview. Both source sites are read-only inputs."""
+"""Assemble the current storefront from the sources kept with this preview."""
 from pathlib import Path
 from shutil import copyfile, copytree
 from runpy import run_path
 import motifs
 
 root = Path(__file__).resolve().parent
-proof = root.parent / 'Dress Your Horse Proof'
-dist = root.parent / 'dist'
+proof = root / 'sources' / 'proof'
+studio = root / 'sources' / 'studio'
 builder = run_path(str(proof / 'prepare.py'))['build']
 builder.__globals__['OUT'] = root / 'generated'
 builder()
-for source in (dist, proof):
-    copytree(source / 'assets', root / 'assets', dirs_exist_ok=True)
+copytree(studio / 'assets', root / 'assets', dirs_exist_ok=True)
 # The riding-set controllers, storage and editor styles are owner-specific sources.
 copyfile(proof / 'proof.css', root / 'proof.css')
-copyfile(dist / 'site-config.js', root / 'site-config.js')
-copyfile(proof/'rug-proof/views/navy-bay-off.webp', root/'assets/rug-collection.webp')
+copyfile(studio / 'site-config.js', root / 'site-config.js')
+copyfile(root / 'sources' / 'views' / 'navy-bay-off.webp', root / 'assets' / 'rug-collection.webp')
 html = (proof / 'index.html').read_text()
 html = html.replace('Dress your horse · Turrf Studio', 'Turrf Equestrian · Dress your horse')
 html = html.replace('href="proof.css">', 'href="proof.css">\n  <link rel="stylesheet" href="home.css">\n  <link rel="stylesheet" href="owner.css">')

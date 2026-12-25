@@ -7,7 +7,7 @@ import numpy as np
 from PIL import Image
 
 root = Path(__file__).resolve().parent
-proof = root.parent / 'Dress Your Horse Proof' / 'rug-proof'
+proof = root / 'sources' / 'rug-proof'
 sys.path.insert(0, str(proof))
 sys.dont_write_bytecode = True
 from render import blur, crest, geometry, polygon, rgb, seam, smooth, stroke, x, y

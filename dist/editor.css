@@ -1,0 +1,28 @@
+/* The host hides its bottom navigation while an editor is open. */
+:root { --nav-height:0px; --nav-clearance:12px; }
+body { padding-bottom:16px; }
+.return { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:0 var(--gutter); border-bottom:1px solid var(--line); }
+.return button { min-height:46px; padding:0; font-weight:750; }
+#coat { font-size:.84rem; color:var(--muted); max-width:54%; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+#studio-view .workroom { padding-block:0 12px; }
+.editor-price { min-width:0; background:var(--cream); color:var(--ink); }
+.editor-price:has(.price-row[open]) { max-height:32svh; overflow:auto; }
+.preview-panel .editor-price { padding-inline:max(12px,env(safe-area-inset-left)) max(12px,env(safe-area-inset-right)); }
+#step-title small { display:inline-block; margin-left:.55rem; font:650 .94rem/1.4 system-ui,sans-serif; letter-spacing:0; color:var(--green); }
+.fabric-card .fabric-price { padding-inline:3px; color:var(--green); font-size:.9rem; font-weight:650; }
+.veil-actions { position:sticky; bottom:0; z-index:1; padding-bottom:max(10px,env(safe-area-inset-bottom)); }
+.veil-match:disabled { color:var(--muted); cursor:not-allowed; }
+:is(.boot-pack,.boot-fur) { border:0; padding:0; margin:12px 0; min-width:0; display:flex; gap:8px; }
+:is(.boot-pack,.boot-fur) legend { padding:0 0 6px; font-weight:650; }
+:is(.boot-pack,.boot-fur) label { display:flex; flex:1; justify-content:center; align-items:center; gap:6px; min-width:0; overflow-wrap:anywhere; min-height:44px; border:1px solid var(--line); border-radius:10px; font-size:.9rem; }
+:is(.boot-pack,.boot-fur) label:has(:checked) { background:var(--sage); border-color:var(--green); }
+:is(.boot-pack,.boot-fur) input { accent-color:var(--green); }
+.boot-pack strong { display:block; color:var(--green); }
+.boot-pack label { padding:6px; cursor:pointer; }
+.veil-colours { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.veil-actions .button { flex:1; padding-inline:8px; }
+.category.veil { padding-bottom:0; }
+@media (min-width:48rem) {
+  .veil-colours { grid-template-columns:repeat(auto-fit,minmax(5rem,1fr)); }
+  #studio-view .workroom { padding-top:16px; }
+}

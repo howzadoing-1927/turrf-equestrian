@@ -1,0 +1,119 @@
+.phone.landing {
+  --inset:max(var(--gutter),5vw);
+  max-width:1360px;
+  padding-bottom:var(--bottom);
+}
+.landing header {padding-inline:var(--inset)}
+.landing nav {max-width:1360px}
+.hm {--space:clamp(40px,7vw,92px);--linen:#f1ede3;--forest:#20392e}
+.hm section {padding:var(--space) var(--inset);text-align:center}
+.hm h2 {font-size:clamp(2rem,8.7vw,3.5rem);letter-spacing:-.045em}
+.hm .hm-label {
+  margin-bottom:10px;font-size:.69rem;font-weight:800;letter-spacing:.18em;
+  text-transform:uppercase;color:#796039;
+}
+.hm h2 + p {margin:12px auto 0;max-width:26rem;line-height:1.55}
+.hm .primary {max-width:24rem;margin:20px auto 0;border-radius:7px}
+.hm .hm-hero {
+  display:grid;position:relative;isolation:isolate;align-items:end;
+  padding:0;background:var(--forest);color:var(--cream);
+  min-height:clamp(430px,69svh,680px);
+}
+.hm-hero img,.hm-hero::after {
+  position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:48% top;z-index:-1;
+}
+.hm-hero::after {
+  content:"";
+  background:linear-gradient(180deg,#13241a00 26%,#0e1c18a8 60%,#0c1c17eb 100%);
+}
+.hm-hero>div {padding:clamp(140px,23svh,240px) var(--inset) 12px}
+.hm-hero h1 {font-size:clamp(2.7rem,12.6vw,4.6rem);line-height:1.03;letter-spacing:-.05em}
+.hm-hero .primary {background:var(--cream);color:var(--ink);margin-top:24px}
+.hm-explore {font-size:.91rem;margin:5px auto 0}
+.hm-explore svg {width:16px}
+.hm-meet {display:grid;justify-items:center;align-items:center;grid-template-columns:minmax(0,1fr)}
+.hm-copy {margin-bottom:22px}
+.hm-portrait,.hm-meet .scene {
+  width:100%;max-width:560px;overflow:hidden;border-radius:9px;
+}
+.hm-portrait {aspect-ratio:2.15;background:#e0d2bf left 4% / 133% auto no-repeat}
+.hm .coats {width:100%;max-width:25rem;margin:18px 0 0}
+.hm .coats button {min-width:0}
+.hm #products {background:var(--linen);scroll-margin-top:4px;outline:none}
+.hm-products,.hm-gallery,.hm-riders {
+  display:grid;gap:22px 12px;margin-top:clamp(24px,4vw,42px);
+  grid-template-columns:repeat(2,minmax(0,1fr));
+}
+.hm-products button {
+  display:grid;grid-template-columns:1fr auto;gap:0 4px;
+  align-content:start;text-align:left;
+}
+.hm-products span,.hm-gallery span,.hm-riders span {
+  display:grid;place-items:center;position:relative;overflow:hidden;
+  width:100%;aspect-ratio:1;border-radius:7px;background:#e4ddcd;
+}
+.hm-products span {grid-column:1/-1;margin-bottom:12px}
+.hm-products img,.hm-gallery img,.hm-riders img {
+  position:absolute;width:100%;height:100%;object-fit:cover;
+}
+.hm-products span svg {width:55%;height:auto;aspect-ratio:36/30;stroke-width:1;color:#6a7059}
+.hm-products strong {font:400 clamp(1.15rem,5.4vw,1.7rem)/1.2 Baskervville,Georgia,serif;letter-spacing:-.04em}
+.hm-products button>svg {width:17px}
+.hm-products small {grid-column:1/-1;font-size:.8rem;font-weight:550;color:var(--muted);margin-top:4px}
+.hm section:has(.hm-riders) {padding-bottom:0}
+.hm-riders {grid-template-columns:minmax(0,1fr);justify-items:center;gap:clamp(18px,4vw,36px);max-width:680px;margin-inline:auto}
+.hm-riders button {width:92%}
+.hm-riders button:first-child {width:100%}
+.hm-riders button,.hm-gallery button {flex-direction:column;justify-content:start;font-size:.78rem}
+.hm-riders span {aspect-ratio:4/5}
+.hm-riders button:nth-child(2) span {aspect-ratio:1}
+.hm-riders svg,.hm-gallery svg {
+  position:absolute;bottom:6px;right:6px;
+  padding:3px;border-radius:50%;color:var(--ink);background:#fbfaf6e8;
+}
+.hm-gallery {gap:8px}
+dialog:has(.hm-enlarged) {width:min(100%,740px);margin:auto;border-radius:12px}
+.hm-enlarged {width:100%;max-height:68svh;object-fit:contain}
+.hm .hm-about {padding:0;background:var(--forest);color:var(--cream)}
+.hm-about img {width:100%;height:auto}
+.hm-about div {padding:var(--space) var(--inset)}
+.hm-about p {color:#f0ebdf}
+.hm-about .hm-label {color:#e1c893}
+.hm-about button {margin:18px auto 0;border-bottom:1px solid #e1c893}
+.hm-about button svg {width:18px}
+.hm-hero button:focus-visible,.hm-about button:focus-visible {outline-color:#ffdb79}
+
+@media (min-width:34rem) {
+  .hm-gallery {grid-template-columns:repeat(3,minmax(0,1fr))}
+  .hm-products {gap:26px}
+  .hm .coats button {font-size:.8rem}
+}
+@media (min-width:48rem) {
+  .phone.landing {--inset:max(var(--gutter),min(6vw,82px))}
+  .landing nav {padding-inline:max(var(--gutter),min(16vw,260px))}
+  .hm .hm-hero {grid-template-columns:48% 52%;min-height:clamp(480px,54vw,670px);align-items:center}
+  .hm-hero img {left:48%;width:52%;object-position:50% 12%}
+  .hm-hero::after {display:none}
+  .hm-hero>div {padding:50px 6%}
+  .hm-hero h1 {font-size:clamp(3rem,5.8vw,5.4rem)}
+  .hm-hero .primary {max-width:19rem;margin-top:36px}
+  .hm-explore {margin-top:12px}
+  .hm h2 {font-size:clamp(2.15rem,4vw,3.5rem)}
+  .hm-meet {
+    grid-template-columns:minmax(0,1.14fr) minmax(0,1fr);column-gap:5%;
+    align-content:center;grid-auto-rows:auto;
+  }
+  .hm-meet>* {grid-column:2;min-width:0}
+  .hm-portrait,.hm-meet .scene {grid-column:1;grid-row:1/5}
+  .hm-portrait {aspect-ratio:4/3;background-size:142% auto}
+  .hm-copy {margin:0;align-self:end}
+  .hm-meet .primary {align-self:start}
+  .hm-products {grid-template-columns:repeat(4,minmax(0,1fr));gap:18px}
+  .hm-gallery {gap:16px}
+  .hm-about {display:grid;grid-template-columns:1fr 1fr;align-items:center}
+}
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .hm button img {transition:transform .4s ease}
+  .hm button:hover img {transform:scale(1.045)}
+  .hm .primary:hover {filter:brightness(1.12)}
+}
