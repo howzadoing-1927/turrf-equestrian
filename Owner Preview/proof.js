@@ -1,10 +1,12 @@
 import {horseCoats, escapeHTML as escapeText} from './generated/catalog.js';
-import {welcome,initHome} from './home.js?v=acc1';
+import {welcome,initHome} from './home.js?v=offer1';
 import {stable, activeHorse, newHorse, remember, snapshot, decide, veilColour} from './stable.js?v=acc1';
 import {coatUrl, paintLook} from './scene.js?v=acc1';
-import {openEditor} from './zoom.js?v=acc1';
-import {mountRugs,paintCurrent,rugRows,openRugCopy} from './rug-studio.js?v=show2';
-import {addRidingLook,bagButton,bindBag,clearPurchasedBag,loadStorefront,quoteBag,renderBag,renderCheckout,renderResult,simulatePay,submitCheckout} from './checkout.js?v=show2';
+import {openEditor} from './zoom.js?v=prices1';
+import {mountRugs,paintCurrent,rugRows,openRugCopy} from './rug-studio.js?v=prices1';
+import {addRidingLook,bagButton,bindBag,loadStorefront,quoteBag,renderBag,mountPayment} from './checkout.js?v=prices1';
+import {priceRow,ridingPreview,totals,money} from './pricing.js';
+import {editBag} from './bag-editor.js';
 const $ = s => document.querySelector(s);
 const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
 const nav = {home:'Home',studio:'Dress my horse',stable:'My Stable'};
@@ -13,6 +15,13 @@ const coats=Object.entries(horseCoats);
 let look=activeHorse();
 let editing=null, coat='Dark bay', startPiece=0, pending=null;
 const main = $('main'), dialog = $('dialog');
+$('.profile').insertAdjacentHTML('afterend',bagButton());
+function refreshBag(){
+  const button=$('header [data-do=bag]');
+  if(button)button.outerHTML=bagButton();
+}
+window.addEventListener('bagchange',refreshBag);
+window.addEventListener('storage',refreshBag);
 let screen = 'home';
 let previousFocus;
 const name = () => escapeText(look.name);
@@ -66,7 +75,7 @@ function accessoryDetails(horse,i) {
   const item=i===2?horse.bell:horse.boots;
   const colour=i===1?veilColour(horse):item.choice||horse.pad;
   const matched=i===1?!horse.veil:!item.choice;
-  return colour.base+(matched?' (matches pad)':'')+(i===1?'':item.fur?', with fur':', without fur');
+  return colour.base+(matched?' (matches pad)':'')+(i===1?'':`, ${item.fur?'with':'without'} fur · ${item.pack===4?'set of four':'pair'}`);
 }
 function describe(horse,index) {
   const labels=[horse.pad&&`${horse.pad.base} ${horse.pad.shape}`];
@@ -82,17 +91,18 @@ function summary() {
     ${chosen.length?button(already?'saved':'save',already?`${icon('tick')} View saved look`:`${icon('saved')} Save this look`):button('restart','Start again')}
     ${chosen.length?button('add-bag','Add to bag'):''}
     ${chosen.length?button('enquire','Review enquiry','link'):button('collection','Browse collection','link')}
-    ${bagButton()}
   </div>`;
 }
 function studio() {
   const i=look.focus, done=i<0;
+  const set=ridingPreview(look);
   return `<section class="studio">
     <div class="title">
       <h1 tabindex="-1">${done?`<em>${name()}’s</em> look`:`Dress <em>${name()}</em>`}</h1>
       <span>${done?'Full look':pieces[i]}</span>
     </div>
     ${photo(look,true)}
+    ${set.length?priceRow(set.length===1?set[0]:null,set):''}
     ${selector()}
     ${done?summary():prompt(i)}
   </section>`;
@@ -134,7 +144,7 @@ function sheet(title,body) {
 }
 function detail(i) {
   look.focus=i;
-  openEditor(look,i,()=>render('studio'));
+  openEditor(look,i,()=>render('studio'),{others:ridingPreview(look,i)});
 }
 function openPiece(i) {
   if(!look) {formFor(null,i,$('.hm-meet [data-do=add]')?.dataset.coat);return;}
@@ -212,40 +222,18 @@ function tryLook(source,exclude=null) {
     ${stable.horses.map((h,i)=>h.id===exclude?'':`<button class="row" data-do="apply" data-id="${i}">${avatar(h)} ${escapeText(h.name)} · ${h.coat}${icon('arrow')}</button>`).join('')}
     ${button('try-new','Add another horse')}`);
 }
-let checkoutStore=null, checkoutQuote=null, checkoutOrder=null, checkoutPaid=false, checkoutError='';
+let checkoutStore=null, checkoutQuote=null;
 async function mountCheckout(which) {
   const host=$('.checkout-host');
   checkoutStore=checkoutStore||await loadStorefront();
+  if(!host.isConnected)return;
   if(which==='bag') {
-    host.innerHTML=renderBag(checkoutStore);
-    bindBag(host,()=>render('bag'));
-  } else if(which==='checkout') {
-    host.innerHTML=renderCheckout(checkoutStore,checkoutQuote,checkoutError);
-    host.querySelector('#checkout-form').onsubmit=async event=>{
-      event.preventDefault();
-      const button=event.target.querySelector('button');
-      button.disabled=true;
-      try {
-        checkoutOrder=await submitCheckout(event.target,checkoutQuote);
-        const paid=await simulatePay(checkoutOrder.order_id,'success');
-        checkoutPaid=paid.payment_status==='paid';
-        if(checkoutPaid)clearPurchasedBag();
-        render('result');
-      } catch(error) {
-        checkoutError=error.message;
-        button.disabled=false;
-        mountCheckout('checkout');
-      }
-    };
-  } else {
-    host.innerHTML=renderResult(checkoutOrder,checkoutStore,checkoutPaid);
-    host.querySelector('[data-do=retry-pay]')?.addEventListener('click',async()=>{
-      const paid=await simulatePay(checkoutOrder.order_id,'success');
-      checkoutPaid=paid.payment_status==='paid';
-      if(checkoutPaid)clearPurchasedBag();
-      render('result');
-    });
-  }
+    function draw(){
+      host.innerHTML=renderBag(checkoutStore);
+      bindBag(host,draw);
+    }
+    draw();
+  } else mountPayment(host,which,checkoutStore,checkoutQuote,render);
 }
 function enquiry() {
   const pad=look?.pad;
@@ -262,7 +250,9 @@ function enquiry() {
     }
     for(const i of [1,2,3])if(look.choices[i]==='designed')lines.push(`${pieces[i]}: ${accessoryDetails(look,i)}`);
   }
-  lines.push('Please confirm sizing, availability and price.');
+  const q=totals(ridingPreview(look));
+  if(q.discount)lines.push(`${q.rate}% off · You save ${money(q.discount)}`);
+  lines.push(`${money(q.total)} before GST · Free delivery in India`,'Please confirm sizing and availability.');
   sheet('Your enquiry',`<p>Copy this message to share with Turrf. Nothing is sent automatically.</p>
     <textarea aria-label="Enquiry message" rows="7">${escapeText(lines.join('\n'))}</textarea>
     ${button('copy','Copy enquiry')}<p role="status"></p>`);
@@ -318,8 +308,13 @@ document.addEventListener('click',e=>{
       addRidingLook(look).then(()=>{$('#notice').textContent='Added to bag.';render('bag');}).catch(error=>{$('#notice').textContent=error.message;});
       break;
     case 'bag':render('bag');break;
+    case 'bag-edit':case 'bag-pair':
+      editBag(main,+el.dataset.id,el.dataset.type,()=>render('bag'),message=>{$('#notice').textContent=message;});
+      break;
     case 'checkout':
-      quoteBag().then(quote=>{checkoutQuote=quote;checkoutError='';render('checkout');}).catch(error=>{checkoutError=error.message;render('bag');$('#notice').textContent=error.message;});
+      el.disabled=true;
+      quoteBag(checkoutStore.gst_bps).then(quote=>{if(el.isConnected){checkoutQuote=quote;render('checkout');}})
+        .catch(error=>{el.disabled=false;$('#notice').textContent=error.message;});
       break;
     case 'review':look.focus=-1;remember();render();break;
     case 'studio':if(look)render('studio');else if(screen!=='add')formFor(null,0,$('.hm-meet [data-do=add]')?.dataset.coat);break;
@@ -396,7 +391,7 @@ history.replaceState({screen:'home'},'');
 window.addEventListener('popstate',({state})=>{
   if(window.studioSession||state?.editor!==undefined)return;
   dialog.close();
-  const next=state?.screen==='studio'&&look?'studio':'home';
+  const next=state?.screen==='bag'?'bag':state?.screen==='studio'&&look?'studio':'home';
   render(next,true);
   if(next==='home' && state?.productTop!=null)
     window.scrollBy(0,$('#products').getBoundingClientRect().top-state.productTop);

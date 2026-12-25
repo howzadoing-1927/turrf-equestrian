@@ -53,7 +53,7 @@ export const categories={
   show:{
     name:'Show Rug',use:'for shows, travels, and light cladding',
     prints:['Plain'],colours:showColours,skipStart:true,
-    looks:[['Plain',{body:showColours['Midnight Navy'],pattern:'Plain'}]]
+    looks:[['Plain',{body:showColours['Midnight Navy'],pattern:'Plain',tailCord:false}]]
   }
 };
 
@@ -95,7 +95,7 @@ export function ensureRug(d){
   if(d.quilt===undefined)d.quilt='Diamond';
   const c=categories[d.type];
   if(d.type==='show'){
-    Object.assign(d,{neck:false,collar:true,binding:null,piping:null,quilt:null,denier:null});
+    Object.assign(d,{collar:!d.neck,binding:null,piping:null,quilt:null,denier:null});
     delete d.lining;
   }
   if(d.type==='stable'&&!['Diamond','Channel'].includes(d.quilt))d.quilt='Diamond';
@@ -142,15 +142,19 @@ export function specifications(d,horse,artwork){
   const c=categories[d.type],shade=hex=>shadeName(hex,horse);
   const fit=[
     `Size: ${d.size?`${d.size} in / ${rugSizeCm(d.type,d.size)} cm`:'To confirm'}`,
-    ...(d.type==='show'?['Short folded collar','Crossed belly straps','Under-tail cord']:[`Neck cover: ${d.neck?'Matching':'No'}`])
+    `Neck cover: ${d.neck?'Matching':'No'}`
   ];
+  if(d.type==='show'){
+    if(!d.neck)fit.push('Short folded collar');
+    fit.push('Crossed belly straps',`Tail cord: ${d.tailCord?`Braided knot in ${shade(d.body)}`:'None'}`);
+  }
   if(c.deniers)fit.unshift(`Outer: ${denierName(d.denier)}`);
   if(d.type==='stable')fit.unshift(`Quilting: ${d.quilt==='Channel'?'Horizontal quilting':'Diamond'}`);
   for(const choice of c.choices||[])fit.push(`${choice.title}: ${d[choice.key]}${choice.owner?' · To confirm':''}`);
   const colour=d.type==='fly'&&d.pattern==='Zebra'?['Zebra: black and white']:[`Body: ${shade(d.body)}`];
   if(d.type==='fly')colour.push(`Style: ${d.pattern}`);
   else if((c.prints||[]).length>1)colour.push(`Style: ${d.pattern==='Zebra'?'Curved Zebra':d.pattern}`);
-  if(d.type==='show')colour.push('Matching binding, straps and tail cord · Tonal piping');
+  if(d.type==='show')colour.push('Matching binding and straps · Tonal piping');
   if(c.colours)colour.push(shadeNote);
   if(hasLower(d))colour.push(`Lower panel: ${shade(d.lower)}`);
   if(c.panels||(d.pattern==='Zebra'&&d.type!=='fly'))colour.push(`Panel: ${d.panel}`);

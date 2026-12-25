@@ -21,21 +21,21 @@ function moveCamera(piece,returning=false) {
   return animation.finished;
 }
 
-export function openEditor(horse,piece,redraw) {
+export function openEditor(horse,piece,redraw,pricing) {
   if(window.studioSession)return;
   const phone=document.querySelector('.phone');
   const frame=document.createElement('iframe');
   frame.title=['Saddle pad','Fly veil','Bell boots','Boots'][piece]+' studio';
-  frame.src='generated/editor.html';
+  frame.src='generated/editor.html?v=prices1';
   const draft=horse.drafts[piece];
   const design=structuredClone((piece===0 && draft?.design)||horse.pad||freshDesign());
   design.horseCoat=horse.coat;
   const saved=piece===1?{choice:horse.veil}:piece===2?horse.bell:horse.boots;
   let closing=false, timer, shown=false;
-  const camera=moveCamera(piece);
+  const camera=pricing?.done?Promise.resolve():moveCamera(piece);
   // The host owns all state. The isolated frame receives only a working copy.
   const session={
-    frame, piece, name:horse.name, coat:horse.coat, design,
+    frame, piece, name:horse.name, coat:horse.coat, design, pricing,
     step:piece===0?draft?.step||0:0,
     pad:horse.pad?shade(horse.pad):null,
     accessory:structuredClone(draft||saved||{choice:null,fur:true}),
@@ -78,7 +78,7 @@ export function openEditor(horse,piece,redraw) {
       remember();
     }
     await redraw();
-    const returning=moveCamera(piece,true);
+    const returning=pricing?.done?Promise.resolve():moveCamera(piece,true);
     frame.classList.remove('ready');
     await Promise.all([returning,pause(reduced()?0:180)]);
     frame.remove();
@@ -86,6 +86,7 @@ export function openEditor(horse,piece,redraw) {
     phone.inert=false;
     delete window.studioSession;
     document.querySelector('main h1')?.focus({preventScroll:true});
-    if(failed)document.querySelector('.actions p').textContent='The studio could not load. Please try again.';
+    if(pricing?.done)pricing.done(value,failed);
+    else if(failed)document.querySelector('.actions p').textContent='The studio could not load. Please try again.';
   }
 }

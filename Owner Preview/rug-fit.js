@@ -1,4 +1,5 @@
 import {escapeHTML, formatRugSize, rugSizes} from './generated/catalog.js';
+import {money,prices} from './pricing.js';
 import {measureDiagram} from './rug-measure.js?v=edu1';
 
 const muteKey = 'turrf.owner.rug.nickerMuted';
@@ -26,6 +27,8 @@ function bindSound(root) {
 }
 
 export function fitControls(d, horse) {
+  const neck=`<button type="button" class="rug-fit-switch rug-fit-neck" role="switch" aria-checked="${!!d.neck}">Add neck cover +${money(prices.neck[d.type])}</button>
+    <p>Matches the upper fabric, colour and binding.</p>`;
   return `<div class="rug-fit">
     <label>Rug size for ${escapeHTML(horse.name)}
       <select class="rug-fit-size">
@@ -33,6 +36,9 @@ export function fitControls(d, horse) {
         ${rugSizes.map(s => `<option value="${s.inches}"${s.inches === d.size ? ' selected' : ''}>${formatRugSize(s)} (${s.inches} in)</option>`).join('')}
       </select>
     </label>
+    ${d.type==='show'?`${neck}
+      <button type="button" class="rug-fit-switch rug-fit-tail" role="switch" aria-checked="${!!d.tailCord}">Add tail cord +${money(prices.tail)}</button>
+      <p>The braided knot matches the rug colour.</p>`:''}
     <div class="rug-measure">
       <h3>How to measure</h3>
       ${measureDiagram()}
@@ -50,9 +56,7 @@ export function fitControls(d, horse) {
         <tbody>${rugSizes.map(s => `<tr${s.inches === d.size ? ' aria-current="true"' : ''}><th scope="row">${s.feet}</th><td>${s.cm}</td><td>${s.hh}</td><td>${s.backSeamCm}</td></tr>`).join('')}</tbody>
       </table>
     </details>
-    ${d.type==='show'?'':`<button type="button" class="rug-fit-neck" role="switch" aria-checked="${!!d.neck}">Add neck cover</button>
-    <p>Matches the upper fabric, colour and binding.</p>
-    ${soundButton()}`}
+    ${d.type==='show'?'':neck+soundButton()}
   </div>`;
 }
 
@@ -62,16 +66,23 @@ export function bindFit(root, d, horse, changed) {
     d.size = Number(event.target.value) || null;
     changed(true);
   };
-  if (d.type === 'show') return;
-  fit.querySelector('.rug-fit-neck').onclick = event => {
+  fit.querySelector('.rug-fit-neck').onclick = () => {
     d.neck = !d.neck;
-    event.currentTarget.setAttribute('aria-checked', d.neck);
     changed(true);
+    root.querySelector('.rug-fit-neck').focus({preventScroll:true});
   };
+  if (d.type === 'show') {
+    fit.querySelector('.rug-fit-tail').onclick = () => {
+      d.tailCord = !d.tailCord;
+      changed(true);
+      root.querySelector('.rug-fit-tail').focus({preventScroll:true});
+    };
+    return;
+  }
   bindSound(fit);
 }
 
-export function neckPrompt(horse) {
+export function neckPrompt(horse,type) {
   return `<div class="rug-fit-prompt">
     <div class="rug-fit-bubble">
       <div role="status"><strong>${escapeHTML(horse.name)} says</strong>
@@ -80,7 +91,7 @@ export function neckPrompt(horse) {
       ${soundButton()}
     </div>
     <div class="rug-fit-answers">
-      <button type="button" data-rug="neck-yes">Add neck cover</button>
+      <button type="button" data-rug="neck-yes">Add neck cover +${money(prices.neck[type])}</button>
       <button type="button" data-rug="neck-no">Continue without</button>
     </div>
   </div>`;

@@ -399,9 +399,24 @@ def show_journey(browser,width,height):
         tap('button[type=submit]')
         tap('[data-rug=type][data-value=show]')
         assert p.inner_text('.rug-heading h2')=='Rug size'
-        assert not p.locator('.rug-fit-neck,[data-rug=preset],[data-key=lining]').count()
+        assert not p.locator('[data-rug=preset],[data-key=lining]').count()
+        assert p.locator('.rug-fit-switch[aria-checked=false]').count()==2
         p.select_option('.rug-fit-size','72')
+        assert '₹7,490' in p.inner_text('.price-row summary')
         capture('navy')
+        tap('.rug-fit-tail')
+        assert '₹8,480' in p.inner_text('.price-row summary')
+        capture('knot')
+        tap('.rug-fit-neck')
+        assert '₹10,470' in p.inner_text('.price-row summary')
+        capture('both')
+        tap('.rug-fit-tail')
+        assert p.get_attribute('.rug-fit-neck','aria-checked')=='true'
+        assert p.get_attribute('.rug-fit-tail','aria-checked')=='false'
+        neck=width!=360
+        cord=width!=1280
+        if cord:tap('.rug-fit-tail')
+        if not neck:tap('.rug-fit-neck')
         tap('[data-rug=next]')
         assert p.inner_text('.rug-heading h2')=='Colour'
         palette=p.evaluate("""async()=>Object.entries((await import('./generated/catalog.js')).palette('Sport Mesh'))""")
@@ -415,10 +430,12 @@ def show_journey(browser,width,height):
         assert p.inner_text('.rug-heading h2')=='Personalisation'
         tap('[data-art=name]')
         p.fill('.rug-art-tools input[type=text]','Bella')
+        if neck and cord:assert '₹11,260' in p.inner_text('.price-row summary')
         tap('[data-rug=next]')
         capture('review')
         text=p.input_value('.rug-controls textarea')
-        for part in ['Short folded collar','Crossed belly straps','Under-tail cord','Blush Pink','72 in','Bella']:
+        for part in ['Neck cover: Matching' if neck else 'Short folded collar','Crossed belly straps',
+                     'Tail cord: Braided knot in Blush Pink' if cord else 'Tail cord: None','Blush Pink','72 in','Bella']:
             assert part in text,text
         tap('[data-rug=save]')
         tap('nav [data-do=stable]')
@@ -429,17 +446,23 @@ def show_journey(browser,width,height):
         config=p.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines[0].configuration")
         assert '72 in / 185 cm' in text
         assert config['shade']=='Blush Pink' and config['size_inches']==72 and config['size_cm']==185
-        assert config['body']==config['binding']==config['cord_colour']==config['strap_colour']=='#E7A0A9'
-        assert config['collar']=='Short folded' and not config['neck'] and config['items'][0]['text']=='Bella'
-        assert config['tail_cord']=='Under-tail' and config['belly_straps']=='Crossed'
-        p.evaluate("""async()=>{
-          const {renderBag,bindBag}=await import('./checkout.js?v=show2');
-          document.body.innerHTML=renderBag({sizes:{rug:['72','75']}});
-          bindBag(document.body,()=>{});
-        }""")
+        assert config['body']==config['binding']==config['strap_colour']=='#E7A0A9'
+        assert config['collar']==(None if neck else 'Short folded') and config['neck']==neck and config['items'][0]['text']=='Bella'
+        assert config['tail_cord']==('Braided knot' if cord else 'None') and config['belly_straps']=='Crossed'
+        assert config['cord_colour']==(config['body'] if cord else None)
+        tap('header [data-do=bag]')
+        assert 'Blush Pink' in p.inner_text('.checkout .line')
         p.select_option('[data-bag-size]','75')
         changed=p.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines[0].configuration")
         assert changed['size_inches']==75 and changed['size_cm']==190
+        tap('[data-do=bag-edit]')
+        tap('[data-rug=edit][data-value=fit]')
+        tap('.rug-fit-tail')
+        tap('[data-rug=next]')
+        tap('[data-rug=update-bag]')
+        assert p.locator('.checkout .line').count()==1
+        edited=p.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines[0].configuration")
+        assert edited['tail_cord']==('None' if cord else 'Braided knot') and edited['size_inches']==75
         assert not errors,errors
         print(width,'Show Rug palette, review, reopen and bag passed',flush=True)
     finally:p.close()
@@ -449,8 +472,8 @@ def matrix(browser):
     page=browser.new_page(viewport=dict(width=1080,height=1100))
     page.goto(URL)
     result=page.evaluate("""async()=>{
-      const {paintRug}=await import('./rug-render.js?v=show2');
-      const {categories,makeRug,ensureRug}=await import('./rug-catalog.js?v=show2');
+      const {paintRug}=await import('./rug-render.js?v=show4');
+      const {categories,makeRug,ensureRug}=await import('./rug-catalog.js?v=show4');
       const {horseCoats}=await import('./generated/catalog.js');
       const {coatUrl}=await import('./scene.js');
       const board=document.createElement('canvas');
@@ -467,8 +490,8 @@ def matrix(browser):
         let row=0;
         for(const type of Object.keys(categories)){
           const d=makeRug(type,type==='turnout'?1:0,null);
-          for(const neck of type==='show'?[false]:[false,true]){
-            d.neck=type==='show'||neck;
+          for(const neck of [false,true]){
+            d.neck=neck;
             ensureRug(d);
             await paintRug(render,d);
             const layer=render.getContext('2d');
@@ -490,9 +513,9 @@ def matrix(browser):
       }
       return count;
     }""")
-    assert result==90
+    assert result==100
     page.locator('canvas').screenshot(path=str(SCREENS/'rug-comparison.jpg'))
-    print('90 rug, coat and neck combinations passed')
+    print('100 rug, coat and neck combinations passed')
     page.close()
 
 

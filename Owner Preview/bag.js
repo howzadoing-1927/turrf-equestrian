@@ -1,4 +1,4 @@
-import {shadeName,rugSizeCm} from './rug-catalog.js?v=show2';
+import {shadeName,rugSizeCm} from './rug-catalog.js?v=show4';
 
 const KEY = 'turrf.owner.bag.v1';
 
@@ -13,6 +13,7 @@ export function readBag() {
 
 export function writeBag(bag) {
   localStorage.setItem(KEY, JSON.stringify({lines: bag.lines}));
+  window.dispatchEvent(new Event('bagchange'));
 }
 
 export function bagCount() {
@@ -57,7 +58,10 @@ export function ridingLines(horse, sizes) {
       material: colour.material, base: colour.base,
     };
     if (configuration.colour_mode === 'match_pad') configuration.linked_pad_line_id = padId;
-    if (type !== 'fly_veil') configuration.fur = !!value.fur;
+    if (type !== 'fly_veil') {
+      configuration.fur = !!value.fur;
+      configuration.pack = value.pack===4 ? 4 : 2;
+    }
     lines.push({
       line_id: id(), set_id: setId, product_type: type, quantity: 1,
       horse_label: horse.name, coat: horse.coat, size_code: sizes[type]?.[0] || '',
@@ -76,9 +80,9 @@ export function rugLine(horse, design, sizes) {
       type: design.type, size_inches: design.size, size_cm: rugSizeCm(design.type,design.size),
       body: design.body, pattern: design.pattern, items: structuredClone(design.items || []),
       ...(design.type === 'show' ? {
-        shade: shadeName(design.body, horse), neck: false, collar: 'Short folded',
-        belly_straps: 'Crossed', tail_cord: 'Under-tail', binding: design.body,
-        strap_colour: design.body, cord_colour: design.body, piping: 'Tonal',
+        shade: shadeName(design.body, horse), neck: !!design.neck, collar: design.neck ? null : 'Short folded',
+        belly_straps: 'Crossed', tail_cord: design.tailCord ? 'Braided knot' : 'None', binding: design.body,
+        strap_colour: design.body, cord_colour: design.tailCord ? design.body : null, piping: 'Tonal',
       } : {
         denier: design.denier, lining: design.lining, fabric: design.fabric,
         mesh: design.mesh, combo: design.combo, rainFabric: design.rainFabric, fill_g: design.fill,
@@ -94,4 +98,23 @@ export function addLines(lines) {
   bag.lines.push(...lines);
   writeBag(bag);
   return bag;
+}
+
+export function replaceLine(original,next) {
+  const bag=readBag();
+  const at=bag.lines.findIndex(line=>line.line_id===original.line_id);
+  if(at<0||JSON.stringify(bag.lines[at])!==JSON.stringify(original))
+    throw new Error('Your bag changed. Reopen this item before editing.');
+  const configuration=next.configuration;
+  if(configuration.colour_mode==='match_pad')configuration.linked_pad_line_id=original.configuration.linked_pad_line_id;
+  bag.lines[at]={...original,configuration,
+    size_code:original.product_type==='rug'?next.size_code:original.size_code};
+  delete bag.lines[at].artwork_refs;
+  for(const {configuration:c} of bag.lines){
+    if(c.linked_pad_line_id===original.line_id){
+      c.material=configuration.material;
+      c.base=configuration.base;
+    }
+  }
+  writeBag(bag);
 }

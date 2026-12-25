@@ -6,7 +6,7 @@ let maps,showMap;
 
 async function load(name) {
   const image=new Image();
-  image.src=new URL(`./assets/rugs/${name}.webp?v=fly1`,import.meta.url);
+  image.src=new URL(`./assets/rugs/${name}.webp?v=show3`,import.meta.url);
   await image.decode();
   const canvas=document.createElement('canvas');
   canvas.width=width;
@@ -23,37 +23,40 @@ const clamp=n=>Math.max(0,Math.min(1,n));
 const mix=(a,b,t)=>a+(b-a)*t;
 const rest=()=>globalThis.scheduler?.yield?.() ?? new Promise(resolve=>setTimeout(resolve,0));
 
-// The near-side webbing tab and ring sit on the fabric. The cord disappears
-// behind the horse's tail at the rear binding, in the same camera coordinates.
-function tailCord(ctx,colour) {
+// Shade the loops and plait from the same dye as the rug.
+function tailCord(ctx,body) {
+  const tone=(target,amount)=>`rgb(${body.map(c=>Math.round(mix(c,target,amount))).join(',')})`;
+  const shadow=tone(0,.56),highlight=tone(255,.35);
   ctx.save();
+  ctx.translate(793,306);
+  ctx.rotate(-.14);
   ctx.lineCap='round';
-  ctx.shadowColor='rgba(0,0,0,.55)';
-  ctx.shadowBlur=3;
+  const knot=new Path2D('M0 0 C-23 -17 -23 17 0 0 C-11 -23 13 -23 0 0 C14 22 -10 22 0 0');
+  const braid=new Path2D('M0 0 H48');
+  ctx.shadowColor='rgba(0,0,0,.65)';
+  ctx.shadowBlur=2;
   ctx.shadowOffsetY=2;
-  ctx.beginPath();
-  ctx.moveTo(806,342);
-  ctx.lineTo(820,351);
-  ctx.lineWidth=12;
-  ctx.strokeStyle=colour;
-  ctx.stroke();
-  ctx.beginPath();
-  ctx.moveTo(828,357);
-  ctx.quadraticCurveTo(836,373,851,375);
-  for(const [width,dye] of [[7,'#161312'],[5,colour],[1.5,'rgba(255,255,255,.4)']]){
+  for(const [width,dye] of [[5,shadow],[3.6,tone(0,0)],[1.6,highlight]]){
     ctx.lineWidth=width;
     ctx.strokeStyle=dye;
-    ctx.stroke();
+    ctx.stroke(knot);
+    ctx.lineWidth=width+5;
+    ctx.stroke(braid);
     ctx.shadowColor='transparent';
   }
-  ctx.beginPath();
-  ctx.ellipse(824,354,6,5,.6,0,2*Math.PI);
-  ctx.lineWidth=3.5;
-  ctx.strokeStyle='#373435';
-  ctx.stroke();
-  ctx.lineWidth=2;
-  ctx.strokeStyle='#ddd9cf';
-  ctx.stroke();
+  for(let x=0;x<48;x+=6){
+    for(const side of [-1,1]){
+      ctx.beginPath();
+      ctx.moveTo(x,side*3.6);
+      ctx.quadraticCurveTo(x+2,side,x+6,0);
+      ctx.lineWidth=3;
+      ctx.strokeStyle=tone(0,.28);
+      ctx.stroke();
+      ctx.lineWidth=1.4;
+      ctx.strokeStyle=highlight;
+      ctx.stroke();
+    }
+  }
   ctx.restore();
 }
 
@@ -132,5 +135,5 @@ export async function paintRug(canvas,design) {
   canvas.width=1024;
   canvas.height=768;
   canvas.getContext('2d').putImageData(frame,left,top);
-  if(show)tailCord(canvas.getContext('2d'),d.body);
+  if(show&&d.tailCord)tailCord(canvas.getContext('2d'),body);
 }

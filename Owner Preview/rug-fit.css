@@ -17,12 +17,12 @@
 .rug-fit table {width:100%;margin:12px 0;border-collapse:collapse;font-size:.83rem;text-align:center}
 .rug-fit :is(th,td) {padding:6px 3px;border-bottom:1px solid var(--line)}
 .rug-fit tr[aria-current] {background:var(--sage);font-weight:800}
-.rug-fit-neck {width:100%;justify-content:space-between;text-align:left;margin-top:5px;font-weight:750}
-.rug-fit-neck::after {
+.rug-fit-switch {width:100%;justify-content:space-between;text-align:left;margin-top:5px;font-weight:750}
+.rug-fit-switch::after {
   content:"";flex:none;width:44px;height:26px;border-radius:20px;
   background:radial-gradient(circle at 13px center,white 9px,transparent 10px),#737b70;
 }
-.rug-fit-neck[aria-checked=true]::after {
+.rug-fit-switch[aria-checked=true]::after {
   background:radial-gradient(circle at 31px center,white 9px,transparent 10px),var(--green);
 }
 .rug-fit-sound {gap:6px;color:var(--green);font-size:.85rem}

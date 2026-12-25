@@ -6,3 +6,4 @@ render.yaml
 Owner Preview/check_checkout.py
 Owner Preview/check_staff.py
 *.log
+tests/__pycache__/

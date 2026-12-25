@@ -1,12 +1,13 @@
 import {escapeHTML} from './generated/catalog.js';
+import {prices,money} from './pricing.js';
 import {orderEmail, instagramHandle, instagramUrl, phone, phoneIsPlaceholder} from './site-config.js';
 
 const products = [
-  ['Saddle pads','set-pad-1x1-444','Design a pad'],
-  ['Fly veils','set-bonnet-1x1-706','Choose a colour'],
-  ['Bell boots','set-bell','Choose colour and fur'],
-  ['Boots','set-boots-1x1-706','Choose colour and fur'],
-  ['Rugs','rug-collection','Design a rug']
+  ['Saddle pads','set-pad-1x1-444',`From ${money(prices.polyester)}`],
+  ['Fly veils','set-bonnet-1x1-706',money(prices.base.fly_veil)],
+  ['Bell boots','set-bell',`${money(prices.base.bell_boots)} per pair`],
+  ['Boots','set-boots-1x1-706',`${money(prices.base.boots)} per pair`],
+  ['Rugs','rug-collection',`From ${money(Math.min(...Object.values(prices.rug)))}`]
 ];
 const riders = [
   ['ridden-1-720','ridden-1-887','Pale pink & white','A rider on a dark bay wearing a pink quilted pad and white bandages'],

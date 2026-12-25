@@ -135,7 +135,7 @@ buckles = ((abs(x-327)<10) & (y>332)) | ((abs(x-574)<91) & (abs(y-417)<11))
 # Shadow the farther strap where the two bands cross below the hem.
 near = stroke([(529,450),(552,463),(580,473),(603,476),(619,474),(634,467)],12)
 cross_shadow = under*(1-near)*blur(near,4)
-save('show', nap*body+cross_shadow*255, buckles*hardware*255, rear*255)
+save('show', nap*outer+cross_shadow*255, buckles*hardware*255, rear*255)
 
 # Reuse real zebra stripes in their original panel; repeat a clean swatch for
 # straight cuts extending beyond that panel. Use local yarn contrast for fly.

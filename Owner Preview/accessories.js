@@ -1,6 +1,7 @@
 import {baseHex, escapeHTML} from './generated/catalog.js';
 import {preparePortrait} from './generated/veil.js?v=acc1';
 import {prepareBoots} from './boots.js?v=acc1';
+import {money, prices} from './pricing.js';
 
 // The picker is deliberately smaller than the set of valid matched/saved shades.
 const colours = [
@@ -20,6 +21,8 @@ export function renderAccessory(root, studio) {
   const boots = piece > 1;
   const title = ['','Crochet fly veil','Bell boots','Boots'][piece];
   let {choice,fur} = studio.accessory;
+  let pack = studio.accessory.pack === 4 ? 4 : 2;
+  const type = piece === 2 ? 'bell_boots' : 'boots';
   if (!pad && !choice) choice = colours[0];
   let paint;
   root.innerHTML = `<section class="wrap category veil">
@@ -33,6 +36,11 @@ export function renderAccessory(root, studio) {
         <p class="veil-caption" role="status"></p>
       </div>
       <div class="veil-controls">
+        ${boots?`<fieldset class="boot-pack"><legend>Pack size</legend>
+          ${[2,4].map(size=>`<label><input type="radio" name="pack" value="${size}" ${pack===size?'checked':''}>
+            <span>${size===2?'Pair':'Set of four'} <strong>${money(size===2?prices.base[type]:prices.four[type])}</strong></span>
+          </label>`).join('')}
+        </fieldset>`:''}
         <button type="button" class="veil-match" ${pad?'':'disabled'}>
           ${pad?`<span class="disc" style="--tone:${baseHex(pad.material,pad.base)}"></span>`:''}
           <span>Match with saddle pad<small>${pad?escapeHTML(pad.base):'Design a saddle pad to match'}</small></span>
@@ -59,7 +67,7 @@ export function renderAccessory(root, studio) {
   const caption = root.querySelector('.veil-caption');
   const match = root.querySelector('.veil-match');
   const grid = root.querySelector('.veil-colours');
-  const selection = () => boots ? {choice,fur} : {choice};
+  const selection = () => boots ? {choice,fur,pack} : {choice};
   function update() {
     const shade = choice || pad;
     const hex = baseHex(shade.material,shade.base);
@@ -74,10 +82,16 @@ export function renderAccessory(root, studio) {
     }
     paint?.(hex,boots?fur:horse);
   }
-  if(boots)root.querySelector('.boot-fur').onchange = event => {
-    fur = event.target.value==='0';
-    update();
-  };
+  if(boots) {
+    root.querySelector('.boot-pack').onchange = event => {
+      pack = Number(event.target.value);
+      studio.draft(selection());
+    };
+    root.querySelector('.boot-fur').onchange = event => {
+      fur = event.target.value==='0';
+      update();
+    };
+  }
   grid.onchange = event => {
     choice = colours[event.target.value];
     update();

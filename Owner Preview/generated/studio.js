@@ -1,3 +1,4 @@
+import {money, unitPrice} from '../pricing.js';
 import {fontPicker} from '../lettering.js';
 import {rememberOriginal} from '../artwork.js';
 import {shapes, trims, threads, fonts, materials, materialNotes, quilts, edges, edgeTrims, trimColours, MATCH_PAD, bindingHex, trimLabel, edgeName, edgeHex, motifs, steps, setPieces, placeholders, freshDesign, normalise, escapeHTML, itemLabel, palette, baseHex, pickBase, veilLabel, horseCoats, heartMotifs, heartColours} from './catalog.js';
@@ -188,7 +189,7 @@ export function initStudio(dialog,openDialog,session) {
   function body() {
     switch(step) {
       case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,miniCut,'shape-grid');
-      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>`;
+      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><span class="fabric-price">${money(unitPrice({product_type:'saddle_pad', configuration:{material:m, items:[]}, quantity:1}))}</span><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>`;
       case 2: return swatches('base','Pad colour',palette(design.material),design.base,{compact:true,guide:true});
       case 3: return embroidery();
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSampleSVG,'quilt-grid');

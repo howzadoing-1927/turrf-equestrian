@@ -33,22 +33,25 @@ def adapt(path, changes, imports=''):
 
 out = root / 'generated'
 adapt(root/'index.html', [
-    ('src="proof.js"', 'src="proof.js?v=show2"'),
+    ('src="proof.js"', 'src="proof.js?v=offer1"'),
     ('</head>', '''<link rel="stylesheet" href="assets/lettering/fonts.css">
   <link rel="stylesheet" href="lettering.css">
-  <link rel="stylesheet" href="rug.css?v=show2">
-  <link rel="stylesheet" href="rug-fit.css?v=edu1">
+  <link rel="stylesheet" href="rug.css?v=show3">
+  <link rel="stylesheet" href="rug-fit.css?v=show3">
   <link rel="stylesheet" href="rug-art.css">
   <link rel="stylesheet" href="checkout.css?v=chk1">
+  <link rel="stylesheet" href="pricing.css">
 </head>''')
 ])
 adapt(out/'veil.js', [
     ('async function preparePortrait(', 'export async function preparePortrait(')
 ])
 adapt(out/'editor.html', [
-    ('src="../editor.js"', 'src="../editor.js?v=acc1"'),
+    ('src="../editor.js"', 'src="../editor.js?v=prices1"'),
+    ('href="../editor.css"', 'href="../editor.css?v=prices1"'),
     ('<div class="return">', '''<link rel="stylesheet" href="../assets/lettering/fonts.css">
 <link rel="stylesheet" href="../lettering.css">
+<link rel="stylesheet" href="../pricing.css">
 <div class="return">''')
 ])
 adapt(out/'catalog.js', [
@@ -80,6 +83,8 @@ export function quiltSampleSVG(name) {
     } else graphic=`<text text-anchor="middle"'''),
 ], "import {families,nameBox} from '../lettering.js';\n")
 adapt(out/'studio.js', [
+    ('<small>${materialNotes[m]}</small>',
+     '''<span class="fabric-price">${money(unitPrice({product_type:'saddle_pad', configuration:{material:m, items:[]}, quantity:1}))}</span><small>${materialNotes[m]}</small>'''),
     ("const zones = ['Spine','Body','Girth strap'];\n", ''),
     ('''    <fieldset class="field"><legend>Placement</legend><div class="zones">${zones.map(z=>`<button data-zone="${z}">${z}</button>`).join('')}</div></fieldset>\n''', ''),
     ('if(item && (data.nudge||data.zone))', 'if(item && data.nudge)'),
@@ -103,7 +108,7 @@ adapt(out/'studio.js', [
       }"""),
     ("try {await cropLogo(file,dialog,openDialog,addItem);}catch{message('This image could not be opened. Try a PNG, JPEG, or WebP image.');}",
      "try {await cropLogo(file,dialog,openDialog,logo=>{rememberOriginal(logo.src,file);addItem(logo);});}catch{message('This image could not be opened. Try a PNG, JPEG, or WebP image.');}"),
-], "import {fontPicker} from '../lettering.js';\nimport {rememberOriginal} from '../artwork.js';\n")
+], "import {money, unitPrice} from '../pricing.js';\nimport {fontPicker} from '../lettering.js';\nimport {rememberOriginal} from '../artwork.js';\n")
 motifs.apply(out)
 adapt(out/'horse-pad.js', [
     ('channel=quiltChannel[d.quilt];', '''channel=quiltChannel[d.quilt];

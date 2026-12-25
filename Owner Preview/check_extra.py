@@ -176,7 +176,7 @@ def extras(browser, width, height):
     assert page.locator('[data-rug=type][data-value=combo]').count()==0
     click('[data-rug=type][data-value=show]')
     assert page.inner_text('.rug-heading h2')=='Rug size'
-    assert not page.locator('.rug-fit-neck').count()
+    assert page.locator('.rug-fit-switch[aria-checked=false]').count()==2
     assert not state()['horses'][0]['rugs']['drafts']['show']['neck']
     click('[data-rug=next]')
     assert page.inner_text('.rug-heading h2')=='Colour'
