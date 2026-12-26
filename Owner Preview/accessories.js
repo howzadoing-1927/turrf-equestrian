@@ -57,8 +57,8 @@ export function renderAccessory(root, studio) {
         </fieldset>
         <p class="hint">${boots?'':'The same shade colours the crochet and ear sleeves. '}Colours on screen are a guide.</p>
         <div class="veil-actions">
-          <button type="button" class="button secondary">Back to horse</button>
-          <button type="button" class="button primary">Finish ${boots?title.toLowerCase():'fly veil'}</button>
+          <button type="button" class="button secondary">Choose more pieces</button>
+          <button type="button" class="button primary">Add ${boots?title.toLowerCase():'fly veil'} to bag</button>
         </div>
       </div>
     </div>
@@ -100,8 +100,8 @@ export function renderAccessory(root, studio) {
     choice = null;
     update();
   };
-  root.querySelector('.veil-actions .primary').onclick = () => studio.applyAccessory(selection());
-  root.querySelector('.veil-actions .secondary').onclick = () => studio.back();
+  root.querySelector('.veil-actions .primary').onclick = () => (studio.addCurrent||studio.applyAccessory)(selection());
+  root.querySelector('.veil-actions .secondary').onclick = () => studio.applyAccessory(selection());
   update();
   (boots?prepareBoots(canvas,piece):preparePortrait(canvas)).then(draw => {
     paint = draw;

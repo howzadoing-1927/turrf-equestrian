@@ -1,25 +1,59 @@
 import {freshDesign} from './generated/catalog.js';
 import {newHorse,wardrobe} from './stable.js?v=acc1';
 import {makeRug} from './rug-catalog.js?v=show4';
-import {mountRugs} from './rug-studio.js?v=prices1';
+import {mountRugs} from './rug-studio.js?v=phase34';
 import {openEditor} from './zoom.js?v=prices1';
-import {readBag,replaceLine,ridingLines,rugLine,addLines} from './bag.js';
-import {ridingTypes} from './pricing.js';
+import {readBag,replaceLine,ridingLines,rugLine,addLines,findLine} from './bag.js';
+import {ridingTypes, productName, money, unitPrice} from './pricing.js';
+import {lineOptions} from './bag-view.js';
+import {showAdded} from './bag-confirm.js?v=phase34';
+import {loadStorefront} from './checkout.js?v=phase34';
+
+function updatePanel(main, line, back, report, save) {
+  main.innerHTML = `<section class="checkout bag-update">
+    <h1 tabindex="-1">Update bag</h1>
+    <p>Your bag stays unchanged until you save this design.</p>
+    <article class="line">
+      <strong>${productName(line)}</strong>
+      <small>${lineOptions(line)}</small>
+      <b>${money(unitPrice(line))}</b>
+    </article>
+    <button class="primary" data-update-bag>Update bag</button>
+    <button class="link" data-keep-bag>Keep current bag</button>
+  </section>`;
+  main.querySelector('[data-update-bag]').onclick = () => {
+    try { save(); back(); }
+    catch (error) { report(error.message); }
+  };
+  main.querySelector('[data-keep-bag]').onclick = back;
+  main.querySelector('h1')?.focus({preventScroll:true});
+}
 
 // Edit a detached working copy; cancelling never changes a saved look or bag.
-export function editBag(main,index,pairing,back,report){
+export function editBag(main,lineId,pairing,back,report){
   const {lines}=readBag();
   const pad=lines.find(l=>l.product_type==='saddle_pad');
-  const source=pairing?(pad||lines[0]):lines[index];
+  const source=pairing?(pad||lines[0]):findLine(lineId, lines);
   if(!source)return back();
-  const horse=newHorse(source.horse_label,source.coat);
+  const horse=newHorse('',source.coat||'Dark bay');
   const c=source.configuration;
   const save=line=>{
-    try{
-      if(pairing)addLines([line]);
-      else replaceLine(source,line);
-      back();
-    }catch(error){report(error.message);}
+    if(pairing)addLines([line]);
+    else replaceLine(source,line);
+  };
+  const afterAdd=async line=>{
+    const store=await loadStorefront();
+    back();
+    showAdded([line],{
+      onBag:back,
+      onCheckout:()=>{
+        const go=document.createElement('button');
+        go.dataset.do='checkout';
+        document.body.append(go);
+        go.click();
+        go.remove();
+      },
+    }, store);
   };
   if(!pairing&&source.product_type==='rug'){
     const d={...makeRug(c.type,0,c.size_inches),...c,size:c.size_inches,fill:c.fill_g??null,
@@ -28,7 +62,10 @@ export function editBag(main,index,pairing,back,report){
     const w=wardrobe(horse);
     w.type=d.type; w.size=d.size; w.step='review'; w.drafts[d.type]=d;
     main.innerHTML='<section class="rug-studio"></section>';
-    mountRugs(main.firstElementChild,horse,back,{line:source,save:design=>save(rugLine(horse,design,{}))});
+    mountRugs(main.firstElementChild,horse,back,{line:source,save:design=>{
+      try { save(rugLine(horse,design,{})); back(); }
+      catch(error){ report(error.message); }
+    }});
     window.scrollTo(0,0);
     return;
   }
@@ -48,14 +85,19 @@ export function editBag(main,index,pairing,back,report){
     editing:pairing?null:source,others:[],
     done(value,failed){
       if(failed)return report('Could not load the editor. Please try again.');
-      if(!value)return;
+      if(!value)return back();
       const [next]=ridingLines(horse,{});
       if(linked&&!value.choice){
         next.configuration.colour_mode='match_pad';
         next.configuration.linked_pad_line_id=linked.line_id;
         next.set_id=linked.set_id;
       }
-      save(next);
+      if(pairing){
+        try { save(next); afterAdd(next); }
+        catch(error){ report(error.message); }
+        return;
+      }
+      updatePanel(main,{...source,configuration:next.configuration},back,report,()=>save(next));
     }
   });
 }

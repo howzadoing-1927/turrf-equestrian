@@ -44,9 +44,11 @@ async function start() {
   if (!session || session.frame.contentWindow !== window) return;
   const {coat, name, back} = session;
   $('#return').onclick = back;
-  $('#coat').textContent = `${name} · ${coat}`;
+  $('#coat').textContent = coat;
+  const title = $('#editor-title');
+  if (title) title.textContent = ['Saddle pad','Fly veil','Bell boots','Boots'][session.piece];
   if (session.piece === 0) {
-    const [{initStudio}] = await Promise.all([import('./generated/studio.js?v=prices1'),loadLettering()]);
+    const [{initStudio}] = await Promise.all([import('./generated/studio.js?v=phase2'),loadLettering()]);
     const dialog = $('#detail');
     $('.close').onclick = () => dialog.close();
     $('#studio-view').hidden = false;
@@ -55,7 +57,7 @@ async function start() {
       if (!dialog.open) dialog.showModal();
     }, pricedSession(session));
   } else {
-    const {renderAccessory} = await import('./accessories.js?v=prices1');
+    const {renderAccessory} = await import('./accessories.js?v=phase2');
     $('#veil-view').hidden = false;
     renderAccessory($('#veil-view'), pricedSession(session));
   }

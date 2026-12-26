@@ -19,11 +19,10 @@ def check(browser, width, height):
 
     def edit(i):
         click(f'[data-do=piece][data-id="{i}"]')
-        click('.actions [data-do=design]')
         page.wait_for_selector('iframe.ready')
 
     def finish():
-        click('.veil-actions .primary', frame)
+        click('.veil-actions .secondary', frame)
         page.wait_for_selector('iframe', state='detached')
 
     def pad(change=False):
@@ -31,15 +30,18 @@ def check(browser, width, height):
         for i in range(6):
             if change and i == 2:
                 click('label:has([name=base]:not(:checked))', frame)
+            if frame.locator('[data-action=accept-colour]').count():
+                click('[data-action=accept-colour]', frame)
             click('#next-step', frame)
         page.wait_for_selector('iframe', state='detached')
-        return page.evaluate("JSON.parse(localStorage['turrf.owner.stable.v1']).horses[0].pad.base")
+        if page.locator('[data-do=apply-match]').count():
+            click('[data-do=apply-match]')
+        if page.locator('[data-do=edit-pad]').count():
+            click('nav [data-do=studio]')
+        return page.evaluate("JSON.parse(localStorage['turrf.owner.draft.v1']).pad.base")
 
     click('.hm-explore')
     click('[data-do=browse][data-id="2"]')
-    page.fill('#horse', 'Bella')
-    click('button[type=submit]')
-    edit(2)
     assert frame.locator('.veil-match').is_disabled()
     click('label:has([data-base="Cherry Red"])', frame)
     click('#return', frame)
@@ -76,12 +78,8 @@ def check(browser, width, height):
             if i == 2:
                 click('label:has([name=fur][value="0"])', frame)
         finish()
-    click('[data-do=save]')
     page.reload()
-    click('nav [data-do=stable]')
-    click('[data-do=saved]')
-    click('[data-do=inspect]')
-    click('[data-do=reopen]')
+    click('[data-do=continue]')
     page.wait_for_selector('main .layers .bell-boots')
     if width == 390:
         page.locator('main .scene').screenshot(path='/tmp/turrf-full-set.png')
@@ -90,6 +88,8 @@ def check(browser, width, height):
     for removed in (False, True):
         if removed:
             click('[data-do=piece][data-id="0"]')
+            click('#return', frame)
+            page.wait_for_selector('iframe', state='detached')
             click('[data-do=skip]')
         click('[data-do=enquire]')
         message = page.input_value('textarea')

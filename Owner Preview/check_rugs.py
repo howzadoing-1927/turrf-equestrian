@@ -27,12 +27,10 @@ def journey(browser,width,height):
         assert not errors,errors
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     def active():
-        return p.evaluate('key=>JSON.parse(localStorage.getItem(key)).horses[0]',STORAGE)
+        return p.evaluate('key=>JSON.parse(localStorage.getItem(key))',STORAGE)
     try:
         tap('.hm-explore')
         tap('[data-do=browse][data-id="4"]')
-        p.fill('#horse','Bella')
-        tap('button[type=submit]')
         assert p.locator('[data-rug=type]').count()==5
         assert 'Show Rug' in p.inner_text('.rug-types')
         assert 'Rain Sheet' not in p.inner_text('.rug-types')
@@ -57,7 +55,7 @@ def journey(browser,width,height):
         if width==390:tap('.rug-fit-sound')
         action('next')
         check()
-        assert 'Bella' in p.inner_text('.rug-fit-bubble')
+        assert 'Your horse says' in p.inner_text('.rug-fit-bubble')
         p.screenshot(path=str(SCREENS/f'neck-{width}.png'))
         action('neck-yes' if width==360 else 'neck-no')
         assert p.locator('[data-key=fill]').count()==0
@@ -87,8 +85,7 @@ def journey(browser,width,height):
         assert 'Filling' not in text and '1800D' not in text
         action('share')
         assert p.evaluate('shared[0]')==text
-        action('save')
-        assert len(active()['rugs']['saved'])==1
+        assert active()['rugs']['drafts']['turnout']
         tap('[data-do=riding]')
         assert active()['choices']==[None]*4
         tap('[data-do=rugs]')
@@ -116,8 +113,13 @@ def journey(browser,width,height):
         if p.get_attribute('.rug-fit-neck','aria-checked')=='false':tap('.rug-fit-neck')
         action('next')
         assert p.inner_text('.rug-heading h2')=='Colours'
-        tap('nav [data-do=stable]')
-        tap('[data-do=rug-open]')
+        tap('[data-do=riding]')
+        tap('[data-do=rugs]')
+        while p.locator('[data-rug=back]').count():
+            action('back')
+        action('type','turnout')
+        action('preset',1)
+        action('begin')
         assert p.input_value('.rug-controls textarea')==text
         action('edit','art')
         p.locator('.rug-art-tools [type=file]').set_input_files(str(Path(__file__).parent/'assets/logo-green-320.webp'))
@@ -125,12 +127,8 @@ def journey(browser,width,height):
         assert p.locator('[data-art-select]').count()==3
         action('next')
         assert 'Custom logo' in p.input_value('.rug-controls textarea')
-        tap('nav [data-do=stable]')
-        tap('[data-do=rug-transfer]')
-        tap('[data-do=try-new]')
-        p.fill('#horse','Duke')
-        tap('button[type=submit]')
-        assert p.input_value('.rug-fit-size')==''
+        tap('[data-coat="Chestnut"]')
+        assert active()['coat']=='Chestnut'
         assert active()['rugs']['size']==72
         p.evaluate("document.documentElement.style.fontSize='20px'")
         check()
@@ -163,12 +161,10 @@ def stable_journey(browser,width,height):
         assert not errors,errors
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     def active():
-        return p.evaluate('key=>JSON.parse(localStorage.getItem(key)).horses[0]',STORAGE)
+        return p.evaluate('key=>JSON.parse(localStorage.getItem(key))',STORAGE)
     try:
         tap('.hm-explore')
         tap('[data-do=browse][data-id="4"]')
-        p.fill('#horse','StableCheck')
-        tap('button[type=submit]')
         action('type','stable')
         assert p.locator('[data-rug=preset]').count()==2
         assert p.inner_text('.rug-presets').split()==['Diamond','Horizontal','quilting']
@@ -203,8 +199,7 @@ def stable_journey(browser,width,height):
         for part in ['Horizontal quilting','Swiss Cotton','200 g (Medium)','Navy']:
             assert part in text,(part,text)
         assert 'Style:' not in text and 'Polyester drill' not in text
-        action('save')
-        assert active()['rugs']['saved'][0]['quilt']=='Channel'
+        assert active()['rugs']['drafts']['stable']['quilt']=='Channel'
         action('edit','choose')
         action('type','stable')
         action('preset',0)
@@ -247,12 +242,10 @@ def fleece_journey(browser,width,height):
         assert not errors,errors
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     def active():
-        return p.evaluate('key=>JSON.parse(localStorage.getItem(key)).horses[0]',STORAGE)
+        return p.evaluate('key=>JSON.parse(localStorage.getItem(key))',STORAGE)
     try:
         tap('.hm-explore')
         tap('[data-do=browse][data-id="4"]')
-        p.fill('#horse','FleeceCheck')
-        tap('button[type=submit]')
         assert 'Post workout and Light winters along with soft travel layer' in p.inner_text('[data-rug=type][data-value=fleece]')
         action('type','fleece')
         check()
@@ -283,10 +276,9 @@ def fleece_journey(browser,width,height):
             assert part in text,(part,text)
         assert 'Style:' not in text and 'Polar fleece' not in text and 'Checks' not in text
         assert 'Finishing' not in text
-        action('save')
-        assert active()['rugs']['saved'][0]['pattern']=='Plain'
-        tap('nav [data-do=stable]')
-        tap('[data-do=rug-open]')
+        assert active()['rugs']['drafts']['fleece']['pattern']=='Plain'
+        tap('nav [data-do=home]')
+        tap('[data-do=continue]')
         assert 'Merlot' in p.inner_text('.rug-spec')
         print(width,'fleece plain start, colours and reopen passed',flush=True)
     except Exception:
@@ -317,12 +309,10 @@ def fly_journey(browser,width,height):
         assert not errors,errors
         assert p.evaluate('document.documentElement.scrollWidth<=innerWidth')
     def active():
-        return p.evaluate('key=>JSON.parse(localStorage.getItem(key)).horses[0]',STORAGE)
+        return p.evaluate('key=>JSON.parse(localStorage.getItem(key))',STORAGE)
     try:
         tap('.hm-explore')
         tap('[data-do=browse][data-id="4"]')
-        p.fill('#horse','FlyCheck')
-        tap('button[type=submit]')
         assert 'Light mesh to keep insects and flies off.' in p.inner_text('[data-rug=type][data-value=fly]')
         action('type','fly')
         assert p.locator('[data-rug=preset]').count()==2
@@ -353,7 +343,6 @@ def fly_journey(browser,width,height):
         for part in ['Fly Rug','Plain','72 in','belly straps']:
             assert part in text,(part,text)
         assert 'Finishing' not in text and 'Mesh type' not in text
-        action('save')
         action('edit','choose')
         action('type','fly')
         action('preset',1)
@@ -395,8 +384,6 @@ def show_journey(browser,width,height):
     try:
         tap('.hm-explore')
         tap('[data-do=browse][data-id="4"]')
-        p.fill('#horse','Bella')
-        tap('button[type=submit]')
         tap('[data-rug=type][data-value=show]')
         assert p.inner_text('.rug-heading h2')=='Rug size'
         assert not p.locator('[data-rug=preset],[data-key=lining]').count()
@@ -437,11 +424,11 @@ def show_journey(browser,width,height):
         for part in ['Neck cover: Matching' if neck else 'Short folded collar','Crossed belly straps',
                      'Tail cord: Braided knot in Blush Pink' if cord else 'Tail cord: None','Blush Pink','72 in','Bella']:
             assert part in text,text
-        tap('[data-rug=save]')
-        tap('nav [data-do=stable]')
-        tap('[data-do=rug-open]')
+        tap('nav [data-do=home]')
+        tap('[data-do=continue]')
         assert p.input_value('.rug-controls textarea')==text
         tap('[data-rug=add-bag]')
+        p.locator('.bag-confirm').wait_for()
         p.wait_for_function("document.querySelector('.rug-status').textContent==='Added to bag.'")
         config=p.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines[0].configuration")
         assert '72 in / 185 cm' in text
@@ -450,7 +437,7 @@ def show_journey(browser,width,height):
         assert config['collar']==(None if neck else 'Short folded') and config['neck']==neck and config['items'][0]['text']=='Bella'
         assert config['tail_cord']==('Braided knot' if cord else 'None') and config['belly_straps']=='Crossed'
         assert config['cord_colour']==(config['body'] if cord else None)
-        tap('header [data-do=bag]')
+        tap('[data-confirm=bag]')
         assert 'Blush Pink' in p.inner_text('.checkout .line')
         p.select_option('[data-bag-size]','75')
         changed=p.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines[0].configuration")

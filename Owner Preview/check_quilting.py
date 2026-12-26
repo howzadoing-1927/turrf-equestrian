@@ -12,11 +12,11 @@ def verify(browser):
     page.on('pageerror',lambda exc:errors.append(str(exc)))
     page.goto(URL)
     page.click('nav [data-do=studio]')
-    page.fill('#horse','Bella')
-    page.click('button[type=submit]')
     page.click('.cue0')
     frame=page.frame_locator('iframe.ready')
     for _ in range(4):
+        if frame.locator('[data-action=accept-colour]').count():
+            frame.locator('[data-action=accept-colour]').click()
         frame.locator('#next-step').click()
     choices=frame.locator('input[name=quilt]')
     assert choices.count()==12

@@ -106,51 +106,39 @@ def extras(browser, width, height):
         slide.click()
         page.locator('.hm-enlarged').evaluate('img=>img.decode()')
         click('[data-do=close]')
-    click('[data-shade="Light grey"]')
-    click('.hm-meet [data-do=add]')
-    page.fill('#horse','Misty')
-    click('button[type=submit]')
-    assert state()['horses'][0]['coat']=='Light grey'
+    click('nav [data-do=studio]')
+    click('[data-coat="Light grey"]')
+    assert state()['coat']=='Light grey'
     click('.cue0')
     frame = page.frame_locator('iframe.ready')
     for _ in range(6):
+        if frame.locator('[data-action=accept-colour]').count():
+            frame.locator('[data-action=accept-colour]').click()
         frame.locator('#next-step').click()
     page.wait_for_selector('iframe',state='detached')
+    if page.locator('[data-do=keep-match]').count():
+        click('[data-do=keep-match]')
+    click('nav [data-do=studio]')
     click('[data-do=skip]')
     click('[data-do=review]')
-    click('[data-do=save]')
     click('[data-do=enquire]')
-    assert 'Misty' in page.input_value('textarea')
+    assert 'Light grey' in page.input_value('textarea')
     click('[data-do=close]')
     click('.spot.back')
     frame.locator('#next-step').click()
     frame.locator('#return').click()
     page.wait_for_selector('iframe',state='detached')
-    draft=state()['horses'][0]['drafts'][0]
+    draft=state()['drafts'][0]
     assert draft
     click('nav [data-do=home]')
-    click('nav [data-do=stable]')
-    click('dialog[open] [data-do=saved]')
-    click('[data-do=inspect]')
-    click('[data-do=reopen]')
-    assert state()['saved'][0]['drafts'][0]==draft
-    click('header [data-do=stable]')
-    click('dialog[open] [data-do=saved]')
-    click('[data-do=inspect]')
-    click('[data-do=reopen]')
-    assert state()['horses'][0]['drafts'][0]==draft
-    click('header [data-do=stable]')
-    click('dialog[open] [data-do=saved]')
-    click('[data-do=inspect]')
-    click('[data-do=transfer]')
-    click('[data-do=try-new]')
-    page.fill('#horse','Duke')
-    click('button[type=submit]')
-    assert state()['horses'][1]['pad']['horseCoat']=='Dark bay'
-    assert state()['horses'][0]['drafts'][0]==draft
-    click('nav [data-do=stable]')
-    click('[data-do=switch][data-id="0"]')
-    assert state()['active']==state()['horses'][0]['id']
+    click('[data-do=continue]')
+    frame.locator('#step-title').wait_for()
+    frame.locator('#return').click()
+    page.wait_for_selector('iframe',state='detached')
+    assert state()['drafts'][0]['step']==draft['step']
+    click('[data-coat="Chestnut"]')
+    assert state()['coat']=='Chestnut'
+    assert state()['drafts'][0]['step']==draft['step']
     click('[data-do=rugs]')
     click('[data-rug=type][data-value=fleece]')
     assert page.locator('[data-rug=preset]').count()==0
@@ -163,13 +151,10 @@ def extras(browser, width, height):
     assert page.inner_text('.rug-heading h2')=='Personalise'
     assert page.locator('[data-key=collar]').count()==0
     assert page.locator('[data-key=binding]').count()==0
-    click('nav [data-do=stable]')
-    click('[data-do=switch][data-id="1"]')
-    assert not state()['horses'][1].get('rugs')
-    click('nav [data-do=stable]')
-    click('[data-do=switch][data-id="0"]')
+    click('[data-do=riding]')
+    click('[data-do=rugs]')
     assert page.inner_text('.rug-heading h2')=='Personalise'
-    assert state()['horses'][0]['drafts'][0]==draft
+    assert state()['drafts'][0]['step']==draft['step']
     for _ in range(3):
         click('[data-rug=back]')
     assert page.locator('[data-rug=type][data-value=rain]').count()==0
@@ -177,7 +162,7 @@ def extras(browser, width, height):
     click('[data-rug=type][data-value=show]')
     assert page.inner_text('.rug-heading h2')=='Rug size'
     assert page.locator('.rug-fit-switch[aria-checked=false]').count()==2
-    assert not state()['horses'][0]['rugs']['drafts']['show']['neck']
+    assert not state()['rugs']['drafts']['show']['neck']
     click('[data-rug=next]')
     assert page.inner_text('.rug-heading h2')=='Colour'
     click('[data-do=riding]')
@@ -191,14 +176,11 @@ def extras(browser, width, height):
     page.set_default_timeout(5000)
     click('[data-do=collection]')
     click('[data-do=browse][data-id="1"]')
-    page.fill('#horse','Moon')
-    click('button[type=submit]')
-    click('.cue1')
-    page.frame_locator('iframe.ready').locator('.veil-actions .primary').click()
-    page.wait_for_selector('.cue0')
-    assert state()['horses'][0]['choices'][1]=='designed'
+    page.frame_locator('iframe.ready').locator('.veil-actions .secondary').click()
+    page.wait_for_selector('.look-list')
+    assert state()['choices'][1]=='designed'
     page.close()
-    print(width, 'rider layout, gallery, draft recovery, transfer and veil first passed')
+    print(width, 'rider layout, gallery, draft recovery, coat change and veil first passed')
 
 
 if __name__=='__main__':

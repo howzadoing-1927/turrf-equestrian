@@ -1,4 +1,4 @@
-import {readBag} from './bag.js';
+import {readBag} from './bag.js?v=phase2';
 
 // Prices and calculations are in paise. The server independently prices orders.
 const response=await fetch(new URL('./prices.json',import.meta.url),{cache:'no-cache'});
@@ -10,7 +10,7 @@ export const money=amount=>(amount%100?withPaise:rupees).format(amount/100);
 export const ridingTypes=['saddle_pad','fly_veil','bell_boots','boots'];
 export function ridingPreview(horse,exclude=-1){
   const designs=[horse.pad,horse.veil,horse.bell,horse.boots];
-  return ridingTypes.flatMap((product_type,i)=>i!==exclude&&horse.choices[i]==='designed'?
+  return ridingTypes.flatMap((product_type,i)=>i!==exclude&&horse.choices[i]==='designed'&&horse.selected?.[i]!==false?
     [{product_type,configuration:designs[i]||{},quantity:1}]:[]);
 }
 const names={saddle_pad:'Saddle pad',fly_veil:'Fly veil',bell_boots:'Bell boots',boots:'Boots',

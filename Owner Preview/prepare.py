@@ -38,7 +38,7 @@ adapt(root/'index.html', [
   <link rel="stylesheet" href="rug.css?v=show3">
   <link rel="stylesheet" href="rug-fit.css?v=show3">
   <link rel="stylesheet" href="rug-art.css">
-  <link rel="stylesheet" href="checkout.css?v=chk1">
+  <link rel="stylesheet" href="checkout.css?v=phase34">
   <link rel="stylesheet" href="pricing.css">
 </head>''')
 ])

@@ -1,5 +1,6 @@
 .bag-count { font-size:.78rem; }
 .checkout { padding:16px var(--gutter) calc(24px + var(--bottom)); display:grid; gap:14px; }
+.checkout button, .checkout .primary, .checkout a { scroll-margin-bottom: calc(var(--bottom) + 16px); }
 .checkout h1 { font-size:2rem; }
 .checkout label { display:grid; gap:4px; font-weight:650; }
 .checkout input, .checkout select, .checkout textarea { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
@@ -9,4 +10,22 @@
 .checkout .note { font-size:.88rem; }
 .checkout input[type=checkbox] { width:22px; min-width:22px; min-height:22px; }
 .checkout label:has([type=checkbox]) { display:flex; align-items:center; gap:8px; }
-@media (min-width:48rem) { .checkout { max-width:640px; margin:auto; } }
+.checkout-form, .split-fields { display:grid; gap:14px; min-width:0; }
+.split-fields { grid-template-columns:1fr 1fr; }
+.checkout-routes { display:grid; gap:12px; }
+.checkout .route { display:grid; gap:4px; justify-items:start; text-align:left; padding:14px; border:1px solid var(--line); border-radius:12px; min-height:72px; }
+.checkout .route small { color:var(--muted); font-weight:550; }
+.qty { display:flex; align-items:center; gap:8px; }
+.qty input { width:4.5rem; text-align:center; }
+.bag-undo { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:12px; border-radius:12px; background:#edf1e8; }
+.bag-undo p { margin:0; }
+.bag-confirm-host { position:fixed; inset:0; z-index:30; }
+.bag-confirm-backdrop { position:absolute; inset:0; background:#16211670; }
+.bag-confirm { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:min(100%,460px); max-height:86svh; overflow:auto; background:var(--cream); border-radius:20px 20px 0 0; padding:16px var(--gutter) calc(20px + env(safe-area-inset-bottom)); display:grid; gap:12px; }
+.bag-confirm header { display:flex; justify-content:space-between; align-items:center; }
+.bag-confirm h2, .bag-confirm h3 { margin:0; }
+.confirm-offer, .confirm-actions { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.confirm-offer { padding:10px 0; border-top:1px solid var(--line); }
+.confirm-actions button { flex:1; min-height:44px; border:1px solid var(--line); border-radius:999px; }
+body.confirming { overflow:hidden; }
+@media (min-width:48rem) { .checkout { max-width:640px; margin:auto; } .bag-confirm { width:min(100%,640px); } }

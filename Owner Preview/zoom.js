@@ -1,5 +1,5 @@
 import {freshDesign,normalise} from './generated/catalog.js';
-import {queueDraft,remember,decide,shade} from './stable.js?v=acc1';
+import {queueDraft,remember,decide,shade,markDraft} from './stable.js?v=phase2';
 
 const reduced=()=>matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pause=ms=>new Promise(resolve=>setTimeout(resolve,ms));
@@ -26,7 +26,7 @@ export function openEditor(horse,piece,redraw,pricing) {
   const phone=document.querySelector('.phone');
   const frame=document.createElement('iframe');
   frame.title=['Saddle pad','Fly veil','Bell boots','Boots'][piece]+' studio';
-  frame.src='generated/editor.html?v=prices1';
+  frame.src='generated/editor.html?v=phase2';
   const draft=horse.drafts[piece];
   const design=structuredClone((piece===0 && draft?.design)||horse.pad||freshDesign());
   design.horseCoat=horse.coat;
@@ -35,17 +35,20 @@ export function openEditor(horse,piece,redraw,pricing) {
   const camera=pricing?.done?Promise.resolve():moveCamera(piece);
   // The host owns all state. The isolated frame receives only a working copy.
   const session={
-    frame, piece, name:horse.name, coat:horse.coat, design, pricing,
+    frame, piece, name:'', coat:horse.coat, design, pricing,
     step:piece===0?draft?.step||0:0,
     pad:horse.pad?shade(horse.pad):null,
     accessory:structuredClone(draft||saved||{choice:null,fur:true}),
     draft(value) {
       if(closing)return;
       horse.drafts[piece]=value;
+      markDraft(horse,['pad','veil','bell','boots'][piece],{piece,step:value?.step||0});
       queueDraft();
     },
     finish:pad=>{if(pad)close(normalise(pad));},
     applyAccessory:value=>close(structuredClone(value)),
+    setCoat:coat=>{horse.coat=coat;design.horseCoat=coat;if(horse.pad)horse.pad.horseCoat=coat;remember();},
+    addCurrent:value=>close(structuredClone(value),false,true),
     back:()=>close(),
     async ready() {
       clearTimeout(timer);
@@ -65,7 +68,7 @@ export function openEditor(horse,piece,redraw,pricing) {
   timer=setTimeout(session.failed,12000);
   document.body.append(frame);
 
-  async function close(value=null,failed=false) {
+  async function close(value=null,failed=false,add=false) {
     if(closing)return;
     closing=true;
     clearTimeout(timer);
@@ -87,6 +90,7 @@ export function openEditor(horse,piece,redraw,pricing) {
     delete window.studioSession;
     document.querySelector('main h1')?.focus({preventScroll:true});
     if(pricing?.done)pricing.done(value,failed);
-    else if(failed)document.querySelector('.actions p').textContent='The studio could not load. Please try again.';
+    else if(failed)document.querySelector('.actions p') && (document.querySelector('.actions p').textContent='The studio could not load. Please try again.');
+    else if(add&&value)pricing?.added?.(piece,value);
   }
 }

@@ -6,7 +6,8 @@ from playwright.sync_api import expect, sync_playwright
 
 
 URL = "http://127.0.0.1:8003/"
-STORAGE = "turrf.owner.stable.v1"
+STORAGE = "turrf.owner.draft.v1"
+LEGACY = "turrf.owner.stable.v1"
 SCREENS = Path(__file__).parent / "screens"
 
 
@@ -56,17 +57,11 @@ def journey(browser, width, height):
         page.goto(URL)
         visible("main h1").wait_for()
         check()
-        assert page.locator("nav button").all_text_contents() == ["Home", "Dress my horse", "My Stable"]
+        assert page.locator("nav button").all_text_contents() == ["Home", "Shop", "Dress your horse"]
         tap(".hm-hero [data-do=collection]")
-        # Check before tapping the product, since Playwright would scroll it into view.
-        page.wait_for_function("""() => {
-            const box = document.querySelector('#products')?.getBoundingClientRect();
-            return scrollY > 0 && box && box.top < innerHeight && box.bottom > 0;
-        }""")
-        tap("[data-do=browse][data-id='0']")
-        visible("#horse").fill("Luna")
+        visible("#products").wait_for()
+        tap("nav [data-do=studio]")
         tap("[data-coat='Light grey']")
-        tap("button[type=submit]")
         overview()
         tap(".cue0")
         visible("#step-title", frame).wait_for()
@@ -109,9 +104,14 @@ def journey(browser, width, height):
                     tap('#next-step', frame)
                 expect(frame.locator('[name=trim]:checked')).to_have_value('Cream')
                 tap('label:has([name=trim][value="Match pad"])', frame)
+            if frame.locator('[data-action=accept-colour]').count():
+                tap('[data-action=accept-colour]', frame)
             tap("#next-step", frame)
+        if page.locator('[data-do=keep-match]').count():
+            tap('[data-do=keep-match]')
         overview()
-        assert state()["horses"][0]["pad"]["base"] == base
+        assert state()["pad"]["base"] == base
+        assert state()["coat"] == "Light grey"
         visible("main .fitted").wait_for()
         shot("pad")
 
@@ -121,14 +121,13 @@ def journey(browser, width, height):
             tap(".veil-match", frame)
         expect(match).to_have_attribute("aria-pressed", "true")
         check()
-        tap(".veil-actions .primary", frame)
+        tap(".veil-actions .secondary", frame)
         overview()
         visible("main .layers .veil").wait_for()
         tap("[data-do=skip]")
         if visible(".cue3").count():
             tap("[data-do=skip]")
-        tap("[data-do=save]")
-        saved = state()["saved"][0]
+        saved = state()
         assert saved["pad"]["base"] == base
         assert saved['pad']['trim']=='Match pad'
         assert saved['pad']['quilt']=='Hearts'
@@ -141,21 +140,15 @@ def journey(browser, width, height):
         tap('dialog [data-do=close]')
 
         page.reload()
-        visible("[data-do=collection]").wait_for()
+        visible("[data-do=continue]").wait_for()
         check()
-        assert state()["saved"][0] == saved
-        tap("nav [data-do=stable]")
-        tap("[data-do=saved]")
-        tap("[data-do=inspect]")
-        visible("[data-do=reopen]").wait_for()
-        shot("saved")
-        tap("[data-do=reopen]")
+        tap("[data-do=continue]")
         overview()
         visible("main .fitted").wait_for()
         visible("main .layers .veil").wait_for()
         expect(page.locator('main .layers text[font-family="Alex Brush"]')).to_have_text('Luna')
-        horse = state()["horses"][0]
-        assert horse["name"] == "Luna" and horse["pad"] == saved["pad"]
+        horse = state()
+        assert horse["coat"] == "Light grey" and horse["pad"] == saved["pad"]
         shot("reopened")
         tap('[data-do=rugs]')
         tap('[data-rug=type][data-value=stable]')
@@ -184,8 +177,8 @@ def journey(browser, width, height):
         assert 'Polyester drill' not in text and 'Style:' not in text
         tap('[data-do=riding]')
         overview()
-        assert state()['horses'][0]['pad']==saved['pad']
-        assert state()['horses'][0]['choices']==saved['choices']
+        assert state()['pad']==saved['pad']
+        assert state()['choices']==saved['choices']
         check()
         print(f"{width}x{height} journey passed", flush=True)
     except Exception:
