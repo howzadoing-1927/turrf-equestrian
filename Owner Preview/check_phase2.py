@@ -36,8 +36,8 @@ def journey(browser, width, height):
     for _ in range(2):
         tap("#next-step", frame)
         frame.locator("#step-title").wait_for()
-    assert frame.locator('[data-match]').count()==3
-    tap('[data-do=keep-match]',frame)
+    assert frame.locator('#step-title').inner_text().startswith('Embroidery')
+    assert not frame.locator('dialog[open]').count()
     tap("[data-action=name]", frame)
     frame.locator("#name-text").fill("Bella")
     tap("[data-action=motifs]", frame)
@@ -89,8 +89,8 @@ def journey(browser, width, height):
             tap("[data-action=accept-colour]", frame)
         tap("#next-step", frame)
         if i==2:
-            assert not frame.locator("[data-match='2']").is_checked()
-            tap("[data-do=apply-match]",frame)
+            assert frame.locator('#step-title').inner_text().startswith('Embroidery')
+            assert not frame.locator('dialog[open]').count()
     page.wait_for_selector("iframe", state="detached")
     saved = page.evaluate("key => JSON.parse(localStorage.getItem(key))", STORAGE)
     assert saved["bell"]["choice"]["base"] == "Cherry Red"

@@ -39,9 +39,9 @@ function fabricSwatch(name, className, sizes) {
 export function initStudio(dialog,openDialog,session) {
   let design=session.design, step=session.step, selected=design.items.length?0:-1, showMotifs=false;
   let drag=null, pendingColour=session.pendingColour||null;
-  let colourChosen=session.colourChosen, matching=session.matching;
+  let colourChosen=session.colourChosen;
   function saveDraft() {
-    session.draft({design,step,colourChosen,pendingColour,matching});
+    session.draft({design,step,colourChosen,pendingColour});
   }
   const nextLabels=['Next: Fabric','Next: Colour','Next: Embroidery','Skip to quilting','Next: Binding & trim','Review my pad'];
   const content=$('#step-content'), live=$('#live-pad'), status=$('#studio-status');
@@ -250,44 +250,8 @@ export function initStudio(dialog,openDialog,session) {
   $('#previous-step').onclick=()=>go(Math.max(0,step-1));
   $('#next-step').onclick=()=>{
     if(!valid()||pendingColour)return;
-    if(step===2){
-      colourChosen=true;
-      if(session.matchable?.length){
-        const indices=matching?.indices||session.accessories.flatMap((a,i)=>a.linked?[i+1]:[]);
-        const options=['Fly veil','Bell boots','Boots'];
-        openDialog(`<div class="match-editor"><h2>Match accessories?</h2>
-          <p>Choose what to match to ${escapeHTML(design.base)}. Nothing goes into your bag.</p>
-          <div class="outfit" role="img" aria-label="Matching preview"></div>
-          ${options.map((name,i)=>!session.matchable.includes(i+1)?'':`<label><input type="checkbox" data-match="${i+1}" ${checked(indices.includes(i+1))}>${name}<small>${escapeHTML(session.accessories[i].shade.base)}</small></label>`).join('')}
-          <button class="button primary" data-do="apply-match">Apply matches</button>
-          <button class="button secondary" data-do="keep-match">Keep existing colours</button></div>`);
-        dialog.scrollTop=0;
-        const boxes=[...dialog.querySelectorAll('[data-match]')];
-        const selectedIndices=()=>boxes.filter(b=>b.checked).map(b=>Number(b.dataset.match));
-        const update=()=>{
-          const choices=session.accessories.map((a,i)=>{
-            const b=boxes.find(box=>Number(box.dataset.match)===i+1);
-            const shade=b?.checked?design:a.shade;
-            if(b)b.parentElement.querySelector('small').textContent=shade.base;
-            return {base:shade.base,material:shade.material};
-          });
-          session.previewLook($('.match-editor .outfit'),{pad:design,veil:choices[0],
-            bell:{choice:choices[1],fur:session.bellFur},boots:{choice:choices[2],fur:session.bootsFur}});
-          $('[data-do=apply-match]').disabled=!selectedIndices().length;
-        };
-        for(const box of boxes)box.onchange=update;
-        update();
-        const proceed=indices=>{
-          matching={indices,base:design.base,material:design.material};
-          dialog.close();
-          go(3);
-        };
-        $('[data-do=apply-match]').onclick=()=>proceed(selectedIndices());
-        $('[data-do=keep-match]').onclick=()=>proceed([]);
-        return;
-      }
-    }
-    if(step===5)session.finish(normalise(design),matching);else go(step+1);
+    if(step===2)colourChosen=true;
+    if(step===5)session.finish(normalise(design));else go(step+1);
   };
   function colourPrompt() {
     if(!pendingColour)return '';

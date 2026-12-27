@@ -40,14 +40,6 @@ export function openEditor(horse,piece,redraw,pricing) {
     step:piece===0?draft?.step||0:0,
     colourChosen:draft?.colourChosen ?? (!!horse.pad || draft?.step>2),
     pendingColour:draft?.pendingColour,
-    bellFur:horse.bell?.fur??true, bootsFur:horse.boots?.fur??true,
-    matching:draft?.matching,
-    matchable:pricing?.done?pricing.matchable:[1,2,3],
-    accessories:[1,2,3].map(i=>{
-      const saved=i===1?horse.veil:horse[i===2?'bell':'boots']?.choice;
-      const current=horse.drafts[i]?.choice||saved;
-      return {linked:pricing?.matchable?.includes(i)||horse.choices[i]==='designed'&&!current,shade:current||shade(horse.pad||freshDesign())};
-    }),
     previewLook(host,changes){
       const layers=document.createElement('div');
       layers.className='outfit-layers';
@@ -70,31 +62,7 @@ export function openEditor(horse,piece,redraw,pricing) {
       markDraft(horse,['pad','veil','bell','boots'][piece],{piece,step:value?.step||0});
       queueDraft();
     },
-    finish:(pad,matching)=>{
-      if(!pad||closing)return;
-      if(matching&&matching.base===pad.base&&matching.material===pad.material){
-        if(pricing?.done){
-          pricing.matched?.(matching.indices);
-          close(normalise(pad));
-          return;
-        }
-        for(const i of [1,2,3]){
-          const match=matching.indices.includes(i);
-          const choice=match?null:session.accessories[i-1].shade;
-          if(i===1)horse.veil=choice;
-          else {
-            const key=i===2?'bell':'boots';
-            horse[key]={fur:true,pack:2,...horse[key],choice};
-          }
-          if(horse.drafts[i])horse.drafts[i].choice=choice;
-          if(match&&!horse.drafts[i]&&horse.choices[i]!=='designed'){
-            horse.choices[i]='designed';
-            horse.selected[i]=false;
-          }
-        }
-      }
-      close(normalise(pad));
-    },
+    finish:pad=>{if(pad&&!closing)close(normalise(pad));},
     applyAccessory:value=>close(structuredClone(value)),
     setCoat:coat=>{horse.coat=coat;design.horseCoat=coat;if(horse.pad)horse.pad.horseCoat=coat;remember();},
     addCurrent:value=>close(structuredClone(value),false,true),

@@ -40,13 +40,10 @@ export function editBag(main,lineId,pairing,back,report,review=null){
   }
   const horse=newHorse('',source.coat||'Dark bay');
   const c=structuredClone(source.configuration);
-  const linkedItems=i=>lines.filter(l=>l.configuration.linked_pad_line_id===source.line_id&&l.product_type===ridingTypes[i]);
-  const matchable=source.product_type==='saddle_pad'&&!pairing?[1,2,3].filter(i=>linkedItems(i).length):[];
-  let keepColours=[];
   const save=line=>{
-    if(review)review.save(source,line,keepColours);
+    if(review)review.save(source,line);
     else if(pairing)addLines([line]);
-    else replaceLine(source,line,keepColours);
+    else replaceLine(source,line);
   };
   const afterAdd=async line=>{
     const store=await loadStorefront();
@@ -89,10 +86,7 @@ export function editBag(main,lineId,pairing,back,report,review=null){
     else horse[i===2?'bell':'boots']={choice,fur:c.fur,pack:c.pack||2};
   }
   openEditor(horse,i,()=>{},{
-    review:!!review,reviewLines:review?.selection,editing:pairing?null:source,others:[],matchable,
-    matched(indices){
-      keepColours=matchable.filter(i=>!indices.includes(i)).flatMap(i=>linkedItems(i).map(l=>l.line_id));
-    },
+    review:!!review,reviewLines:review?.selection,editing:pairing?null:source,others:[],
     done(value,failed){
       if(failed)return report('Could not load the editor. Please try again.');
       if(!value)return back();

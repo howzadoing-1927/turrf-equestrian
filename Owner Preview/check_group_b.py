@@ -34,10 +34,8 @@ def journey(browser,width,height):
     tap('#next-step')
     tap('label:has(input[value="Buttercream Ivory"])')
     tap('#next-step')
-    tap('[data-match="1"]')
-    f.locator('.outfit .fitted').wait_for()
-    p.screenshot(path=folder/f'bmatch{width}.png')
-    tap('[data-do=apply-match]')
+    assert f.locator('#step-title').inner_text().startswith('Embroidery')
+    assert not f.locator('dialog[open]').count()
     tap('#return')
     p.wait_for_selector('iframe',state='detached')
     p.reload()
@@ -45,7 +43,7 @@ def journey(browser,width,height):
     assert 'Chestnut' in f.locator('#coat').inner_text()
     finish()
     a=saved()
-    assert a['selected']==[True,False,False,False] and a['choices'][1]=='designed'
+    assert a['selected']==[True,False,False,False] and a['choices'][1]!='designed'
     tap('[data-do=piece][data-id="0"]',p)
     tap('#next-step')
     tap('label:has(input[name=material][value="Polyester Drill"])')
@@ -53,10 +51,11 @@ def journey(browser,width,height):
     tap('#next-step')
     tap('label:has(input[name=base]:not(:checked))')
     tap('#next-step')
-    tap('[data-do=keep-match]')
+    assert f.locator('#step-title').inner_text().startswith('Embroidery')
+    assert not f.locator('dialog[open]').count()
     finish()
     a=saved()
-    assert a['veil']==dict(base='Buttercream Ivory',material='Satin'),a['veil']
+    assert a['choices'][1]!='designed'
     assert a['pad']['material']=='Polyester Drill'
     for i in [1,2,3]:
         tap(f'[data-do=piece][data-id="{i}"]',p)
@@ -93,13 +92,12 @@ def journey(browser,width,height):
     tap('#next-step')
     tap("label:has(input[name=base]:not(:checked))")
     tap('#next-step')
-    assert f.locator('[data-match]').count()==2
-    tap('[data-match="1"]')
-    tap('[data-do=apply-match]')
+    assert f.locator('#step-title').inner_text().startswith('Embroidery')
+    assert not f.locator('dialog[open]').count()
     for _ in range(3):tap('#next-step')
     tap('[data-update-bag]',p)
     pad_c,veil_c,bell_c=p.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines.map(l=>l.configuration)")
-    assert veil_c['base']=='Burgundy' and veil_c['colour_mode']=='manual'
+    assert veil_c['base']==pad_c['base'] and veil_c['colour_mode']=='match_pad'
     assert bell_c['base']==pad_c['base'] and bell_c['colour_mode']=='match_pad'
     assert not errors,errors
     print(width,'B passed')

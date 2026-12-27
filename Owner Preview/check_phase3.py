@@ -120,8 +120,7 @@ def journey(browser, width, height):
             tap_frame.tap() if mobile else tap_frame.click()
         nxt = frame.locator("#next-step")
         nxt.tap() if mobile else nxt.click()
-        if frame.locator('.match-editor:visible').count():
-            frame.locator('[data-do=keep-match]').click()
+        assert not frame.locator('.match-editor:visible').count()
     page.wait_for_selector("iframe", state="detached")
     tap("[data-do=add-pad]")
     page.locator(".bag-confirm").wait_for()
