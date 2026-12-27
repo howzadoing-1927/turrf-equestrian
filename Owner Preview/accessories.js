@@ -32,6 +32,11 @@ export function renderAccessory(root, studio) {
     </div>
     <div class="veil-layout">
       <div class="veil-preview">
+        <div class="accessory-views" role="group" aria-label="Preview">
+          <button type="button" aria-pressed="true">Close-up</button>
+          <button type="button" aria-pressed="false">Full horse</button>
+        </div>
+        <div class="outfit" role="img" hidden></div>
         <canvas width="864" height="${boots?660:983}" role="img" aria-busy="true"></canvas>
         <p class="veil-caption" role="status"></p>
       </div>
@@ -68,6 +73,14 @@ export function renderAccessory(root, studio) {
   const match = root.querySelector('.veil-match');
   const grid = root.querySelector('.veil-colours');
   const selection = () => boots ? {choice,fur,pack} : {choice};
+  const outfit=root.querySelector('.outfit');
+  const views=root.querySelectorAll('.accessory-views button');
+  views.forEach((button,index)=>button.onclick=()=>{
+    views.forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+    canvas.hidden=!!index;
+    outfit.hidden=!index;
+    update();
+  });
   function update() {
     const shade = choice || pad;
     const hex = baseHex(shade.material,shade.base);
@@ -79,6 +92,11 @@ export function renderAccessory(root, studio) {
     for (const input of grid.querySelectorAll('input')) {
       const item=colours[input.value];
       input.checked=!!choice && baseHex(item.material,item.base)===hex;
+    }
+    if(!outfit.hidden){
+      outfit.setAttribute('aria-label',horse+' horse wearing '+shade.base+' '+title);
+      const key=['','veil','bell','boots'][piece];
+      studio.previewLook(outfit,{[key]:boots?selection():choice});
     }
     paint?.(hex,boots?fur:horse);
   }
@@ -102,6 +120,12 @@ export function renderAccessory(root, studio) {
   };
   root.querySelector('.veil-actions .primary').onclick = () => (studio.addCurrent||studio.applyAccessory)(selection());
   root.querySelector('.veil-actions .secondary').onclick = () => studio.applyAccessory(selection());
+  if(studio.pricing?.review){
+    root.querySelector('.veil-actions .primary').textContent='Review edit';
+    const cancel=root.querySelector('.veil-actions .secondary');
+    cancel.textContent='Cancel edit';
+    cancel.onclick=studio.back;
+  }
   update();
   (boots?prepareBoots(canvas,piece):preparePortrait(canvas)).then(draw => {
     paint = draw;

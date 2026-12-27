@@ -1,6 +1,7 @@
 import {readBag} from './bag.js';
 import {enquiryText} from './bag-view.js';
 import {originalFor} from './artwork.js';
+import {totals, money, productName} from './pricing.js';
 
 const KEY = 'turrf.owner.enquiry.v1';
 
@@ -60,35 +61,47 @@ export function savedEnquiry() {
   catch { return null; }
 }
 
-export async function saveEnquiry({country = 'IN', destination = {}} = {}) {
-  const lines = await prepareLines(readBag().lines);
+export async function saveEnquiry({country = 'IN', destination = {}, lines:source = readBag().lines} = {}) {
+  const lines = await prepareLines(source);
   const enquiry = await api('/api/v1/enquiries/', {lines, country, destination});
   sessionStorage.setItem(KEY, JSON.stringify(enquiry));
   return enquiry;
 }
 
-export function enquiryDraft(enquiry, country = 'IN') {
-  const lines = enquiryText(readBag().lines).split('\n');
+function lineLabel(line) {
+  const pack = line.configuration?.pack === 4 ? ' — set of four' : ['bell_boots', 'boots'].includes(line.product_type) ? ' — pair' : '';
+  return `${line.quantity} × ${productName(line)}${pack}`;
+}
+
+export function enquiryDraft(enquiry, country = 'IN', bag = readBag().lines) {
+  const q = totals(bag);
   return [
-    'Hi Turrf, I’d like help with my matching set.',
+    'Hi Turrf, I’d like some help with my design.',
     '',
     `Enquiry ${enquiry.reference}`,
-    ...readBag().lines.map((line, i) => `${i + 1} × ${line.product_type.replace('_', ' ')}`),
     '',
-    ...lines.filter(row => /Subtotal|discount|GST|Total/i.test(row)),
-    country === 'IN' ? 'India' : country,
+    ...bag.map(lineLabel),
+    '',
+    ...(q.discount ? [`${q.rate}% discount applied`] : []),
+    `Subtotal before GST ${money(q.total)}`,
+    '',
+    `Delivery to ${country === 'IN' ? 'India' : country}.`,
   ].join('\n');
 }
 
-export async function openWhatsApp(store, enquiry, country = 'IN') {
-  const text = enquiryDraft(enquiry, country);
+export async function openWhatsApp(store, enquiry, country = 'IN', lines) {
+  return shareMessage(store,enquiryDraft(enquiry,country,lines),`Enquiry ${enquiry.reference}`);
+}
+
+export async function shareMessage(store,text,title){
+
   const phone = store.support_phone && !store.support_phone_placeholder ? store.support_phone.replace(/\D/g, '') : '';
   if (phone) {
     const opened = window.open(`https://wa.me/${phone}?text=${encodeURIComponent(text)}`, '_blank');
     if (opened) return {opened: true, text};
   }
   try {
-    if (navigator.share) await navigator.share({title: `Enquiry ${enquiry.reference}`, text});
+    if (navigator.share) await navigator.share({title,text});
     else await navigator.clipboard.writeText(text);
     return {opened: false, text};
   } catch (error) {
@@ -97,13 +110,14 @@ export async function openWhatsApp(store, enquiry, country = 'IN') {
   }
 }
 
-export function enquiryScreen(enquiry, {retry = false, copy = ''} = {}) {
+export function enquiryScreen(enquiry, {fromLook = false, retry = false, copy = '',preview=false} = {}) {
   return `<section class="checkout">
     <h1 tabindex="-1">Enquiry ${enquiry?.reference || ''}</h1>
-    ${enquiry ? `<p>Your designs are saved under ${enquiry.reference}. Opening WhatsApp does not confirm that the message arrived.</p>` : ''}
+    ${preview?'<p>Checkout is not open yet. Copy your design below. No enquiry has been submitted.</p>':''}
+    ${enquiry?.reference ? `<p>Your designs are saved under ${enquiry.reference}. Opening WhatsApp does not confirm that the message arrived.</p>` : ''}
     ${retry ? '<p class="error" role="alert">Could not save the enquiry. Your bag is unchanged.</p><button class="primary" data-enquiry-retry>Retry</button>' : ''}
-    ${copy ? `<details open><summary>Copy message</summary><textarea readonly>${copy}</textarea></details>
-      <button class="primary" data-enquiry-whatsapp>Open WhatsApp again</button>` : ''}
-    <button class="link" data-do="bag">Back to bag</button>
+    ${copy ? `<details open><summary>Copy message</summary><textarea readonly>${copy.replaceAll('&','&amp;').replaceAll('<','&lt;')}</textarea></details>
+      ${retry||preview?'':'<button class="primary" data-enquiry-whatsapp>Open WhatsApp again</button>'}` : ''}
+    <button class="link" data-do="${fromLook?'studio':'bag'}">Back to ${fromLook?'your look':'bag'}</button>
   </section>`;
 }

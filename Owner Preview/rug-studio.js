@@ -103,7 +103,7 @@ function review(d,horse,editing){
   return `<div class="rug-spec">${Object.entries(spec).map(([key,values])=>`
     <div><strong>${stepTitle(d.type,key)}</strong>${steps(d.type,d).includes(key)&&!(editing&&key==='choose')?btn('edit','Edit',key):''}
       ${values.map(value=>`<p>${esc(value)}</p>`).join('')}</div>`).join('')}</div>
-    ${editing?btn('update-bag','Update bag','','primary'):btn('add-bag','Add to bag','','primary')}
+    ${editing?btn('update-bag',editing.review?'Apply to review':'Update bag','','primary'):btn('add-bag','Add to bag','','primary')}
     <div class="rug-pair">${btn('copy','Copy request')}${btn('share','Share request')}</div>
     <textarea aria-label="Rug request" readonly hidden>${esc(message)}</textarea>
     <p role="status" class="rug-status">Nothing is sent automatically.</p>`;
@@ -142,7 +142,7 @@ export function mountRugs(root,horse,showStable,edit=null){
   function updatePrice(d){
     const host=root.querySelector('.rug-price');
     const line={product_type:'rug',configuration:d,quantity:1};
-    const html=d&&step!=='choose'?priceRow(line,[line],edit?.line):'';
+    const html=d&&step!=='choose'?priceRow(line,[line],edit?.line,edit?.reviewLines):'';
     if(host.dataset.price!==html){
       const expanded=host.firstElementChild?.open;
       host.innerHTML=html;
@@ -181,7 +181,7 @@ export function mountRugs(root,horse,showStable,edit=null){
     root.querySelector('.rug-controls').innerHTML=`
       ${asking?'':`<div class="rug-heading"><h2>${stepTitle(type,step)}</h2>${step!=='choose'?`<small>${at+1} of ${flow.length}</small>`:''}</div>`}
       ${html}
-      ${step==='choose'||asking?'':`<div class="rug-nav">${btn('back',edit&&step==='review'?'Cancel':'Back','','link')}${step==='review'?btn('stable',edit?'Back to bag':'Back to look'):btn('next',next,'','primary')}</div>`}
+      ${step==='choose'||asking?'':`<div class="rug-nav">${btn('back',edit&&step==='review'?'Cancel':'Back','','link')}${step==='review'?btn('stable',edit?.review?'Back to review':edit?'Back to bag':'Back to look'):btn('next',next,'','primary')}</div>`}
       `;
     updatePrice(d);
     const svg=scene.querySelector('svg');

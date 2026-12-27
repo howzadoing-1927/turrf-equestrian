@@ -261,7 +261,7 @@ export function bindArt(root,d,horse,changed) {
       return changed();
     }
     switch(art) {
-      case 'name':return add([{kind:'name',text:horse.name.slice(0,32),font:'The Freestyle',thread:'Ivory'}]);
+      case 'name':return add([{kind:'name',text:'',font:'The Freestyle',thread:'Ivory'}]);
       case 'pad':return add(horse.pad.items);
       case 'upload':return upload.click();
       case 'cancel':return dialog.close();

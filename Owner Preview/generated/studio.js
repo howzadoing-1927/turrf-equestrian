@@ -38,7 +38,11 @@ function fabricSwatch(name, className, sizes) {
 }
 export function initStudio(dialog,openDialog,session) {
   let design=session.design, step=session.step, selected=design.items.length?0:-1, showMotifs=false;
-  let drag=null, pendingColour=null;
+  let drag=null, pendingColour=session.pendingColour||null;
+  let colourChosen=session.colourChosen, matching=session.matching;
+  function saveDraft() {
+    session.draft({design,step,colourChosen,pendingColour,matching});
+  }
   const nextLabels=['Next: Fabric','Next: Colour','Next: Embroidery','Skip to quilting','Next: Binding & trim','Review my pad'];
   const content=$('#step-content'), live=$('#live-pad'), status=$('#studio-status');
   const panel=$('#studio-view .preview-panel'), toggle=$('#toggle-preview');
@@ -95,7 +99,7 @@ export function initStudio(dialog,openDialog,session) {
     return pendingColour?{...design,base:pendingColour.suggested}:design;
   }
   function preview(opts={}) {
-    session.draft({design,step});
+    saveDraft();
     const shown=previewDesign();
     const editing=step===3, legacy=step>=setStep;
     if(!editing&&fitting) {clearSaddle(horse);fitting=null;}
@@ -246,7 +250,44 @@ export function initStudio(dialog,openDialog,session) {
   $('#previous-step').onclick=()=>go(Math.max(0,step-1));
   $('#next-step').onclick=()=>{
     if(!valid()||pendingColour)return;
-    if(step===5)session.finish(normalise(design));else go(step+1);
+    if(step===2){
+      colourChosen=true;
+      if(session.matchable?.length){
+        const indices=matching?.indices||session.accessories.flatMap((a,i)=>a.linked?[i+1]:[]);
+        const options=['Fly veil','Bell boots','Boots'];
+        openDialog(`<div class="match-editor"><h2>Match accessories?</h2>
+          <p>Choose what to match to ${escapeHTML(design.base)}. Nothing goes into your bag.</p>
+          <div class="outfit" role="img" aria-label="Matching preview"></div>
+          ${options.map((name,i)=>!session.matchable.includes(i+1)?'':`<label><input type="checkbox" data-match="${i+1}" ${checked(indices.includes(i+1))}>${name}<small>${escapeHTML(session.accessories[i].shade.base)}</small></label>`).join('')}
+          <button class="button primary" data-do="apply-match">Apply matches</button>
+          <button class="button secondary" data-do="keep-match">Keep existing colours</button></div>`);
+        dialog.scrollTop=0;
+        const boxes=[...dialog.querySelectorAll('[data-match]')];
+        const selectedIndices=()=>boxes.filter(b=>b.checked).map(b=>Number(b.dataset.match));
+        const update=()=>{
+          const choices=session.accessories.map((a,i)=>{
+            const b=boxes.find(box=>Number(box.dataset.match)===i+1);
+            const shade=b?.checked?design:a.shade;
+            if(b)b.parentElement.querySelector('small').textContent=shade.base;
+            return {base:shade.base,material:shade.material};
+          });
+          session.previewLook($('.match-editor .outfit'),{pad:design,veil:choices[0],
+            bell:{choice:choices[1],fur:session.bellFur},boots:{choice:choices[2],fur:session.bootsFur}});
+          $('[data-do=apply-match]').disabled=!selectedIndices().length;
+        };
+        for(const box of boxes)box.onchange=update;
+        update();
+        const proceed=indices=>{
+          matching={indices,base:design.base,material:design.material};
+          dialog.close();
+          go(3);
+        };
+        $('[data-do=apply-match]').onclick=()=>proceed(selectedIndices());
+        $('[data-do=keep-match]').onclick=()=>proceed([]);
+        return;
+      }
+    }
+    if(step===5)session.finish(normalise(design),matching);else go(step+1);
   };
   function colourPrompt() {
     if(!pendingColour)return '';
@@ -256,14 +297,19 @@ export function initStudio(dialog,openDialog,session) {
     </div>`;
   }
   function applyMaterial(material) {
-    const previous=design.base, previousHex=baseHex(design.material,design.base);
+    const previous=pendingColour?.from||design.base;
+    const previousHex=pendingColour?.hex||baseHex(design.material,design.base);
     design.material=material;
+    if(!colourChosen) {
+      design.base=pickBase(material,previous,previousHex);
+      return '';
+    }
     if(Object.hasOwn(palette(material),previous)) {
       pendingColour=null;
       design.base=previous;
       return previousHex!==baseHex(material,previous)?`${previous} has a different tone in ${material}.`:'';
     }
-    pendingColour={from:previous,suggested:pickBase(material,previous,previousHex)};
+    pendingColour={from:previous,hex:previousHex,suggested:pickBase(material,previous,previousHex)};
     return `${previous} isn’t available in ${material}. Choose ${pendingColour.suggested} or another colour before continuing.`;
   }
   function addItem(props) {
@@ -334,7 +380,10 @@ export function initStudio(dialog,openDialog,session) {
       }else if(key==='shape'){
         notice=changeShape(input.value);
       }else{
-        if(key==='base')pendingColour=null;
+        if(key==='base'){
+          colourChosen=true;
+          pendingColour=null;
+        }
         design[key]=input.value;
       }
       render({animate:key==='material'||key==='base'});
@@ -391,17 +440,23 @@ export function initStudio(dialog,openDialog,session) {
   for(const stage of [live,horse]) {
     stage.addEventListener('pointerdown',startPlacement);
     stage.addEventListener('pointermove',movePlacement);
-    stage.addEventListener('lostpointercapture',()=>{drag=null;session.draft({design,step});});
+    stage.addEventListener('lostpointercapture',()=>{drag=null;saveDraft();});
   }
   document.fonts?.ready.then(preview);
   window.addEventListener('turrf:pad-texture',()=>{if(step===3)fitting=null;preview();});
   changeHorse.onclick=()=>{
-    const coats=Object.keys(horseCoats);
-    const next=coats[(coats.indexOf(design.horseCoat)+1)%coats.length];
-    design.horseCoat=next;
-    session.coat=next;
-    session.setCoat?.(next);
-    render();
+    openDialog(`<h2>Horse colour</h2><div class="coat-options">${Object.entries(horseCoats).map(([name,c])=>
+      `<button type="button" data-coat="${name}" aria-pressed="${name===design.horseCoat}"><span style="background:${c.coat}"></span>${name}</button>`).join('')}</div>`);
+    dialog.scrollTop=0;
+    for(const option of dialog.querySelectorAll('[data-coat]'))option.onclick=()=>{
+      const next=option.dataset.coat;
+      design.horseCoat=session.coat=next;
+      session.setCoat?.(next);
+      $('#coat').textContent=next;
+      preferHorse=true;
+      dialog.close();
+      render();
+    };
   };
   go(step);
 }

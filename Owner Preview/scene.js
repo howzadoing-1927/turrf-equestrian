@@ -1,6 +1,6 @@
 import {loadLettering} from './lettering.js';
-import {baseHex} from './generated/catalog.js';
-import {veilColour} from './stable.js?v=acc1';
+import {baseHex, freshDesign} from './generated/catalog.js';
+import {veilColour, shade} from './stable.js?v=phase2';
 import {bootLayer} from './boots.js?v=acc1';
 
 export function coatUrl(coat) {
@@ -105,10 +105,13 @@ async function padLayers(design) {
 
 export async function paintLook(layers,horse) {
   const tasks=[];
-  if(horse.pad)tasks.push(loadLettering(horse.pad.items).then(()=>padLayers(horse.pad)));
-  if(horse.choices[1]==='designed')tasks.push(veilLayer(horse));
-  if(horse.choices[3]==='designed')tasks.push(bootLayer(3,horse.boots,horse.pad));
-  if(horse.choices[2]==='designed')tasks.push(bootLayer(2,horse.bell,horse.pad));
+  const previewPad=horse.pad||horse.drafts?.[0]?.design||(!horse.rugMode&&!horse.actualOnly?freshDesign():null);
+  if(previewPad)tasks.push(loadLettering(previewPad.items||[]).then(()=>padLayers(previewPad)));
+  if(!horse.rugMode){
+    if(!horse.actualOnly||horse.veil)tasks.push(veilLayer({...horse,pad:previewPad,veil:horse.veil||shade(previewPad)}));
+    if(!horse.actualOnly||horse.boots)tasks.push(bootLayer(3,horse.boots||{choice:shade(previewPad),fur:true},previewPad));
+    if(!horse.actualOnly||horse.bell)tasks.push(bootLayer(2,horse.bell||{choice:shade(previewPad),fur:true},previewPad));
+  }
   layers.setAttribute('aria-busy','true');
   try {
     const products=await Promise.all(tasks);

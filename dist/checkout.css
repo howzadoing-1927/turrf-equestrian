@@ -1,5 +1,6 @@
 .bag-count { font-size:.78rem; }
 .checkout { padding:16px var(--gutter) calc(24px + var(--bottom)); display:grid; gap:14px; }
+.checkout button, .checkout .primary, .checkout a { scroll-margin-bottom: calc(var(--bottom) + 16px); }
 .checkout h1 { font-size:2rem; }
 .checkout label { display:grid; gap:4px; font-weight:650; }
 .checkout input, .checkout select, .checkout textarea { width:100%; min-height:44px; padding:8px 10px; border:1px solid var(--line); border-radius:10px; background:#fff; }
@@ -9,4 +10,54 @@
 .checkout .note { font-size:.88rem; }
 .checkout input[type=checkbox] { width:22px; min-width:22px; min-height:22px; }
 .checkout label:has([type=checkbox]) { display:flex; align-items:center; gap:8px; }
-@media (min-width:48rem) { .checkout { max-width:640px; margin:auto; } }
+.checkout-form, .split-fields { display:grid; gap:14px; min-width:0; }
+.split-fields { grid-template-columns:1fr 1fr; }
+.checkout-routes { display:grid; gap:12px; }
+.checkout .route { display:grid; gap:4px; justify-items:start; text-align:left; padding:14px; border:1px solid var(--line); border-radius:12px; min-height:72px; }
+.checkout .route small { color:var(--muted); font-weight:550; }
+.qty { display:flex; align-items:center; gap:8px; }
+.qty input { width:4.5rem; text-align:center; }
+.bag-undo { display:flex; justify-content:space-between; gap:12px; align-items:center; padding:12px; border-radius:12px; background:#edf1e8; }
+.bag-undo p { margin:0; }
+.bag-confirm-host { position:fixed; inset:0; z-index:30; }
+.bag-confirm-backdrop { position:absolute; inset:0; background:#16211670; }
+.bag-confirm { position:absolute; left:50%; bottom:0; transform:translateX(-50%); width:min(100%,460px); max-height:86svh; overflow:auto; background:var(--cream); border-radius:20px 20px 0 0; padding:16px var(--gutter) calc(20px + env(safe-area-inset-bottom)); display:grid; gap:12px; }
+.bag-confirm header { display:flex; justify-content:space-between; align-items:center; }
+.bag-confirm h2, .bag-confirm h3 { margin:0; }
+.confirm-offer, .confirm-actions { display:flex; justify-content:space-between; gap:12px; align-items:center; }
+.confirm-offer { padding:10px 0; border-top:1px solid var(--line); }
+.confirm-actions button { flex:1; min-height:44px; border:1px solid var(--line); border-radius:999px; }
+body.confirming { overflow:hidden; }
+@media (min-width:48rem) { .checkout { max-width:640px; margin:auto; } .bag-confirm { width:min(100%,640px); } }
+
+.checkout .line-actions {flex-wrap:wrap;gap:4px 10px}
+.checkout .zoom-line,.checkout .bag-undo button {min-height:44px;min-width:48px;text-decoration:underline;text-underline-offset:4px;color:var(--green);justify-self:start}
+.product-zoom {width:min(100%,620px);overscroll-behavior:contain}
+.product-zoom .viewport {overflow:auto;border-radius:12px;background:#efece4;max-height:48svh}
+.zoom-art {position:relative;width:100%}
+.zoom-art>svg,.zoom-art>canvas {display:block;width:100%;height:auto;stroke:none;fill:initial}
+.zoom-art:has(.layers) {aspect-ratio:4/3}
+.product-zoom .magnify {display:flex;justify-content:center;align-items:center;gap:16px;margin-top:10px}
+.magnify button {width:44px;height:44px;border:1px solid var(--line);border-radius:50%;font-size:1.3rem}
+.product-zoom small {display:block;margin-top:10px;overflow-wrap:anywhere}
+@media(min-width:48rem){.product-zoom {margin:auto;border-radius:18px}}
+
+.match-source,.review-compare {display:grid;gap:6px;min-width:0}
+.match-source select {width:100%;min-width:0;border:1px solid var(--line);border-radius:10px;padding:8px;min-height:44px;font:inherit;color:inherit;background:white}
+.confirm-complete,.bag-confirm>* {min-width:0}
+.confirm-offer small,.match-choice small {display:block}
+.review-compare {background:#edf1e8;color:#194533;border-radius:12px;padding:14px}
+.review-compare b {border-top:1px solid #cbd8ce;padding-top:6px}
+.review-compare small {line-height:1.45}
+.original-items summary {padding:12px 0;cursor:pointer}
+.checkout .match-choice {min-height:44px}
+
+.confirm-offer .primary {width:auto;flex:0 0 auto;min-width:78px}
+.bag-confirm .line small,.bag-confirm .line b {display:block}
+.bag-confirm .close,.product-zoom .close {min-width:44px;min-height:44px;font-size:1.4rem}
+.match-source small {font-weight:500}
+
+.checkout .rug-measure-diagram,.checkout table {width:100%;height:auto}
+.checkout th,.checkout td {text-align:left;border-bottom:1px solid var(--line);padding:5px 2px}
+.checkout summary {min-height:44px;cursor:pointer}
+.rug-size-form {display:grid;gap:12px;padding:12px;border:1px solid var(--line);border-radius:12px}

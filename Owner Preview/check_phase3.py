@@ -120,6 +120,8 @@ def journey(browser, width, height):
             tap_frame.tap() if mobile else tap_frame.click()
         nxt = frame.locator("#next-step")
         nxt.tap() if mobile else nxt.click()
+        if frame.locator('.match-editor:visible').count():
+            frame.locator('[data-do=keep-match]').click()
     page.wait_for_selector("iframe", state="detached")
     tap("[data-do=add-pad]")
     page.locator(".bag-confirm").wait_for()
@@ -140,7 +142,7 @@ def journey(browser, width, height):
     while page.locator("[data-bag-remove]").count():
         tap("[data-bag-remove]")
     assert "Your bag is empty" in page.inner_text(".checkout")
-    assert page.locator("[data-bag-undo]").count() == 1
+    assert page.locator("[data-bag-undo]").count() >= 1
     tap("[data-bag-undo]")
     assert page.locator(".checkout .line").count() == 1
     assert not errors, errors

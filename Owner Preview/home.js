@@ -39,9 +39,12 @@ function continueCard(look,icon) {
   const draft=look.draft||{};
   const label=draft.kind==='rug'?'Rug':draft.kind==='veil'?'Fly veil':draft.kind==='bell'?'Bell boots':
     draft.kind==='boots'?'Boots':draft.kind==='look'?'Your look':'Saddle pad';
+  const thumb=draft.kind==='veil'?'set-bonnet-1x1-706':draft.kind==='bell'?'set-bell':
+    draft.kind==='boots'?'set-boots-1x1-706':draft.kind==='rug'?'rug-collection':
+    draft.kind==='look'?'about-rider-4x5-360':'set-pad-1x1-180';
   const step=draft.kind==='pad'?` · Step ${(draft.step||0)+1} of 6`:'';
   return `<button class="hm-continue" data-do="continue">
-    <img src="assets/set-pad-1x1-180.webp" alt="">
+    <img src="assets/${thumb}.webp" alt="">
     <span><strong>Continue designing</strong><small>${label}${step}</small></span>
     ${icon('arrow')}
   </button>`;

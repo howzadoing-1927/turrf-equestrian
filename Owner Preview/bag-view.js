@@ -1,6 +1,6 @@
 import {escapeHTML as esc,rugSizes} from './generated/catalog.js';
 import {readBag,readUndo} from './bag.js';
-import {breakdown,unitPrice,productName,money,pricePair,totals} from './pricing.js';
+import {breakdown,unitPrice,productName,money,pricePair,prices,totals} from './pricing.js';
 import {shadeName} from './rug-catalog.js?v=show4';
 
 export function lineOptions(line){
@@ -24,7 +24,7 @@ export function enquiryText(lines){
   const text=['Hello Turrf, I’d like to enquire about:'];
   for(const line of lines){
     text.push('',`${productName(line)} × ${line.quantity} · ${money(unitPrice(line)*line.quantity)}`,
-      `Size: ${line.product_type==='rug'?(line.size_code?line.size_code+' in':'To confirm'):'To confirm'}`,
+      ...(line.product_type==='rug'?[`Size: ${line.size_code?line.size_code+' in':'To confirm'}`]:[]),
       lineOptions(line),
       breakdown(line).map(([key,n])=>`${key} ${money(n)}`).join(' + ')+' per item');
   }
@@ -41,32 +41,29 @@ export function incrementalCost(lines, extra){
   return {before, after, delta: after.total-before.total};
 }
 
-function savings(lines,q){
+function savings(q){
   const earned=q.discount?`<strong>${q.rate}% applied · You save ${money(q.discount)}</strong>`:'';
   if(q.count>=3)return `<div class="bag-saving">${earned}</div>`;
-  const type=['fly_veil','bell_boots','boots'].find(t=>!lines.some(l=>l.product_type===t));
-  if(!type)return earned?`<div class="bag-saving">${earned}</div>`:'';
-  const next={product_type:type,configuration:{pack:2},quantity:1};
-  const {after,delta}=incrementalCost(lines,next);
-  const change=delta===0?'no extra cost':`${money(Math.abs(delta))} ${delta<0?'less':'more'}`;
+  const nextRate=prices.discount[q.count+1];
   return `<aside class="bag-saving">${earned}
-    Add one item for ${after.rate}% off ${after.count===2?'both items':'all three items'}.
-    <small>${productName(next)}${type==='fly_veil'?'':' (pair)'} · ${money(unitPrice(next))}</small>
-    <small>Pay ${change} before GST. Save ${money(after.discount)} across the whole bag.</small>
-    <button data-do="bag-pair" data-type="${type}">Customise ${productName(next).toLowerCase()}</button></aside>`;
+    <div>Get ${nextRate}% off ${q.count===1?'both items':'all three items'}.</div>
+    <button type="button" data-do="collection">Add one more item</button></aside>`;
 }
 
-function undoBanner(){
-  const undo=readUndo();
-  if(!undo)return '';
+export function undoBanner(){
+  const history=readUndo();
+  if(!history.length)return '';
   const lines=readBag().lines;
   const q=lines.length?totals(lines):{rate:0,discount:0,total:0};
-  const restored=totals([...lines, undo.line]);
-  const lost=restored.rate>q.rate?` Discount changed from ${restored.rate}% to ${q.rate}%.`:'';
-  return `<aside class="bag-undo" role="status">
-    <p><strong>${esc(productName(undo.line))} removed.</strong>${lost} You save ${money(q.discount)}.</p>
-    <button type="button" data-bag-undo>Undo</button>
-  </aside>`;
+  return history.map(undo=>{
+    const restored=totals([...lines, undo.line]);
+    const lost=restored.rate!==q.rate?` Discount changed from ${restored.rate}% to ${q.rate}%.`
+      : restored.discount!==q.discount?` Savings changed from ${money(restored.discount)} to ${money(q.discount)}.`:'';
+    return `<aside class="bag-undo" role="status">
+      <p><strong>${esc(productName(undo.line))} removed.</strong>${lost} You save ${money(q.discount)}.</p>
+      <button type="button" data-bag-undo="${esc(undo.line.line_id)}">Undo</button>
+    </aside>`;
+  }).join('');
 }
 
 function article(store,line){
@@ -89,11 +86,11 @@ function article(store,line){
     </div>
     </div>
     <b>${pricePair(`Line subtotal × ${line.quantity}`,unitPrice(line)*line.quantity)}</b>
-    <div class="line-actions"><button data-do="bag-edit" data-id="${id}">Edit design</button>
+    <div class="line-actions">${zoomButton(line)}<button data-do="bag-edit" data-id="${id}">Edit design</button>
     <button data-bag-remove="${id}">Remove</button></div></article>`;
 }
 
-export function bagTotals(store, lines){
+export function bagTotals(store, lines, international=false){
   const q=totals(lines);
   const checkout=store.checkout_enabled&&['razorpay','fake'].includes(store.payment_provider)
     &&Number.isInteger(store.gst_bps)&&store.gst_bps>=0&&store.gst_bps<=10000;
@@ -101,9 +98,9 @@ export function bagTotals(store, lines){
   return {q, checkout, tax, html:`<div class="bag-totals" aria-live="polite">
       ${pricePair('Items subtotal',q.subtotal)}
       ${q.discount?`<div class="discount">${pricePair(`${q.rate}% discount`,-q.discount)}</div>`:''}
-      <div class="price-pair"><span>Delivery in India</span><span>Free</span></div>
+      ${international ? '<div>International delivery · Awaiting quote</div>' : '<div class="price-pair"><span>Delivery in India</span><span>Free</span></div>'}
       <div class="due">${pricePair('Subtotal before GST',q.total)}</div>
-      ${checkout?`${pricePair(`GST (${store.gst_bps/100}%)`,tax)}
+      ${international?'':checkout?`${pricePair(`GST (${store.gst_bps/100}%)`,tax)}
         <div class="due">${pricePair('Total payable',q.total+tax)}</div>`:
         '<small>GST extra · Rate to be confirmed</small>'}
     </div>`};
@@ -118,7 +115,7 @@ export function renderBag(store){
   return `<section class="checkout">
     <h1 tabindex="-1">Your bag · ${q.count} ${q.count===1?'item':'items'}</h1>
     ${undo}
-    ${savings(lines,q)}
+    ${savings(q)}
     ${lines.map(line=>article(store,line)).join('')}
     ${html}
     ${checkout?'<button class="primary" data-do="checkout">Checkout</button>':''}
@@ -130,12 +127,25 @@ export function renderBag(store){
   </section>`;
 }
 
-export function renderBagLines(store, {editable=true}={}){
-  const {lines}=readBag();
+export function renderBagLines(store, {editable=true,lines=readBag().lines}={}){
   return lines.map(line=>editable?article(store,line):`<article class="line" data-line="${esc(line.line_id)}">
     <strong>${productName(line)}</strong>
     <small>${esc(lineOptions(line))}</small>
     <b>${money(unitPrice(line)*line.quantity)}</b>
-    <div class="line-actions"><button data-do="bag-edit" data-id="${esc(line.line_id)}">Edit design</button>
-    <button data-bag-remove="${esc(line.line_id)}">Remove</button></div></article>`).join('');
+    <small>Quantity · ${line.quantity}</small>${zoomButton(line)}</article>`).join('');
+}
+
+export function zoomButton(line){
+  return `<button type="button" class="zoom-line" data-zoom-line="${esc(line.line_id)}" aria-label="Zoom in on ${esc(productName(line))}">Zoom</button>`;
+}
+
+export function bindZoom(host,lines){
+  for(const button of host.querySelectorAll('[data-zoom-line]')){
+    button.onclick=async()=>{
+      const line=lines.find(l=>l.line_id===button.dataset.zoomLine);
+      if(!line)return;
+      const {zoomProduct}=await import('./product-zoom.js');
+      if(button.isConnected)zoomProduct(line,lineOptions(line));
+    };
+  }
 }

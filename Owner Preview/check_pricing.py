@@ -5,6 +5,7 @@ from check import SCREENS, URL, sync_playwright
 def catalog(p):
     p.evaluate("""async()=>{
       const {totals,unitPrice,money}=await import('./pricing.js');
+      const {incrementalCost}=await import('./bag-view.js');
       function check(actual,expected){
         if(actual!==expected)throw Error(`${actual} expected ${expected}`);
       }
@@ -13,6 +14,8 @@ def catalog(p):
       const bell={product_type:'bell_boots',configuration:{},quantity:1};
       check(unitPrice(pad),699000);
       check(totals([pad,veil]).total,835200);
+      check(incrementalCost([pad],veil).delta,136200);
+      check(incrementalCost([pad,veil],bell).delta,63250);
       check(money(totals([pad,veil,bell]).total),'₹8,984.50');
       check(totals([{...pad,quantity:3}]).rate,15);
       pad.configuration.material='Polyester Drill';
@@ -102,24 +105,27 @@ def journey(browser,w,h):
         assert '10% applied' in p.inner_text('.bag-saving')
         p.locator('[data-bag-remove]').nth(1).click() if w>=700 else p.locator('[data-bag-remove]').nth(1).tap()
         bag('₹6,990')
-        assert '₹1,362 more' in p.inner_text('.bag-saving')
-        tap('[data-do=bag-pair]')
-        offer=f.locator('.price-row').inner_text()
-        assert '₹8,352' in offer and 'Add this to your bag' in offer
-        finish()
+        assert '10% off both items' in p.inner_text('.bag-saving')
+        assert 'Fly veil' not in p.inner_text('.bag-saving')
+        tap('.bag-saving [data-do=collection]')
+        p.locator('.hm-shop').wait_for()
+        tap('[data-do=browse][data-id="1"]')
+        tap('.veil-actions .primary',f)
         p.locator('.bag-confirm').wait_for()
         tap('[data-confirm=bag]')
         bag('₹8,352')
-        assert '₹632.50 more' in p.inner_text('.bag-saving')
+        assert '15% off all three items' in p.inner_text('.bag-saving')
         shot('offer')
-        tap('[data-do=bag-pair]')
-        finish()
+        tap('.bag-saving [data-do=collection]')
+        p.locator('.hm-shop').wait_for()
+        tap('[data-do=browse][data-id="2"]')
+        tap('.veil-actions .primary',f)
         p.locator('.bag-confirm').wait_for()
         tap('[data-confirm=bag]')
         bag('₹8,984.50')
         saving=p.inner_text('.bag-saving')
         assert '15% applied' in saving and 'highest discount' not in saving
-        assert not p.locator('[data-do=bag-pair]').count()
+        assert not p.locator('.bag-saving button').count()
         shot('saved')
         tap('[data-share-bag]')
         assert '₹1,585.50' in p.evaluate('window.enquiry')

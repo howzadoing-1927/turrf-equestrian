@@ -83,6 +83,11 @@ def journey(browser, width, height):
     assert page.locator("[data-payment]").inner_text() == "Check payment status"
     assert page.locator("text=Retry payment").count() == 0
 
+    tap("header [data-do=bag]")
+    tap("[data-bag-qty-inc=veil-pay]")
+    tap("[data-do=checkout]")
+    page.locator("[data-payment]").wait_for()
+    assert page.locator("[data-pay]").count() == 0
     page.evaluate("sessionStorage.setItem('turrf.fake.outcome', 'success')")
     page.evaluate("""async () => {
       const attempt = JSON.parse(sessionStorage.getItem(Object.keys(sessionStorage).find(k => k.startsWith('turrf.checkout.attempt.'))));
@@ -95,7 +100,7 @@ def journey(browser, width, height):
     tap("[data-payment]")
     page.locator("text=Payment received").wait_for()
     leftover = page.evaluate("JSON.parse(localStorage.getItem('turrf.owner.bag.v1')).lines")
-    assert leftover == []
+    assert len(leftover) == 1 and leftover[0]["line_id"] == "veil-pay" and leftover[0]["quantity"] == 1
 
     page.evaluate("lines => localStorage.setItem('turrf.owner.bag.v1', JSON.stringify({lines}))", [veil()])
     page.evaluate("sessionStorage.removeItem('turrf.fake.outcome')")

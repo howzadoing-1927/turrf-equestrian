@@ -52,6 +52,7 @@ function cleanLook(source={}) {
   return look;
 }
 function describeDraft(look) {
+  if(look.draft?.kind)return look.draft;
   const unfinished=look.drafts.findIndex(Boolean);
   if(unfinished===0)return {kind:'pad',piece:0,step:look.drafts[0].step||0};
   if(unfinished>0)return {kind:pieces[unfinished],piece:unfinished,step:0};
@@ -74,6 +75,7 @@ function migrateLegacy() {
   }
 }
 function load() {
+  if(document.querySelector('[data-staff-workspace]'))return newLook();
   try {
     const raw=localStorage.getItem(storageKey);
     if(raw)return cleanLook(JSON.parse(raw));
@@ -93,17 +95,18 @@ export function activeHorse() {
   return look;
 }
 export function hasDraft(horse=look) {
-  return !!(horse.drafts?.some(Boolean) || horse.choices?.includes('designed') || horse.pad ||
-    horse.rugs?.type || Object.keys(horse.rugs?.drafts||{}).length || horse.draft);
+  return !!(horse.draft?.kind || horse.drafts?.some(Boolean) || horse.choices?.includes('designed') || horse.pad ||
+    (horse.rugs?.type && horse.rugs.step && horse.rugs.step!=='choose') || Object.keys(horse.rugs?.drafts||{}).length);
 }
 export function markDraft(horse,kind,extra={}) {
   horse.draft={kind,...extra};
 }
 let timer;
 export function remember() {
+  if(document.querySelector('[data-staff-workspace]'))return true;
   clearTimeout(timer);
   timer=null;
-  look.draft=look.draft || describeDraft(look);
+  look.draft=describeDraft(look);
   try {
     localStorage.setItem(storageKey,JSON.stringify(snapshot(look)));
     document.getElementById('storage-note').hidden=true;
@@ -114,6 +117,7 @@ export function remember() {
   }
 }
 export function queueDraft() {
+  if(document.querySelector('[data-staff-workspace]'))return;
   clearTimeout(timer);
   timer=setTimeout(remember,180);
 }

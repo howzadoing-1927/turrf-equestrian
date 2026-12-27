@@ -45,7 +45,15 @@ export async function addSuggestion(type, colour, extras) {
 
 export {renderBag, enquiryText, renderBagLines, bagTotals, lineOptions} from './bag-view.js';
 
-export function bindBag(root, redraw) {
+import {bindZoom} from './bag-view.js';
+export function bindBag(root, redraw, lines=readBag().lines) {
+  bindZoom(root,lines);
+  if(root.dataset.removed){
+    const undo=[...root.querySelectorAll('[data-bag-undo]')].find(b=>b.dataset.bagUndo===root.dataset.removed);
+    delete root.dataset.removed;
+    undo?.focus({preventScroll:true});
+    undo?.closest('.bag-undo').scrollIntoView({block:'center'});
+  }
   const message=root.querySelector('[data-enquiry]');
   if(message)root.querySelector('[data-share-bag]').onclick=async()=>{
     const status=root.querySelector('[data-share-status]');
@@ -58,9 +66,11 @@ export function bindBag(root, redraw) {
       status.textContent='Select Copy to share this enquiry.';
     }
   };
-  root.querySelector('[data-bag-undo]')?.addEventListener('click',()=>{
-    undoRemove();
-    redraw();
+  root.querySelectorAll('[data-bag-undo]').forEach(button => {
+    button.addEventListener('click',()=>{
+      undoRemove(button.dataset.bagUndo || undefined);
+      redraw();
+    });
   });
   root.querySelectorAll('[data-bag-size]').forEach(select => {
     select.onchange = () => {
@@ -101,6 +111,7 @@ export function bindBag(root, redraw) {
   });
   root.querySelectorAll('[data-bag-remove]').forEach(button => {
     button.onclick = () => {
+      root.dataset.removed=button.dataset.bagRemove;
       removeLine(button.dataset.bagRemove);
       redraw();
     };

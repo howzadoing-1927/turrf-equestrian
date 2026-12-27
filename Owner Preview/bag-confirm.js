@@ -10,11 +10,13 @@ const TYPES = [
 ];
 
 let addedIds = [];
+let padId;
 let host;
 
 function colourSource(lines) {
-  const pad = lines.find(line => line.product_type === 'saddle_pad');
-  if (pad) return {material: pad.configuration.material, base: pad.configuration.base, coat: pad.coat};
+  const pad = lines.find(line => line.product_type === 'saddle_pad' && line.line_id===padId);
+  if(!pad&&lines.some(line=>line.product_type==='saddle_pad'))return null;
+  if (pad) return {pad,material: pad.configuration.material, base: pad.configuration.base, coat: pad.coat};
   const other = lines.find(line => line.configuration?.material && line.configuration?.base);
   return other ? {material: other.configuration.material, base: other.configuration.base, coat: other.coat} : null;
 }
@@ -22,7 +24,9 @@ function colourSource(lines) {
 function suggestions(lines) {
   const colour = colourSource(lines);
   if (!colour) return [];
-  return TYPES.filter(([type]) => !lines.some(line => line.product_type === type)).map(([type, label]) => {
+  return TYPES.filter(([type]) => !lines.some(line => line.product_type === type && (!colour.pad ||
+    line.configuration.linked_pad_line_id===colour.pad.line_id ||
+    (!line.configuration.linked_pad_line_id&&line.set_id===colour.pad.set_id&&line.configuration.base===colour.base&&line.configuration.material===colour.material)))).map(([type, label]) => {
     const extra = {
       product_type: type,
       quantity: 1,
@@ -37,6 +41,8 @@ function panelHTML(store) {
   const {lines} = readBag();
   const added = lines.filter(line => addedIds.includes(line.line_id));
   const q = totals(lines);
+  const pads=lines.filter(line=>line.product_type==='saddle_pad');
+  if(!pads.some(p=>p.line_id===padId))padId=pads.at(-1)?.line_id;
   const offers = suggestions(lines);
   const checkout = store.checkout_enabled && ['razorpay', 'fake'].includes(store.payment_provider);
   return `<div class="bag-confirm-backdrop" data-confirm="close"></div>
@@ -50,8 +56,12 @@ function panelHTML(store) {
         <small>${esc(lineOptions(line))} · Qty ${line.quantity}</small>
         <b>${money(unitPrice(line) * line.quantity)}</b>
       </article>`).join('')}
-      ${offers.length ? `<section class="confirm-complete">
+      ${offers.length || pads.length>1 ? `<section class="confirm-complete">
         <h3>Complete your look</h3>
+        ${pads.length>1?`<label class="match-source">Match accessories to
+          <select data-match-source>${pads.map((p,i)=>`<option value="${esc(p.line_id)}" ${p.line_id===padId?'selected':''}>Pad ${i+1} · ${esc(p.configuration.base)}</option>`).join('')}</select>
+          <small>${esc(lineOptions(pads.find(p=>p.line_id===padId)))}</small></label>`:''}
+        ${offers.length?'':'<p>All three accessories are in your bag for this pad.</p>'}
         ${q.count < 3 ? `<p class="bag-saving">Add one more piece for ${q.count === 1 ? '10% off both items' : '15% off all three items'}.</p>` : ''}
         ${offers.map(offer => `<div class="confirm-offer">
           <div><strong>${esc(offer.label)}</strong>
@@ -84,6 +94,12 @@ async function draw(actions, store) {
   document.body.classList.add('confirming');
   host.innerHTML = panelHTML(store);
   host.querySelector('#bag-confirm-title')?.focus?.();
+  const source=host.querySelector('[data-match-source]');
+  if(source)source.onchange=()=>{
+    padId=source.value;
+    draw(actions,store);
+    host.querySelector('[data-match-source]')?.focus({preventScroll:true});
+  };
   host.onclick = async event => {
     const button = event.target.closest('[data-confirm]');
     if (!button) return;
@@ -108,7 +124,7 @@ async function draw(actions, store) {
       if (!colour) return;
       button.disabled = true;
       try {
-        const lines = [accessoryLine(button.dataset.type, colour, {coat: colour.coat, fur: true, pack: 2})];
+        const lines = [accessoryLine(button.dataset.type, colour, {coat: colour.coat, fur: true, pack: 2, pad:colour.pad, matched:!!colour.pad})];
         addLines(lines);
         addedIds = [...addedIds, ...lines.map(line => line.line_id)];
         await draw(actions, store);
@@ -123,6 +139,8 @@ async function draw(actions, store) {
 
 export function showAdded(lines, actions = {}, store = {checkout_enabled: false}) {
   addedIds = (lines || []).map(line => line.line_id);
+  const addedPad=lines?.find(l=>l.product_type==='saddle_pad');
+  padId=addedPad?.line_id||lines?.find(l=>l.configuration.linked_pad_line_id)?.configuration.linked_pad_line_id;
   return draw(actions, store);
 }
 

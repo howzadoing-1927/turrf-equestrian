@@ -20,13 +20,24 @@ def journey(browser, width, height):
     tap("#next-step", frame)
     frame.locator("#step-title").wait_for()
     tap("label:has(input[name=material][value='Polyester Drill'])", frame)
-    if frame.locator("[data-action=accept-colour]").count():
-        assert "Navy" in frame.locator(".colour-suggest").inner_text()
-        assert frame.locator("#next-step").is_disabled()
-        tap("[data-action=accept-colour]", frame)
+    assert frame.locator(".colour-suggest").count() == 0
+    assert frame.locator("#next-step").is_enabled()
+    tap("#next-step", frame)
+    assert "Navy" in frame.locator("[name=base]:checked").input_value()
+    tap("#previous-step", frame)
+    tap("label:has(input[name=material][value='Satin'])", frame)
+    tap("#next-step", frame)
+    tap("label:has(input[name=base][value='Buttercream Ivory'])", frame)
+    tap("#previous-step", frame)
+    tap("label:has(input[name=material][value='Polyester Drill'])", frame)
+    assert "Buttercream Ivory" in frame.locator(".colour-suggest").inner_text()
+    assert frame.locator("#next-step").is_disabled()
+    tap("[data-action=accept-colour]", frame)
     for _ in range(2):
         tap("#next-step", frame)
         frame.locator("#step-title").wait_for()
+    assert frame.locator('[data-match]').count()==3
+    tap('[data-do=keep-match]',frame)
     tap("[data-action=name]", frame)
     frame.locator("#name-text").fill("Bella")
     tap("[data-action=motifs]", frame)
@@ -43,6 +54,7 @@ def journey(browser, width, height):
     tap("[data-do=try-veil]")
     frame = page.frame_locator("iframe.ready")
     frame.locator(".veil-actions .secondary").wait_for()
+    tap('.veil-match',frame)
     if mobile:
         frame.locator(".veil-actions .secondary").tap()
     else:
@@ -76,17 +88,15 @@ def journey(browser, width, height):
         if frame.locator("[data-action=accept-colour]").count():
             tap("[data-action=accept-colour]", frame)
         tap("#next-step", frame)
+        if i==2:
+            assert not frame.locator("[data-match='2']").is_checked()
+            tap("[data-do=apply-match]",frame)
     page.wait_for_selector("iframe", state="detached")
-    page.locator("[data-do=apply-match]").wait_for()
-    boxes = page.locator("[data-match]")
-    assert boxes.count() == 3
-    # Bell boots were chosen separately, so they start unchecked.
-    assert page.locator("[data-match='2']").is_checked() is False
-    tap("[data-do=apply-match]")
     saved = page.evaluate("key => JSON.parse(localStorage.getItem(key))", STORAGE)
     assert saved["bell"]["choice"]["base"] == "Cherry Red"
     assert saved["veil"] is None
     assert saved["boots"]["choice"] is None
+    tap('[data-do=studio]',page)
     # Unfinished pad beside a finished veil.
     tap("[data-do=piece][data-id='0']")
     frame = page.frame_locator("iframe.ready")

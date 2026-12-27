@@ -1,5 +1,4 @@
-import {rugSizeCm} from './rug-catalog.js?v=show4';
-import {addLines, bagCount, readBag, ridingLines, rugLine, writeBag} from './bag.js';
+import {addLines, bagCount, readBag, ridingLines, rugLine, accessoryLine, removeLine, undoRemove, setQuantity, setRugSize} from './bag.js?v=phase34';
 
 export async function loadStorefront() {
   try {
@@ -19,22 +18,47 @@ export function bagButton() {
 }
 
 export async function addRidingLook(horse) {
-  addLines(ridingLines(horse, {}));
+  const lines = ridingLines(horse, {});
+  addLines(lines);
+  return lines;
+}
+
+export async function addRidingPiece(horse, piece) {
+  const selected = [false,false,false,false];
+  selected[piece] = true;
+  const lines = ridingLines({...horse, selected}, {});
+  addLines(lines);
+  return lines;
 }
 
 export async function addRug(horse, design) {
-  addLines([rugLine(horse, design, {})]);
+  const lines = [rugLine(horse, design, {})];
+  addLines(lines);
+  return lines;
 }
 
-export {renderBag} from './bag-view.js';
+export async function addSuggestion(type, colour, extras) {
+  const lines = [accessoryLine(type, colour, extras)];
+  addLines(lines);
+  return lines;
+}
 
-export function bindBag(root, redraw) {
+export {renderBag, enquiryText, renderBagLines, bagTotals, lineOptions} from './bag-view.js';
+
+import {bindZoom} from './bag-view.js';
+export function bindBag(root, redraw, lines=readBag().lines) {
+  bindZoom(root,lines);
+  if(root.dataset.removed){
+    const undo=[...root.querySelectorAll('[data-bag-undo]')].find(b=>b.dataset.bagUndo===root.dataset.removed);
+    delete root.dataset.removed;
+    undo?.focus({preventScroll:true});
+    undo?.closest('.bag-undo').scrollIntoView({block:'center'});
+  }
   const message=root.querySelector('[data-enquiry]');
   if(message)root.querySelector('[data-share-bag]').onclick=async()=>{
     const status=root.querySelector('[data-share-status]');
     try {
-      if(navigator.share)await navigator.share({title:'Turrf enquiry',text:message.value});
-      else {await navigator.clipboard.writeText(message.value);status.textContent='Enquiry copied.';}
+      document.dispatchEvent(new CustomEvent('turrf-enquiry'));
     }catch(error){
       if(error.name==='AbortError')return;
       message.closest('details').open=true;
@@ -42,44 +66,53 @@ export function bindBag(root, redraw) {
       status.textContent='Select Copy to share this enquiry.';
     }
   };
+  root.querySelectorAll('[data-bag-undo]').forEach(button => {
+    button.addEventListener('click',()=>{
+      undoRemove(button.dataset.bagUndo || undefined);
+      redraw();
+    });
+  });
   root.querySelectorAll('[data-bag-size]').forEach(select => {
     select.onchange = () => {
-      const bag = readBag();
-      bag.lines[+select.dataset.bagSize].size_code = select.value;
-      if (bag.lines[+select.dataset.bagSize].product_type === 'rug') {
-        const config = bag.lines[+select.dataset.bagSize].configuration;
-        config.size_inches = select.value ? +select.value : null;
-        config.size_cm = rugSizeCm(config.type,config.size_inches);
-      }
-      writeBag(bag);
+      setRugSize(select.dataset.bagSize, select.value);
       redraw();
     };
   });
+  const changeQty = (lineId, quantity, input) => {
+    try {
+      setQuantity(lineId, quantity);
+      redraw();
+    } catch {
+      const line = readBag().lines.find(row => row.line_id === lineId);
+      if (input && line) input.value = line.quantity;
+    }
+  };
   root.querySelectorAll('[data-bag-qty]').forEach(input => {
     input.onchange = () => {
-      const bag = readBag();
-      const line=bag.lines[+input.dataset.bagQty];
-      if(!input.value||!input.validity.valid){input.value=line.quantity;return;}
-      line.quantity=Number(input.value);
-      writeBag(bag);
-      redraw();
+      if(!input.value||!input.validity.valid){
+        const line=readBag().lines.find(row=>row.line_id===input.dataset.bagQty);
+        if(line)input.value=line.quantity;
+        return;
+      }
+      changeQty(input.dataset.bagQty, Number(input.value), input);
+    };
+  });
+  root.querySelectorAll('[data-bag-qty-dec]').forEach(button => {
+    button.onclick = () => {
+      const line=readBag().lines.find(row=>row.line_id===button.dataset.bagQtyDec);
+      if(line)changeQty(line.line_id, Math.max(1, line.quantity-1));
+    };
+  });
+  root.querySelectorAll('[data-bag-qty-inc]').forEach(button => {
+    button.onclick = () => {
+      const line=readBag().lines.find(row=>row.line_id===button.dataset.bagQtyInc);
+      if(line)changeQty(line.line_id, Math.min(99, line.quantity+1));
     };
   });
   root.querySelectorAll('[data-bag-remove]').forEach(button => {
     button.onclick = () => {
-      const bag = readBag();
-      const [removed] = bag.lines.splice(+button.dataset.bagRemove, 1);
-      if (removed?.product_type === 'saddle_pad') {
-        for (const line of bag.lines) {
-          if (line.configuration.linked_pad_line_id === removed.line_id) {
-            line.configuration.colour_mode = 'manual';
-            line.configuration.material = removed.configuration.material;
-            line.configuration.base = removed.configuration.base;
-            delete line.configuration.linked_pad_line_id;
-          }
-        }
-      }
-      writeBag(bag);
+      root.dataset.removed=button.dataset.bagRemove;
+      removeLine(button.dataset.bagRemove);
       redraw();
     };
   });

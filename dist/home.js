@@ -30,54 +30,66 @@ function photos(items,group,icon) {
     </button>`).join('');
 }
 
-function meet(look,photo,icon,coats) {
-  if (look) return `
-    <section class="hm-meet">
-      <div class="hm-copy">
-        <p class="hm-label">My stable</p>
-        <h2>Back to <em>${escapeHTML(look.name)}</em></h2>
-        <p>${look.coat} · ${look.rugMode?'Rugs':look.drafts.some(Boolean)?'Draft in progress':'Current look'}</p>
-      </div>
-      ${photo(look)}
-      <button class="primary" data-do="studio">Continue designing ${icon('arrow')}</button>
-    </section>`;
-  return `
-    <section class="hm-meet">
-      <div class="hm-copy">
-        <p class="hm-label">The studio</p>
-        <h2>Meet <em>your horse.</em></h2>
-        <p>Choose the closest coat to see your colours against it.</p>
-      </div>
-      <div class="hm-portrait" role="img" aria-label="Dark bay horse"></div>
-      <div class="coats" role="group" aria-label="Coat colour">
-        ${coats.map(([label,c])=>`<button data-shade="${label}" aria-pressed="${label==='Dark bay'}"
-          style="--coat:${c.coat}"><span>${icon('tick')}</span>${label}</button>`).join('')}
-      </div>
-      <button class="primary" data-do="add" data-coat="Dark bay">${icon('plus')} Add your horse</button>
-    </section>`;
+function offer() {
+  return `<p class="hm-offer">Save 10% on 2 items · 15% on 3 or more</p>`;
 }
 
-export function welcome({look,photo,button,icon,coats}) {
+function continueCard(look,icon) {
+  if (!look?.recoverable) return '';
+  const draft=look.draft||{};
+  const label=draft.kind==='rug'?'Rug':draft.kind==='veil'?'Fly veil':draft.kind==='bell'?'Bell boots':
+    draft.kind==='boots'?'Boots':draft.kind==='look'?'Your look':'Saddle pad';
+  const thumb=draft.kind==='veil'?'set-bonnet-1x1-706':draft.kind==='bell'?'set-bell':
+    draft.kind==='boots'?'set-boots-1x1-706':draft.kind==='rug'?'rug-collection':
+    draft.kind==='look'?'about-rider-4x5-360':'set-pad-1x1-180';
+  const step=draft.kind==='pad'?` · Step ${(draft.step||0)+1} of 6`:'';
+  return `<button class="hm-continue" data-do="continue">
+    <img src="assets/${thumb}.webp" alt="">
+    <span><strong>Continue designing</strong><small>${label}${step}</small></span>
+    ${icon('arrow')}
+  </button>`;
+}
+
+function collection(icon,{shop=false}={}) {
+  return `<section id="products" class="${shop?'hm-shop':''}" tabindex="-1">
+    ${shop?'<h1 tabindex="-1">The <em>collection</em></h1>':'<div class="hm-collection-head"><h2>The <em>collection</em></h2><button class="link" data-do="collection">View all</button></div>'}
+    <p>Choose a piece to customise.</p>
+    <div class="hm-products">
+      ${products.map(([name,image,status],i)=>i===0?`<button data-do="browse" data-id="0" class="hm-feature">
+        <span><img src="assets/${image}.webp" alt="" loading="lazy"></span>
+        <strong>${name}</strong><small>${status}</small><em>Customise ${icon('arrow')}</em>
+      </button>`:`<button data-do="browse" data-id="${i}">
+        <span>${image?`<img src="assets/${image}.webp" alt="" loading="lazy">`:icon('piece2')}</span>
+        <strong>${name}</strong>${icon('arrow')}<small>${status}</small>
+      </button>`).join('')}
+    </div>
+  </section>`;
+}
+
+export function welcome({look,icon}) {
   return `<div class="hm">
     <section class="hm-hero">
       <img src="assets/about-rider-4x5-1080.webp" fetchpriority="high" width="1080" height="1350"
         alt="A rider and a bay horse in the sunlight">
       <div>
         <h1 tabindex="-1">For the horse.<br><em>For the rider.</em></h1>
-        ${button('studio',`Dress your horse ${icon('arrow')}`)}
-        ${button('collection',`Explore collection ${icon('down')}`,'hm-explore')}
+        <div class="hm-journeys">
+          <button class="hm-journey hm-explore" data-do="collection">
+            <img src="assets/set-pad-1x1-180.webp" alt="">
+            <span><strong>Shop the collection</strong><small>Choose a piece to customise</small></span>
+            ${icon('arrow')}
+          </button>
+          <button class="hm-journey" data-do="studio">
+            <img src="assets/about-rider-4x5-360.webp" alt="">
+            <span><strong>Dress your horse</strong><small>Try colours and build a set</small></span>
+            ${icon('arrow')}
+          </button>
+        </div>
       </div>
     </section>
-    ${meet(look,photo,icon,coats)}
-    <section id="products" tabindex="-1">
-      <h2>The <em>collection</em></h2>
-      <div class="hm-products">
-        ${products.map(([name,image,status],i)=>`<button data-do="browse" data-id="${i}">
-          <span>${image?`<img src="assets/${image}.webp" alt="" loading="lazy">`:icon('piece2')}</span>
-          <strong>${name}</strong>${icon('arrow')}<small>${status}</small>
-        </button>`).join('')}
-      </div>
-    </section>
+    ${offer()}
+    ${continueCard(look,icon)}
+    ${collection(icon)}
     <section>
       <h2>Ridden in <em>Turrf</em></h2>
       <div class="hm-riders">${photos(riders,'riders',icon)}</div>
@@ -98,6 +110,10 @@ export function welcome({look,photo,button,icon,coats}) {
   </div>`;
 }
 
+export function shop({icon}) {
+  return `<div class="hm">${offer()}${collection(icon,{shop:true})}</div>`;
+}
+
 function contact() {
   const links = [];
   if (orderEmail && !orderEmail.endsWith('@example.com'))
@@ -110,28 +126,14 @@ function contact() {
     '<p>Contact details will be available at launch. This preview doesn’t send enquiries.</p>'}`;
 }
 
-export function initHome({look,paintLook,coatUrl,sheet,paintCurrent}) {
+export function initHome({sheet}) {
   const root = document.querySelector('main .hm');
-  const find = selector=>root.querySelector(selector);
-  function showCoat(coat) {
-    const portrait = find('.hm-portrait');
-    portrait.style.backgroundImage = `url("${coatUrl(coat)}")`;
-    portrait.setAttribute('aria-label',`${coat} horse`);
-    find('[data-do="add"]').dataset.coat = coat;
-  }
-  if (look) (paintCurrent||paintLook)(find('.hm-meet .layers'),look);
-  else showCoat('Dark bay');
-
+  if (!root) return;
   root.addEventListener('click',event=>{
     const el = event.target.closest('button');
     if (!el) return;
-    const {shade,gallery:group,index:slide,contact:openContact} = el.dataset;
-    if (shade) {
-      if (el.getAttribute('aria-pressed')==='true') return;
-      el.parentElement.querySelector('[aria-pressed=true]').setAttribute('aria-pressed','false');
-      el.setAttribute('aria-pressed','true');
-      showCoat(shade);
-    } else if (group) {
+    const {gallery:group,index:slide,contact:openContact} = el.dataset;
+    if (group) {
       const [ ,src,title,alt] = (group==='riders'?riders:gallery)[slide];
       sheet(title,`<img class="hm-enlarged" src="assets/${src}.webp" alt="${alt}">`);
     } else if (openContact!==undefined) sheet('Contact Turrf',contact());

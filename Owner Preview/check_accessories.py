@@ -80,6 +80,11 @@ def check(browser, width, height):
         finish()
     page.reload()
     click('[data-do=continue]')
+    if page.locator('iframe').count():
+        page.wait_for_selector('iframe.ready')
+        frame.locator('#return').click()
+        page.wait_for_selector('iframe', state='detached')
+        click('nav [data-do=studio]')
     page.wait_for_selector('main .layers .bell-boots')
     if width == 390:
         page.locator('main .scene').screenshot(path='/tmp/turrf-full-set.png')

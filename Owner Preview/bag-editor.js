@@ -1,4 +1,4 @@
-import {freshDesign} from './generated/catalog.js';
+import {freshDesign,escapeHTML} from './generated/catalog.js';
 import {newHorse,wardrobe} from './stable.js?v=acc1';
 import {makeRug} from './rug-catalog.js?v=show4';
 import {mountRugs} from './rug-studio.js?v=phase34';
@@ -9,17 +9,17 @@ import {lineOptions} from './bag-view.js';
 import {showAdded} from './bag-confirm.js?v=phase34';
 import {loadStorefront} from './checkout.js?v=phase34';
 
-function updatePanel(main, line, back, report, save) {
+function updatePanel(main, line, back, report, save, review) {
   main.innerHTML = `<section class="checkout bag-update">
-    <h1 tabindex="-1">Update bag</h1>
-    <p>Your bag stays unchanged until you save this design.</p>
+    <h1 tabindex="-1">${review?'Review your edit':'Update bag'}</h1>
+    <p>${review?'This change applies only to your review. Your bag stays unchanged.':'Your bag stays unchanged until you save this design.'}</p>
     <article class="line">
       <strong>${productName(line)}</strong>
-      <small>${lineOptions(line)}</small>
+      <small>${escapeHTML(lineOptions(line))}</small>
       <b>${money(unitPrice(line))}</b>
     </article>
-    <button class="primary" data-update-bag>Update bag</button>
-    <button class="link" data-keep-bag>Keep current bag</button>
+    <button class="primary" data-update-bag>${review?"Apply to review":"Update bag"}</button>
+    <button class="link" data-keep-bag>${review?"Cancel edit":"Keep current bag"}</button>
   </section>`;
   main.querySelector('[data-update-bag]').onclick = () => {
     try { save(); back(); }
@@ -30,16 +30,23 @@ function updatePanel(main, line, back, report, save) {
 }
 
 // Edit a detached working copy; cancelling never changes a saved look or bag.
-export function editBag(main,lineId,pairing,back,report){
-  const {lines}=readBag();
+export function editBag(main,lineId,pairing,back,report,review=null){
+  const {lines}=review||readBag();
   const pad=lines.find(l=>l.product_type==='saddle_pad');
   const source=pairing?(pad||lines[0]):findLine(lineId, lines);
   if(!source)return back();
+  if(review&&source.configuration.items?.some(i=>i.kind==='logo'&&!i.src)){
+    return report('Logo preview unavailable. Ask Turrf to restore the artwork before editing.');
+  }
   const horse=newHorse('',source.coat||'Dark bay');
-  const c=source.configuration;
+  const c=structuredClone(source.configuration);
+  const linkedItems=i=>lines.filter(l=>l.configuration.linked_pad_line_id===source.line_id&&l.product_type===ridingTypes[i]);
+  const matchable=source.product_type==='saddle_pad'&&!pairing?[1,2,3].filter(i=>linkedItems(i).length):[];
+  let keepColours=[];
   const save=line=>{
-    if(pairing)addLines([line]);
-    else replaceLine(source,line);
+    if(review)review.save(source,line,keepColours);
+    else if(pairing)addLines([line]);
+    else replaceLine(source,line,keepColours);
   };
   const afterAdd=async line=>{
     const store=await loadStorefront();
@@ -62,7 +69,7 @@ export function editBag(main,lineId,pairing,back,report){
     const w=wardrobe(horse);
     w.type=d.type; w.size=d.size; w.step='review'; w.drafts[d.type]=d;
     main.innerHTML='<section class="rug-studio"></section>';
-    mountRugs(main.firstElementChild,horse,back,{line:source,save:design=>{
+    mountRugs(main.firstElementChild,horse,back,{line:source,review:!!review,reviewLines:review?.selection,save:design=>{
       try { save(rugLine(horse,design,{})); back(); }
       catch(error){ report(error.message); }
     }});
@@ -82,11 +89,14 @@ export function editBag(main,lineId,pairing,back,report){
     else horse[i===2?'bell':'boots']={choice,fur:c.fur,pack:c.pack||2};
   }
   openEditor(horse,i,()=>{},{
-    editing:pairing?null:source,others:[],
+    review:!!review,reviewLines:review?.selection,editing:pairing?null:source,others:[],matchable,
+    matched(indices){
+      keepColours=matchable.filter(i=>!indices.includes(i)).flatMap(i=>linkedItems(i).map(l=>l.line_id));
+    },
     done(value,failed){
       if(failed)return report('Could not load the editor. Please try again.');
       if(!value)return back();
-      const [next]=ridingLines(horse,{});
+      const [next]=ridingLines(horse,{},[]);
       if(linked&&!value.choice){
         next.configuration.colour_mode='match_pad';
         next.configuration.linked_pad_line_id=linked.line_id;
@@ -97,7 +107,7 @@ export function editBag(main,lineId,pairing,back,report){
         catch(error){ report(error.message); }
         return;
       }
-      updatePanel(main,{...source,configuration:next.configuration},back,report,()=>save(next));
+      updatePanel(main,{...source,configuration:next.configuration},back,report,()=>save(next),review);
     }
   });
 }

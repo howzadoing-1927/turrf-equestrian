@@ -1,3 +1,4 @@
+import {clearAssistedCheckout} from './payment.js';
 import {horseCoats, escapeHTML as escapeText} from './generated/catalog.js';
 import {welcome,shop,initHome} from './home.js?v=phase1';
 import {look as currentLook, remember, decide, veilColour, hasDraft, setCoat, clearLook} from './stable.js?v=phase2';
@@ -5,13 +6,13 @@ import {coatUrl, paintLook} from './scene.js?v=acc1';
 import {openEditor} from './zoom.js?v=phase2';
 import {mountRugs,paintCurrent} from './rug-studio.js?v=phase34';
 import {addRidingLook,addRidingPiece,bagButton,bindBag,loadStorefront,quoteBag,renderBag,mountPayment} from './checkout.js?v=phase34';
-import {priceRow,ridingPreview,totals,money} from './pricing.js?v=phase2';
+import {priceRow,ridingPreview} from './pricing.js?v=phase2';
 import {editBag} from './bag-editor.js?v=phase34';
 import {showAdded, hideAdded} from './bag-confirm.js?v=phase34';
 import {guestRoute, mountReview, mountOrder} from './guest.js?v=phase57';
-import {saveEnquiry, openWhatsApp, enquiryScreen, enquiryDraft} from './enquiry.js?v=phase57';
+import {saveEnquiry, openWhatsApp, enquiryScreen} from './enquiry.js?v=phase57';
 import {enquiryText} from './bag-view.js';
-import {readBag} from './bag.js';
+import {ridingLines,readBag} from './bag.js';
 const $ = s => document.querySelector(s);
 const icon = id => `<svg aria-hidden="true"><use href="#${id}"/></svg>`;
 const nav = {home:'Home',collection:'Shop',studio:'Dress your horse'};
@@ -64,7 +65,7 @@ function lookRows() {
   look.selected ??= [false,false,false,false];
   return `<div class="look-list">
     <div class="look-head"><span>Your look</span>${button('clear','Clear look','link')}</div>
-    <p class="tip">Only ticked finished pieces go into your bag.</p>
+    <p class="tip">Previewing a suggested combination. Only ticked finished pieces go into your bag.</p>
     ${pieces.map((piece,i)=>`<div class="look-row">
       <label class="look-tick"><input type="checkbox" data-do="tick" data-id="${i}" ${look.choices[i]==='designed'&&look.selected[i]?'checked':''} ${look.choices[i]==='designed'?'':'disabled'} aria-label="Include ${piece}"></label>
       <span>${icon('piece'+i)}</span>
@@ -85,7 +86,7 @@ function summary() {
     ${button('design',`Customise the saddle pad ${icon('arrow')}`)}
     ${look.focus>=0?button('skip',look.choices[look.focus]==='designed'?'Remove from look':'Skip for now','link'):''}
     ${ridingPreview(look).length?button('add-bag',`Add ${ridingPreview(look).length===1?'item':'items'} to bag`):''}
-    ${chosen.length?button('enquire','Review enquiry','link'):button('collection','Browse collection','link')}
+    ${ridingPreview(look).length?button('enquire','Enquire about selected items','link'):button('collection','Browse collection','link')}
     ${chosen.length?button('review','Review my look','link'):''}
   </div>`;
 }
@@ -107,6 +108,7 @@ function homeLook() {
   return {...look, recoverable:hasDraft(look)};
 }
 function render(next=screen,restoring=false) {
+  if (!['checkout','result'].includes(next)) clearAssistedCheckout();
   hideAdded();
   if(!restoring && next!==screen && !window.studioSession) {
     const products=$('#products')?.getBoundingClientRect();
@@ -123,7 +125,6 @@ function render(next=screen,restoring=false) {
   main.innerHTML=screen==='home'?welcome({look:homeLook(),icon}):
     screen==='shop'?shop({icon}):
     screen==='pad-review'?padReview():
-    screen==='match'?matchPanel():
     screen==='bag'||screen==='checkout'||screen==='result'||screen==='review'||screen==='order'||screen==='enquiry'?'<section class="checkout-host"></section>':
     switcher+(look.rugMode?'<section class="rug-studio"></section>':studio());
   if(screen==='studio'&&look.rugMode){
@@ -135,7 +136,7 @@ function render(next=screen,restoring=false) {
   main.querySelector('h1')?.focus({preventScroll:true});
   window.scrollTo(0,0);
   if(screen==='home'||screen==='shop')return initHome({sheet});
-  if((screen==='studio'||screen==='pad-review'||screen==='match')&&!look.rugMode)return paintLook(main.querySelector('.layers'),look);
+  if((screen==='studio'||screen==='pad-review')&&!look.rugMode)return paintLook(main.querySelector('.layers'),look);
 }
 function padReview() {
   const pad=look.pad;
@@ -148,38 +149,11 @@ function padReview() {
     <div class="actions">
       <p>${pad?`${escapeText(pad.base)} ${escapeText(pad.shape)} · ${escapeText(pad.material)} · ${escapeText(pad.quilt)}`:''}</p>
       ${button('add-pad','Add pad to bag')}
+      ${button('studio','Review my look','link')}
       ${button('try-veil','Try on a matching fly veil','link')}
       ${button('edit-pad','Edit design','link')}
     </div>
   </section>`;
-}
-function matchPanel() {
-  const prompt=look.matchPrompt||{from:'',to:look.pad?.base,pieces:[]};
-  return `<section class="studio match-panel">
-    <div class="title"><h1 tabindex="-1">Match <em>colours</em></h1></div>
-    ${photo(look,false)}
-    <div class="actions">
-      <p>Match the ${escapeText(prompt.to||'')} pad? Choose which pieces to recolour. You can see the changes on the horse before you apply them.</p>
-      ${prompt.pieces.map(piece=>`<label class="match-choice"><input type="checkbox" data-match="${piece.i}" ${piece.on?'checked':''}>
-        <span>${pieces[piece.i]} · ${escapeText(piece.from)} → ${escapeText(prompt.to)}</span></label>`).join('')}
-      ${button('apply-match',`Apply to ${prompt.pieces.filter(p=>p.on).length} pieces`)}
-      ${button('keep-match','Keep existing colours','link')}
-    </div>
-  </section>`;
-}
-function maybeMatch(previousBase) {
-  if(!look.pad||!previousBase||previousBase===look.pad.base)return false;
-  const items=[1,2,3].flatMap(i=>{
-    if(look.choices[i]!=='designed')return [];
-    const matched=i===1?!look.veil:!look[i===2?'bell':'boots']?.choice;
-    const current=i===1?(look.veil?.base||previousBase):(look[i===2?'bell':'boots']?.choice?.base||previousBase);
-    return [{i,from:current,on:matched||current===previousBase}];
-  });
-  if(!items.length)return false;
-  look.matchPrompt={from:previousBase,to:look.pad.base,pieces:items};
-  remember();
-  render('match');
-  return true;
 }
 function sheet(title,body) {
   if(!dialog.open) previousFocus=document.activeElement;
@@ -191,10 +165,9 @@ function sheet(title,body) {
 function detail(i) {
   look.focus=i;
   look.rugMode=false;
-  const previousBase=look.pad?.base;
   openEditor(look,i,()=>{
     if(i===0&&look.pad&&!look.drafts[0]){
-      if(!maybeMatch(previousBase))render('pad-review');
+      render('pad-review');
       return;
     }
     render('studio');
@@ -205,20 +178,18 @@ function detail(i) {
 function openPiece(i) {
   look.rugMode=false;
   look.focus=i;
-  remember();
   render('studio');
 }
 function resumeDraft() {
   const draft=look.draft||{};
-  if(draft.kind==='rug'||look.rugMode&&!look.drafts[0]) {
+  if(draft.kind==='rug') {
     look.rugMode=true;
-    remember();
     render('studio');
     return;
   }
   look.rugMode=false;
-  const piece=look.drafts.findIndex(Boolean);
-  if(piece>=0) {
+  const piece=Number.isInteger(draft.piece)?draft.piece:look.drafts.findIndex(Boolean);
+  if(piece>=0 && (look.drafts[piece] || look.choices[piece]==='designed' || draft.kind==='pad')) {
     look.focus=piece;
     render('studio');
     detail(piece);
@@ -247,8 +218,8 @@ async function mountCheckout(which) {
     draw();
   } else if(which==='enquiry') {
     host.innerHTML=enquiryScreen(window.turrfEnquiry||{}, window.turrfEnquiryState||{});
-    host.querySelector('[data-enquiry-retry]')?.addEventListener('click',()=>startEnquiry());
-    host.querySelector('[data-enquiry-whatsapp]')?.addEventListener('click',()=>startEnquiry());
+    host.querySelector('[data-enquiry-retry]')?.addEventListener('click',()=>startEnquiry(lastRequest));
+    host.querySelector('[data-enquiry-whatsapp]')?.addEventListener('click',()=>openWhatsApp(checkoutStore,window.turrfEnquiry,lastRequest.country,lastRequest.lines));
   } else mountPayment(host,which,checkoutStore,checkoutQuote,render,quote=>{checkoutQuote=quote;});
 }
 async function mountGuest(which) {
@@ -258,81 +229,64 @@ async function mountGuest(which) {
   if(which==='review')return mountReview(host,checkoutStore,render);
   return mountOrder(host,checkoutStore);
 }
-async function startEnquiry() {
-  checkoutStore=checkoutStore||await loadStorefront();
+let lastRequest, saving=false;
+async function startEnquiry(request) {
+  if(saving)return;
   const fields=JSON.parse(sessionStorage.getItem('turrf.checkout.fields.v1')||'{}');
-  const country=fields.country||'IN';
-  window.enquiry=enquiryText(readBag().lines);
+  lastRequest=request||{lines:readBag().lines};
+  const {lines,fromLook}=lastRequest;
+  const country=lastRequest.country??=fields.country||'IN';
+  saving=true;
+  $('#notice').textContent='Saving enquiry…';
   try {
-    const enquiry=await saveEnquiry({country, destination:fields});
-    window.turrfEnquiry=enquiry;
-    window.turrfEnquiryState={};
-    render('enquiry');
-    const result=await openWhatsApp(checkoutStore, enquiry, country);
-    if(result.failed||!result.opened){
-      window.turrfEnquiryState={copy:result.text};
-      if(screen==='enquiry')render('enquiry');
+    checkoutStore=checkoutStore||await loadStorefront();
+    if(!checkoutStore.checkout_enabled){
+      const message=enquiryText(lines);
+      window.turrfEnquiry=null;
+      window.turrfEnquiryState={fromLook,copy:message,preview:true};
+      render('enquiry');
+      return;
     }
+    const enquiry=await saveEnquiry({country,destination:fields,lines});
+    window.turrfEnquiry=enquiry;
+    window.turrfEnquiryState={fromLook};
+    render('enquiry');
   } catch(error) {
     window.turrfEnquiry={reference:''};
-    window.turrfEnquiryState={retry:true, copy:window.enquiry};
-    $('#notice').textContent=error.message;
-    try {
-      if(navigator.share)await navigator.share({title:'Turrf enquiry', text:window.enquiry});
-      else await navigator.clipboard.writeText(window.enquiry);
-    } catch {}
+    window.turrfEnquiryState={fromLook,retry:true,copy:enquiryText(lines)};
     if(screen==='bag'){
       const status=$('[data-share-status]');
       if(status)status.textContent='Could not save the enquiry. Your bag is unchanged. Retry.';
       return;
     }
     render('enquiry');
+    return;
+  } finally {
+    saving=false;
+    $('#notice').textContent='';
+  }
+  const result=await openWhatsApp(checkoutStore,window.turrfEnquiry,country,lines);
+  if(lastRequest.lines===lines&&!result.opened){
+    window.turrfEnquiryState={fromLook,copy:result.text};
+    if(screen==='enquiry')render('enquiry');
   }
 }
-function enquiry() {
-  const pad=look.pad;
-  const lines=['Hello Turrf, I’d like to enquire about this set.',look.coat];
-  if(pad){
-    lines.push([pad.shape,pad.material,pad.base,pad.quilt,`Binding: ${pad.trim}`,pad.edge,pad.edgeColour].filter(Boolean).join(' · '));
-    for(const item of pad.items){
-      const details=item.kind==='name' ? [item.text,item.font,item.thread] :
-        item.kind==='motif' ? [item.motif,item.motifColour] : ['Custom logo'];
-      lines.push(`Personalisation: ${details.filter(Boolean).join(' · ')}`);
-    }
+function enquiry(){
+  try {
+    startEnquiry({fromLook:true,lines:ridingLines(look,{},[])});
+  } catch(error) {
+    const note=$('.actions p');
+    if(note){note.setAttribute('role','alert');note.textContent=error.message;}
   }
-  for(const i of [1,2,3])if(look.choices[i]==='designed')lines.push(`${pieces[i]}: ${accessoryDetails(look,i)}`);
-  const q=totals(ridingPreview(look));
-  if(q.discount)lines.push(`${q.rate}% off · You save ${money(q.discount)}`);
-  lines.push(`${money(q.total)} before GST · Free delivery in India`,'Please confirm sizing and availability.');
-  sheet('Your enquiry',`<p>Copy this message to share with Turrf. Nothing is sent automatically.</p>
-    <textarea aria-label="Enquiry message" rows="7">${escapeText(lines.join('\n'))}</textarea>
-    ${button('copy','Copy enquiry')}<p role="status"></p>`);
 }
 function collection(){
   render('shop');
 }
-document.addEventListener('change',e=>{
-  const match=e.target.closest('[data-match]');
-  if(match&&look.matchPrompt){
-    const piece=look.matchPrompt.pieces.find(item=>item.i===+match.dataset.match);
-    if(piece)piece.on=match.checked;
-    remember();
-    render('match');
-  }
-});
 document.addEventListener('turrf-enquiry',()=>startEnquiry());
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-do]');
   if(!el)return;
   const action=el.dataset.do;
-  if(action==='copy'){
-    const text=dialog.querySelector('textarea');
-    text.select();
-    const status=dialog.querySelector('[role=status]');
-    status.textContent='Select Copy to share the message.';
-    navigator.clipboard?.writeText(text.value).then(()=>status.textContent='Copied.').catch(()=>{});
-    return;
-  }
   if(dialog.open)dialog.close();
   switch(action) {
     case 'close':previousFocus?.focus({preventScroll:true});break;
@@ -340,9 +294,9 @@ document.addEventListener('click',e=>{
       if(screen==='home')history.replaceState({screen:'home'},'');
       render('home');break;
     case 'rugs':
-      look.rugMode=true;remember();render('studio');break;
+      look.rugMode=true;render('studio');break;
     case 'riding':
-      look.rugMode=false;remember();render('studio');break;
+      look.rugMode=false;render('studio');break;
     case 'enquire':enquiry();break;
     case 'add-bag':
       addRidingLook(look).then(lines=>confirmAdded(lines)).catch(error=>{$('#notice').textContent=error.message;});
@@ -356,16 +310,6 @@ document.addEventListener('click',e=>{
     case 'edit-pad':detail(0);break;
     case 'tick':
       look.selected[+el.dataset.id]=el.checked;remember();render('studio');break;
-    case 'apply-match':
-      for(const piece of look.matchPrompt?.pieces||[]){
-        if(!piece.on)continue;
-        if(piece.i===1)look.veil=null;
-        if(piece.i===2&&look.bell)look.bell={...look.bell,choice:null};
-        if(piece.i===3&&look.boots)look.boots={...look.boots,choice:null};
-      }
-      look.matchPrompt=null;remember();render('studio');break;
-    case 'keep-match':
-      look.matchPrompt=null;remember();render('pad-review');break;
     case 'bag':render('bag');break;
     case 'bag-edit':case 'bag-pair':
       editBag(main,el.dataset.id,el.dataset.type,()=>render(screen==='checkout'?'checkout':'bag'),message=>{$('#notice').textContent=message;});
@@ -378,14 +322,14 @@ document.addEventListener('click',e=>{
     case 'continue':resumeDraft();break;
     case 'coat':
       setCoat(look,el.dataset.coat);
-      if(screen==='studio')render('studio');
+      if(screen==='studio'||screen==='pad-review')render(screen);
       break;
     case 'clear':
       clearLook(look);render('studio');break;
     case 'collection':collection();break;
     case 'browse':
       if(el.dataset.id==='4'){
-        look.rugMode=true;remember();render('studio');
+        look.rugMode=true;render('studio');
       } else {
         openPiece(+el.dataset.id);
         detail(+el.dataset.id);
@@ -405,7 +349,7 @@ window.addEventListener('popstate',({state})=>{
   if(window.studioSession||state?.editor!==undefined)return;
   dialog.close();
   hideAdded();
-  const next=['bag','studio','shop','pad-review','match','checkout','result','enquiry','review','order'].includes(state?.screen)?state.screen:'home';
+  const next=['bag','studio','shop','pad-review','checkout','result','enquiry','review','order'].includes(state?.screen)?state.screen:'home';
   render(next,true);
   if(next==='home' && state?.productTop!=null)
     window.scrollBy(0,$('#products').getBoundingClientRect().top-state.productTop);

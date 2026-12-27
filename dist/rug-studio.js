@@ -1,6 +1,6 @@
 import {escapeHTML as esc} from './generated/catalog.js';
 import {prices,money,priceRow,unitPrice,embroidered} from './pricing.js';
-import {wardrobe,remember,queueDraft} from './stable.js?v=acc1';
+import {wardrobe,remember,queueDraft,markDraft} from './stable.js?v=phase2';
 import {coatUrl,paintLook} from './scene.js?v=acc1';
 import {frameRug} from './zoom.js?v=prices1';
 import {loadLettering} from './lettering.js';
@@ -8,7 +8,8 @@ import {categories,steps,labels,makeRug,ensureRug,specifications,shades,shadeNam
 import {fitControls,bindFit,neckPrompt,bindPrompt,nicker} from './rug-fit.js?v=prices1';
 import {paintRug} from './rug-render.js?v=show4';
 import {artControls,bindArt,drawArt,artSummary,fitArt,artMaskReady} from './rug-art.js?v=fly2';
-import {addRug} from './checkout.js?v=prices1';
+import {addRug, loadStorefront} from './checkout.js?v=phase34';
+import {showAdded} from './bag-confirm.js?v=phase34';
 
 const btn=(action,label,value='',cls='')=>`<button type="button" class="${cls}" data-rug="${action}" data-value="${esc(String(value))}">${label}</button>`;
 const options=(key,title,values,current,format=String,wide=false)=>`<fieldset class="rug-options${wide?' rug-options-wide':''}">
@@ -28,7 +29,7 @@ function layers(horse){
     <canvas width="1024" height="768"></canvas><svg class="rug-art" viewBox="0 0 1024 768"></svg>`;
 }
 async function paint(target,horse,d,editing=false){
-  target.setAttribute('aria-label',`${horse.name}, ${horse.coat} · ${categories[d.type].name}${d.neck?' with neck cover':''}`);
+  target.setAttribute('aria-label',`${horse.coat} · ${categories[d.type].name}${d.neck?' with neck cover':''}`);
   const canvas=target.querySelector('canvas');
   target.setAttribute('aria-busy','true');
   try {
@@ -98,11 +99,11 @@ function fixedPalette(d){
 function review(d,horse,editing){
   const spec=specifications(d,horse,artSummary(d));
   const lines=Object.entries(spec).map(([key,values])=>`${stepTitle(d.type,key)}: ${values.join('; ')}`);
-  const message=`Turrf rug enquiry · ${horse.name} (${horse.coat})\n${lines.join('\n')}\n${money(unitPrice({product_type:'rug',configuration:d}))} before GST · Free delivery in India\nPlease confirm the materials, fit and availability.`;
+  const message=`Turrf rug enquiry · ${horse.coat}\n${lines.join('\n')}\n${money(unitPrice({product_type:'rug',configuration:d}))} before GST · Free delivery in India\nPlease confirm the materials, fit and availability.`;
   return `<div class="rug-spec">${Object.entries(spec).map(([key,values])=>`
     <div><strong>${stepTitle(d.type,key)}</strong>${steps(d.type,d).includes(key)&&!(editing&&key==='choose')?btn('edit','Edit',key):''}
       ${values.map(value=>`<p>${esc(value)}</p>`).join('')}</div>`).join('')}</div>
-    ${editing?btn('update-bag','Update bag','','primary'):btn('save','Save rug to My Stable','','primary')+btn('add-bag','Add to bag')}
+    ${editing?btn('update-bag',editing.review?'Apply to review':'Update bag','','primary'):btn('add-bag','Add to bag','','primary')}
     <div class="rug-pair">${btn('copy','Copy request')}${btn('share','Share request')}</div>
     <textarea aria-label="Rug request" readonly hidden>${esc(message)}</textarea>
     <p role="status" class="rug-status">Nothing is sent automatically.</p>`;
@@ -133,15 +134,15 @@ export function mountRugs(root,horse,showStable,edit=null){
     }
     return d;
   }
-  root.innerHTML=`<div class="rug-head"><h1 tabindex="-1">${esc(horse.name)}’s <em>rug</em></h1>${btn('zoom','Zoom in')}</div>
-      <div class="rug-preview"><div class="scene rug-scene"><div class="layers" role="img" aria-label="${esc(horse.name)}">${layers(horse)}</div></div>
+  root.innerHTML=`<div class="rug-head"><h1 tabindex="-1">Design a <em>rug</em></h1>${btn('zoom','Zoom in')}</div>
+      <div class="rug-preview"><div class="scene rug-scene"><div class="layers" role="img" aria-label="${esc(horse.coat)} horse">${layers(horse)}</div></div>
       <div class="rug-price" aria-live="polite"></div></div>
       <div class="rug-controls"></div>`;
   const scene=root.querySelector('.layers'),zoom=root.querySelector('[data-rug=zoom]');
   function updatePrice(d){
     const host=root.querySelector('.rug-price');
     const line={product_type:'rug',configuration:d,quantity:1};
-    const html=d&&step!=='choose'?priceRow(line,[line],edit?.line):'';
+    const html=d&&step!=='choose'?priceRow(line,[line],edit?.line,edit?.reviewLines):'';
     if(host.dataset.price!==html){
       const expanded=host.firstElementChild?.open;
       host.innerHTML=html;
@@ -180,7 +181,7 @@ export function mountRugs(root,horse,showStable,edit=null){
     root.querySelector('.rug-controls').innerHTML=`
       ${asking?'':`<div class="rug-heading"><h2>${stepTitle(type,step)}</h2>${step!=='choose'?`<small>${at+1} of ${flow.length}</small>`:''}</div>`}
       ${html}
-      ${step==='choose'||asking?'':`<div class="rug-nav">${btn('back',edit&&step==='review'?'Cancel':'Back','','link')}${step==='review'?btn('stable',edit?'Back to bag':'My Stable'):btn('next',next,'','primary')}</div>`}
+      ${step==='choose'||asking?'':`<div class="rug-nav">${btn('back',edit&&step==='review'?'Cancel':'Back','','link')}${step==='review'?btn('stable',edit?.review?'Back to review':edit?'Back to bag':'Back to look'):btn('next',next,'','primary')}</div>`}
       `;
     updatePrice(d);
     const svg=scene.querySelector('svg');
@@ -199,11 +200,14 @@ export function mountRugs(root,horse,showStable,edit=null){
     const d=current();
     if(d)fitArt(d);
     if(step==='fit')w.size=d.size;
+    markDraft(horse,'rug',{type,step});
     if(redraw){remember();render(false);}
     else {updatePrice(d);queueDraft();drawArt(root.querySelector('.rug-art'),d,true);}
   }
   function changeStep(next){
     step=w.step=next;
+    if(type&&next&&next!=='choose')(w.steps??={})[type]=next;
+    if(next&&next!=='choose')markDraft(horse,'rug',{type,step:next});
     asking=false;
     field=step==='finish'?'binding':'body';
     if(step==='choose'||step==='review')returnToReview=false;
@@ -236,7 +240,7 @@ export function mountRugs(root,horse,showStable,edit=null){
           if(draft)archive(w,draft);
           w.drafts[type]=d;index=-2;
         }
-        w.type=type;changeStep('fit');return;
+        w.type=type;changeStep(resume&&w.steps?.[type]&&w.steps[type]!=='choose'?w.steps[type]:'fit');return;
       }
       case 'zoom':
         view=view!=='full'?'full':step==='finish'?'edge':step==='art'?'art':step==='fit'&&type!=='show'?'neck':'body';
@@ -268,20 +272,23 @@ export function mountRugs(root,horse,showStable,edit=null){
       case 'update-bag':edit.save(d);return;
       case 'add-bag':
         button.disabled=true;
-        addRug(horse,d).then(()=>{
+        addRug(horse,d).then(async lines=>{
           root.querySelector('.rug-status').textContent='Added to bag.';
-          button.outerHTML='<button type="button" data-do="bag">View bag</button>';
           root.querySelector('.rug-price small').textContent='In your bag · GST extra';
+          const store=await loadStorefront();
+          showAdded(lines,{
+            onBag:()=>document.querySelector('header [data-do=bag]')?.click(),
+            onCheckout:()=>{
+              const go=document.createElement('button');
+              go.dataset.do='checkout';
+              document.body.append(go);
+              go.click();
+              go.remove();
+            },
+          }, store);
         }).catch(error=>{root.querySelector('.rug-status').textContent=error.message;})
           .finally(()=>{button.disabled=false;});
         return;
-      case 'save':{
-        const count=w.saved.length;
-        archive(w,d);
-        if(remember())root.querySelector('.rug-status').textContent=`Saved under ${horse.name} on this device.`;
-        else if(w.saved.length>count)w.saved.shift();
-        return;
-      }
       case 'copy':case 'share':{
         const area=root.querySelector('textarea'),status=root.querySelector('.rug-status');
         try{

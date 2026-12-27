@@ -24,14 +24,15 @@ export function bagCount() {
 export function readUndo() {
   try {
     const data = JSON.parse(localStorage.getItem(UNDO_KEY) || 'null');
-    return data?.line?.line_id ? data : null;
+    if (Array.isArray(data)) return data.filter(item => item?.line?.line_id);
+    return data?.line?.line_id ? [data] : [];
   } catch {
-    return null;
+    return [];
   }
 }
 
 function writeUndo(undo) {
-  if (undo) localStorage.setItem(UNDO_KEY, JSON.stringify(undo));
+  if (undo?.length) localStorage.setItem(UNDO_KEY, JSON.stringify(undo));
   else localStorage.removeItem(UNDO_KEY);
 }
 
@@ -84,7 +85,8 @@ export function ridingLines(horse, sizes, existing = readBag().lines) {
       },
     });
   }
-  const existingPad = padId ? null : bagPad(existing);
+  const matches = existing.filter(line=>line.product_type==='saddle_pad'&&coloursMatch(horse.pad,line));
+  const existingPad = !padId&&matches.length===1 ? matches[0] : null;
   const accessories = [
     [1, 'fly_veil', horse.veil ? {colour_mode: 'manual', material: horse.veil.material, base: horse.veil.base} : {colour_mode: 'match_pad'}],
     [2, 'bell_boots', horse.bell],
@@ -95,8 +97,7 @@ export function ridingLines(horse, sizes, existing = readBag().lines) {
     const matched = type === 'fly_veil' ? !horse.veil : !value.choice;
     const colour = type === 'fly_veil' ? (horse.veil || horse.pad) : (value.choice || horse.pad);
     if (!colour) throw new Error('Choose a colour before adding this item.');
-    const linkedPad = padId ? {line_id: padId, configuration: horse.pad}
-      : matched && coloursMatch(colour, existingPad) ? existingPad : null;
+    const linkedPad = matched ? (padId ? {line_id: padId, configuration: horse.pad} : existingPad) : null;
     const configuration = {
       colour_mode: linkedPad ? 'match_pad' : 'manual',
       material: colour.material, base: colour.base,
@@ -117,13 +118,12 @@ export function ridingLines(horse, sizes, existing = readBag().lines) {
 }
 
 export function accessoryLine(type, colour, extras = {}, existing = readBag().lines) {
-  const pad = bagPad(existing);
-  const matched = !!(pad && coloursMatch(colour, pad));
+  const pad = extras.matched ? (extras.pad || bagPad(existing)) : null;
   const configuration = {
-    colour_mode: matched ? 'match_pad' : 'manual',
+    colour_mode: pad ? 'match_pad' : 'manual',
     material: colour.material, base: colour.base,
   };
-  if (matched) configuration.linked_pad_line_id = pad.line_id;
+  if (pad) configuration.linked_pad_line_id = pad.line_id;
   if (type !== 'fly_veil') {
     configuration.fur = extras.fur !== false;
     configuration.pack = extras.pack === 4 ? 4 : 2;
@@ -164,23 +164,32 @@ export function addLines(lines) {
   return bag;
 }
 
-export function replaceLine(original,next) {
+export function replaceLine(original,next,keepColours=[]) {
   const bag=readBag();
-  const at=bag.lines.findIndex(line=>line.line_id===original.line_id);
-  if(at<0||JSON.stringify(bag.lines[at])!==JSON.stringify(original))
+  replaceDesign(bag.lines,original,next,keepColours);
+  writeBag(bag);
+}
+
+export function replaceDesign(lines,original,next,keepColours=[]){
+  const at=lines.findIndex(line=>line.line_id===original.line_id);
+  if(at<0||JSON.stringify(lines[at])!==JSON.stringify(original))
     throw new Error('Your bag changed. Reopen this item before editing.');
   const configuration=next.configuration;
   if(configuration.colour_mode==='match_pad')configuration.linked_pad_line_id=original.configuration.linked_pad_line_id;
-  bag.lines[at]={...original,configuration,
+  lines[at]={...original,configuration,coat:next.coat||original.coat,
     size_code:original.product_type==='rug'?next.size_code:original.size_code};
-  delete bag.lines[at].artwork_refs;
-  for(const {configuration:c} of bag.lines){
+  delete lines[at].artwork_refs;
+  for(const {configuration:c,line_id} of lines){
     if(c.linked_pad_line_id===original.line_id){
+      if(keepColours.includes(line_id)){
+        c.colour_mode='manual';
+        delete c.linked_pad_line_id;
+        continue;
+      }
       c.material=configuration.material;
       c.base=configuration.base;
     }
   }
-  writeBag(bag);
 }
 
 export function setQuantity(lineId, quantity) {
@@ -227,22 +236,30 @@ export function removeLine(lineId) {
       }
     }
   }
-  writeUndo({
+  writeUndo([{
     line: structuredClone(removed),
     index,
     unlinked,
-  });
+  }, ...readUndo().filter(item => item.line.line_id !== removed.line_id)]);
   writeBag(bag);
   return {bag, removed};
 }
 
-export function undoRemove() {
-  const undo = readUndo();
+export function undoRemove(lineId) {
+  const history = readUndo();
+  const undo = lineId ? history.find(item => item.line.line_id === lineId) : history[0];
   if (!undo) return readBag();
   const bag = readBag();
   if (!findLine(undo.line.line_id, bag.lines)) {
     const at = Math.max(0, Math.min(undo.index, bag.lines.length));
-    bag.lines.splice(at, 0, structuredClone(undo.line));
+    const restored=structuredClone(undo.line);
+    const padId=restored.configuration.linked_pad_line_id;
+    if(padId&&!findLine(padId,bag.lines)){
+      const padUndo=history.find(item=>item.line.line_id===padId);
+      detachMissingPads([restored],padUndo?[padUndo.line]:[]);
+      padUndo?.unlinked.push({line_id:lineId||restored.line_id,fingerprint:lineFingerprint(restored)});
+    }
+    bag.lines.splice(at, 0, restored);
   }
   if (undo.line.product_type === 'saddle_pad') {
     for (const item of undo.unlinked || []) {
@@ -254,13 +271,27 @@ export function undoRemove() {
       line.configuration.base = undo.line.configuration.base;
     }
   }
-  writeUndo(null);
+  writeUndo(history.filter(item => item.line.line_id !== undo.line.line_id));
   writeBag(bag);
   return bag;
 }
 
+export function detachMissingPads(lines, originals) {
+  for (const line of lines) {
+    const cfg = line.configuration;
+    const id = cfg.linked_pad_line_id;
+    if (!id || findLine(id, lines)) continue;
+    const pad = findLine(id, originals)?.configuration;
+    if (pad) Object.assign(cfg, {material: pad.material, base: pad.base});
+    cfg.colour_mode = 'manual';
+    delete cfg.linked_pad_line_id;
+  }
+  return lines;
+}
+
 export function removePurchased(purchased) {
   const bag = readBag();
+  const originals = bag.lines.slice();
   for (const item of purchased || []) {
     const line = findLine(item.line_id, bag.lines);
     if (!line) continue;
@@ -268,6 +299,7 @@ export function removePurchased(purchased) {
     if (left > 0) line.quantity = left;
     else bag.lines = bag.lines.filter(row => row.line_id !== item.line_id);
   }
+  detachMissingPads(bag.lines, originals);
   writeBag(bag);
   return bag;
 }

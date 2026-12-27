@@ -52,11 +52,12 @@ function bagAction(replace,count){
   if(count===2)return 'Add these 2 items to your bag';
   return 'Add these items to your bag';
 }
-export function priceRow(line,proposed=[line],editing=null){
+export function priceRow(line,proposed=[line],editing=null,reviewLines=null){
   // Embedded studios receive other finished pieces, never unfinished drafts.
   const context=window.frameElement?window.parent.studioSession?.pricing:null;
   const replace=editing||context?.editing;
-  const current=readBag().lines.filter(l=>l.line_id!==replace?.line_id);
+  reviewLines??=context?.reviewLines;
+  const current=(reviewLines||readBag().lines).filter(l=>l.line_id!==replace?.line_id);
   const offer=[...(context?.others||[]),...proposed];
   const quote=totals([...current,...offer.map(l=>({...l,quantity:replace?.quantity??l.quantity??1}))]);
   const several=offer.length>1;
@@ -64,12 +65,12 @@ export function priceRow(line,proposed=[line],editing=null){
   const amount=line?unitPrice(line):totals(proposed).subtotal;
   const details=line?breakdown(line):proposed.map(l=>[productName(l),unitPrice(l)]);
   const projected=current.length||several||replace;
-  const preview=`${bagAction(replace,offer.length)} · Pay ${money(quote.total)}${quote.discount?` · Save ${money(quote.discount)} (${quote.rate}%)`:''}`;
+  const preview=`${reviewLines?'Review subtotal':bagAction(replace,offer.length)+' · Pay'} ${money(quote.total)}${quote.discount?` · Save ${money(quote.discount)} (${quote.rate}%)`:''}`;
   const saving=projected&&quote.discount?`${pricePair('Pay',quote.total)}${pricePair(`Save (${quote.rate}%)`,quote.discount)}
-    <small>${replace?'This saving applies only after this change is saved to your bag.':'This saving applies only after these items are in your bag.'}</small>`:'';
+    <small>${reviewLines?'This saving applies to your review selection.':replace?'This saving applies only after this change is saved to your bag.':'This saving applies only after these items are in your bag.'}</small>`:'';
   return `<details class="price-row"><summary>
     <span aria-live="polite" aria-atomic="true">${label} · <strong>${money(amount)}</strong></span>
     ${projected?`<small>${preview}</small>`:'<small>Free delivery in India · GST extra</small>'}
     </summary><div>${details.map(([key,value])=>pricePair(key,value)).join('')}
-    ${saving}<small>Free delivery in India · GST extra</small></div></details>`;
+    ${saving}<small>${reviewLines?'Before GST and shipping':'Free delivery in India · GST extra'}</small></div></details>`;
 }

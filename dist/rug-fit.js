@@ -1,4 +1,4 @@
-import {escapeHTML, formatRugSize, rugSizes} from './generated/catalog.js';
+import {formatRugSize, rugSizes} from './generated/catalog.js';
 import {money,prices} from './pricing.js';
 import {measureDiagram} from './rug-measure.js?v=edu1';
 
@@ -30,7 +30,7 @@ export function fitControls(d, horse) {
   const neck=`<button type="button" class="rug-fit-switch rug-fit-neck" role="switch" aria-checked="${!!d.neck}">Add neck cover +${money(prices.neck[d.type])}</button>
     <p>Matches the upper fabric, colour and binding.</p>`;
   return `<div class="rug-fit">
-    <label>Rug size for ${escapeHTML(horse.name)}
+    <label>Rug size
       <select class="rug-fit-size">
         <option value="">Confirm later</option>
         ${rugSizes.map(s => `<option value="${s.inches}"${s.inches === d.size ? ' selected' : ''}>${formatRugSize(s)} (${s.inches} in)</option>`).join('')}
@@ -85,7 +85,7 @@ export function bindFit(root, d, horse, changed) {
 export function neckPrompt(horse,type) {
   return `<div class="rug-fit-prompt">
     <div class="rug-fit-bubble">
-      <div role="status"><strong>${escapeHTML(horse.name)} says</strong>
+      <div role="status"><strong>Your horse says</strong>
         <p>“Are you sure? My neck’s part of the deal too! Please protect me completely.”</p>
       </div>
       ${soundButton()}

@@ -38,7 +38,12 @@ function fabricSwatch(name, className, sizes) {
 }
 export function initStudio(dialog,openDialog,session) {
   let design=session.design, step=session.step, selected=design.items.length?0:-1, showMotifs=false;
-  let drag=null;
+  let drag=null, pendingColour=session.pendingColour||null;
+  let colourChosen=session.colourChosen, matching=session.matching;
+  function saveDraft() {
+    session.draft({design,step,colourChosen,pendingColour,matching});
+  }
+  const nextLabels=['Next: Fabric','Next: Colour','Next: Embroidery','Skip to quilting','Next: Binding & trim','Review my pad'];
   const content=$('#step-content'), live=$('#live-pad'), status=$('#studio-status');
   const panel=$('#studio-view .preview-panel'), toggle=$('#toggle-preview');
   const horse=$('#horse-pad'), changeHorse=$('#change-horse'), viewHorse=$('#view-horse'), viewFlat=$('#view-flat');
@@ -90,11 +95,15 @@ export function initStudio(dialog,openDialog,session) {
     if(step!==3)return;
     content.querySelectorAll('[data-select-item]').forEach((el,i)=>el.toggleAttribute('data-covered',!!coverage[i]));
   }
+  function previewDesign() {
+    return pendingColour?{...design,base:pendingColour.suggested}:design;
+  }
   function preview(opts={}) {
-    session.draft({design,step});
+    saveDraft();
+    const shown=previewDesign();
     const editing=step===3, legacy=step>=setStep;
     if(!editing&&fitting) {clearSaddle(horse);fitting=null;}
-    const unavailable=editing?!!fitting?.failed:failedShape===design.shape;
+    const unavailable=editing?!!fitting?.failed:failedShape===shown.shape;
     const onHorse=!unavailable&&preferHorse&&!legacy;
     $('.pad-views').hidden=legacy;
     $('#preview-mode').hidden=!legacy;
@@ -102,23 +111,23 @@ export function initStudio(dialog,openDialog,session) {
     viewHorse.textContent=editing?'With saddle':'On my horse';
     viewHorse.setAttribute('aria-pressed',String(onHorse));
     viewFlat.setAttribute('aria-pressed',String(!onHorse));
-    changeHorse.hidden=true;
+    changeHorse.hidden=false;
     const current=changeHorse.querySelector('.horse-current');
-    const {coat,mane}=horseCoats[design.horseCoat];
-    current.textContent=design.horseCoat;
+    const {coat,mane}=horseCoats[shown.horseCoat];
+    current.textContent=shown.horseCoat;
     current.style.setProperty('--coat',coat);
     current.style.setProperty('--mane',mane);
-    changeHorse.setAttribute('aria-label',`Change horse colour, currently ${design.horseCoat}`);
+    changeHorse.setAttribute('aria-label',`Change horse colour, currently ${shown.horseCoat}`);
     const note=$('#pad-view-note');
     note.hidden=!unavailable||legacy;
-    note.textContent=editing?'Saddle visibility couldn’t be checked. Use Pad only or select With saddle to retry.':`Showing ${design.shape} in Pad only. Select On my horse to retry the photo.`;
+    note.textContent=editing?'Saddle visibility couldn’t be checked. Use Pad only or select With saddle to retry.':`Showing ${shown.shape} in Pad only. Select On my horse to retry the photo.`;
     $('#preview-cut').hidden=!changeHorse.hidden;
-    $('#preview-cut').textContent=design.shape;
-    $('#preview-colour').textContent=design.base;
-    $('#preview-colour').style.setProperty('--tone',baseHex(design.material,design.base));
+    $('#preview-cut').textContent=shown.shape;
+    $('#preview-colour').textContent=shown.base;
+    $('#preview-colour').style.setProperty('--tone',baseHex(shown.material,shown.base));
     live.hidden=onHorse;
     horse.hidden=!onHorse;
-    panel.classList.toggle('is-dark',!onHorse&&palePad(design));
+    panel.classList.toggle('is-dark',!onHorse&&palePad(shown));
     horse.classList.toggle('placing',editing&&selected>=0);
     if(editing) {
       if(!fitting)prepareFitting();
@@ -129,15 +138,15 @@ export function initStudio(dialog,openDialog,session) {
     checkPlacement();
     if(onHorse) {
       if(editing) {
-        if(fitting.fit)updateHorseItems(horse,design,selected);
-      } else renderHorse(horse,design).catch(()=>{failedShape=design.shape;preview();});
+        if(fitting.fit)updateHorseItems(horse,shown,selected);
+      } else renderHorse(horse,shown).catch(()=>{failedShape=shown.shape;preview();});
       return;
     }
     const box=live.firstElementChild?.getBoundingClientRect();
-    const view=padView(design);
+    const view=padView(shown);
     const upp=box&&box.width>0&&box.height>0?Math.max(view.w/box.width,view.h/box.height):1;
     const write=()=>{
-      renderPad(live,design,step===3?selected:-1,upp);
+      renderPad(live,shown,step===3?selected:-1,upp);
       live.classList.toggle('placing',step===3&&selected>=0);
     };
     if(opts.animate && !reduceMotion()){
@@ -189,8 +198,8 @@ export function initStudio(dialog,openDialog,session) {
   function body() {
     switch(step) {
       case 0: return choiceGroup('shape','Choose a shape',Object.keys(shapes),design.shape,miniCut,'shape-grid');
-      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><span class="fabric-price">${money(unitPrice({product_type:'saddle_pad', configuration:{material:m, items:[]}, quantity:1}))}</span><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>`;
-      case 2: return swatches('base','Pad colour',palette(design.material),design.base,{compact:true,guide:true});
+      case 1: return `<fieldset class="field"><legend>Outer fabric <small>· ${escapeHTML(design.material)}</small></legend><div class="fabric-grid">${materials.map(m=>`<label class="fabric"><input type="radio" name="material" value="${escapeHTML(m)}" ${checked(m===design.material)}><span class="fabric-card">${fabricSwatch(m,'fabric-swatch','(min-width: 48rem) 200px, 44vw')}<strong>${escapeHTML(m)}</strong><span class="fabric-price">${money(unitPrice({product_type:'saddle_pad', configuration:{material:m, items:[]}, quantity:1}))}</span><small>${materialNotes[m]}</small></span></label>`).join('')}</div></fieldset><p class="hint fabric-note">These are real fabric photos. Colours are shown in the preview.</p>${colourPrompt()}`;
+      case 2: return `${colourPrompt()}${swatches('base','Pad colour',palette(design.material),pendingColour?pendingColour.from:design.base,{compact:true,guide:true})}`;
       case 3: return embroidery();
       case 4: return choiceGroup('quilt','Stitch pattern',quilts,design.quilt,quiltSampleSVG,'quilt-grid');
       case 5: return bindingAndTrim();
@@ -219,7 +228,8 @@ export function initStudio(dialog,openDialog,session) {
     $('#step-title').textContent=steps[step];
     content.innerHTML=body(); preview(opts);
     $('#previous-step').hidden=step===0;
-    $('#next-step').textContent=step===5?'Finish pad':'Continue';
+    $('#next-step').textContent=step===3&&design.items.length?'Next: Quilting':nextLabels[step];
+    $('#next-step').disabled=!!pendingColour;
   }
   function go(next) {
     if(next===3||step===3)preferHorse=true;
@@ -239,9 +249,69 @@ export function initStudio(dialog,openDialog,session) {
   }
   $('#previous-step').onclick=()=>go(Math.max(0,step-1));
   $('#next-step').onclick=()=>{
-    if(!valid())return;
-    if(step===5)session.finish(normalise(design));else go(step+1);
+    if(!valid()||pendingColour)return;
+    if(step===2){
+      colourChosen=true;
+      if(session.matchable?.length){
+        const indices=matching?.indices||session.accessories.flatMap((a,i)=>a.linked?[i+1]:[]);
+        const options=['Fly veil','Bell boots','Boots'];
+        openDialog(`<div class="match-editor"><h2>Match accessories?</h2>
+          <p>Choose what to match to ${escapeHTML(design.base)}. Nothing goes into your bag.</p>
+          <div class="outfit" role="img" aria-label="Matching preview"></div>
+          ${options.map((name,i)=>!session.matchable.includes(i+1)?'':`<label><input type="checkbox" data-match="${i+1}" ${checked(indices.includes(i+1))}>${name}<small>${escapeHTML(session.accessories[i].shade.base)}</small></label>`).join('')}
+          <button class="button primary" data-do="apply-match">Apply matches</button>
+          <button class="button secondary" data-do="keep-match">Keep existing colours</button></div>`);
+        dialog.scrollTop=0;
+        const boxes=[...dialog.querySelectorAll('[data-match]')];
+        const selectedIndices=()=>boxes.filter(b=>b.checked).map(b=>Number(b.dataset.match));
+        const update=()=>{
+          const choices=session.accessories.map((a,i)=>{
+            const b=boxes.find(box=>Number(box.dataset.match)===i+1);
+            const shade=b?.checked?design:a.shade;
+            if(b)b.parentElement.querySelector('small').textContent=shade.base;
+            return {base:shade.base,material:shade.material};
+          });
+          session.previewLook($('.match-editor .outfit'),{pad:design,veil:choices[0],
+            bell:{choice:choices[1],fur:session.bellFur},boots:{choice:choices[2],fur:session.bootsFur}});
+          $('[data-do=apply-match]').disabled=!selectedIndices().length;
+        };
+        for(const box of boxes)box.onchange=update;
+        update();
+        const proceed=indices=>{
+          matching={indices,base:design.base,material:design.material};
+          dialog.close();
+          go(3);
+        };
+        $('[data-do=apply-match]').onclick=()=>proceed(selectedIndices());
+        $('[data-do=keep-match]').onclick=()=>proceed([]);
+        return;
+      }
+    }
+    if(step===5)session.finish(normalise(design),matching);else go(step+1);
   };
+  function colourPrompt() {
+    if(!pendingColour)return '';
+    return `<div class="colour-suggest" role="status">
+      <p>${escapeHTML(pendingColour.from)} isn’t available in ${escapeHTML(design.material)}. Closest shade: ${escapeHTML(pendingColour.suggested)}.</p>
+      <button type="button" class="button primary" data-action="accept-colour">Use ${escapeHTML(pendingColour.suggested)}</button>
+    </div>`;
+  }
+  function applyMaterial(material) {
+    const previous=pendingColour?.from||design.base;
+    const previousHex=pendingColour?.hex||baseHex(design.material,design.base);
+    design.material=material;
+    if(!colourChosen) {
+      design.base=pickBase(material,previous,previousHex);
+      return '';
+    }
+    if(Object.hasOwn(palette(material),previous)) {
+      pendingColour=null;
+      design.base=previous;
+      return previousHex!==baseHex(material,previous)?`${previous} has a different tone in ${material}.`:'';
+    }
+    pendingColour={from:previous,hex:previousHex,suggested:pickBase(material,previous,previousHex)};
+    return `${previous} isn’t available in ${material}. Choose ${pendingColour.suggested} or another colour before continuing.`;
+  }
   function addItem(props) {
     const i=design.items.length;
     const [x,y]=padAnchors(design).Body;
@@ -271,6 +341,9 @@ export function initStudio(dialog,openDialog,session) {
       case 'motifs':showMotifs=!showMotifs;render();break;
       case 'name':addItem({kind:'name',text:'',font:'The Classic',thread:'Ivory'});break;
       case 'remove-item':design.items.splice(selected,1);selected=Math.min(selected,design.items.length-1);render();break;
+      case 'accept-colour':
+        if(pendingColour){design.base=pendingColour.suggested;pendingColour=null;render({animate:true});}
+        break;
       case 'large':enlarge();break;
     }
   });
@@ -303,15 +376,14 @@ export function initStudio(dialog,openDialog,session) {
     if(['shape','material','base','quilt','trim','edge','edgeColour'].includes(key)){
       let notice='';
       if(key==='material'){
-        const previous=design.base, previousHex=baseHex(design.material,design.base);
-        design.material=input.value;
-        const next=pickBase(design.material,previous,previousHex);
-        design.base=next;
-        if(next!==previous) notice=`${previous} isn’t available in ${design.material}. We’ve selected the closest shade, ${next}.`;
-        else if(baseHex(design.material,next)!==previousHex) notice=`${next} has a different tone in ${design.material}.`;
+        notice=applyMaterial(input.value);
       }else if(key==='shape'){
         notice=changeShape(input.value);
       }else{
+        if(key==='base'){
+          colourChosen=true;
+          pendingColour=null;
+        }
         design[key]=input.value;
       }
       render({animate:key==='material'||key==='base'});
@@ -368,9 +440,23 @@ export function initStudio(dialog,openDialog,session) {
   for(const stage of [live,horse]) {
     stage.addEventListener('pointerdown',startPlacement);
     stage.addEventListener('pointermove',movePlacement);
-    stage.addEventListener('lostpointercapture',()=>{drag=null;session.draft({design,step});});
+    stage.addEventListener('lostpointercapture',()=>{drag=null;saveDraft();});
   }
   document.fonts?.ready.then(preview);
   window.addEventListener('turrf:pad-texture',()=>{if(step===3)fitting=null;preview();});
+  changeHorse.onclick=()=>{
+    openDialog(`<h2>Horse colour</h2><div class="coat-options">${Object.entries(horseCoats).map(([name,c])=>
+      `<button type="button" data-coat="${name}" aria-pressed="${name===design.horseCoat}"><span style="background:${c.coat}"></span>${name}</button>`).join('')}</div>`);
+    dialog.scrollTop=0;
+    for(const option of dialog.querySelectorAll('[data-coat]'))option.onclick=()=>{
+      const next=option.dataset.coat;
+      design.horseCoat=session.coat=next;
+      session.setCoat?.(next);
+      $('#coat').textContent=next;
+      preferHorse=true;
+      dialog.close();
+      render();
+    };
+  };
   go(step);
 }
